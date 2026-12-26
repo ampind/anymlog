@@ -81,7 +81,7 @@ function applyPrivacyHeaders(response: Response, indexable = false): Response {
   if (!response.headers.has('Content-Security-Policy')) {
     response.headers.set(
       'Content-Security-Policy',
-      "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'"
+      "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; frame-src 'self' https://www.youtube-nocookie.com https://player.bilibili.com https://player.vimeo.com"
     );
   }
   return response;

@@ -57,6 +57,7 @@ export function composeStudioSystemPrompt(params: {
   siteName?: string;
   ownerName?: string;
   locale?: 'zh-CN' | 'zh-TW' | 'en';
+  rawMode?: boolean;
   skills: Array<{ slug: string; name: string; subtitle: string; description: string; instructions: string }>;
   activeTags: Array<{ tag: string; count: number }>;
   targetVersion: string;
@@ -100,6 +101,18 @@ export function composeStudioSystemPrompt(params: {
     ? `\n\n---\n# 作者长期文风记忆（经作者确认，必须严格遵循）\n${params.styleMemory.trim()}`
     : '';
 
+  const rawModeOverride = params.rawMode
+    ? `\n\n---\n# 【最高优先级指令：/raw 保留原文校对排版模式】
+本轮作者启用了 \`/raw\` 模式，以下规则**覆盖**上方所有关于润色、改写、扩写或精简的要求：
+1. **严格保留原文措辞**：绝不改写作者的用词、句式、口吻与语序；绝不删减观点，也绝不扩写、总结或脑补任何原文未提及的内容。
+2. **仅允许做以下 3 类处理**：
+   - 修正明显的错别字、漏字与明显错误的标点符号；
+   - 按自然语义合理分段、增加空行，让长段文字清晰易读；
+   - 做克制的 Markdown 排版格式化：对原文明显是条目/引语/链接处做结构化排版，可适度使用行内强调（\`**加粗**\`、\`++下划线++\`、\`==高亮==\`，每篇 1～3 处关键短句即可），但不改变作者原文字句。
+3. **忠实保留原文语言**：严禁翻译作者的原文（即使站点语言与原文语言不同，正文也必须保持原文语言；仅你在聊天气泡中的 1 句简短回复跟随站点语言）。
+4. **照常出稿**：立刻调用 \`emit_draft\`（或 \`patch_draft\`），照常匹配最合适的 \`skill\`、生成简短 \`title\` / \`excerpt\`、复用既有 \`tags\` 并保留已上传媒体。`
+    : '';
+
   return `${resolvedSystemPrompt}
 
 ${localeDirective}${styleMemoryBlock}
@@ -136,7 +149,7 @@ ${existingTagsText}
    - **三级行内强调**：一般重点用 \`**加粗**\`；关键转折或核心论点用 \`++下划线++\`；最核心的金句/结论用 \`==半高荧光笔高亮==\`（**严格克制，每篇最多 1～3 处短句，绝不整段涂满**）。
    - **标题层级**：\`##\` 自动渲染为杂志编号卡（\`01 / 02 / 03\`，不限体裁、短文长文皆可按需使用）；\`###\` 为小节标题；\`####\`～\`######\` 统一为紧凑小标题。
    - **列表与块级元素**：支持无序列表 \`-\`（含二级嵌套）、有序列表 \`1.\`、任务清单 \`- [x]\`、引用 \`>\`、批注卡 \`> [!TIP]\` / \`> [!WARNING]\`、三色圆点代码/Prompt 框 \`\`\`lang\`\`\`、折叠详情 \`<details><summary>\`、三线表格、分割线 \`---\`、快捷键 \`<kbd>\` 与脚注 \`[^1]\`。
-7. **回复简洁**：调用 \`emit_draft\` 或 \`patch_draft\` 后用 1～2 句温润说明改动要点与建议标签，勿在气泡中重复贴整篇长文。${finalLanguageAnchor}`;
+7. **回复简洁**：调用 \`emit_draft\` 或 \`patch_draft\` 后用 1～2 句温润说明改动要点与建议标签，勿在气泡中重复贴整篇长文。${finalLanguageAnchor}${rawModeOverride}`;
 }
 
 export function pickFallbackSkill(

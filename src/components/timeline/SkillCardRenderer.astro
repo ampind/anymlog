@@ -45,16 +45,13 @@ const isFramed = display.container === 'framed';
 const isQuote = display.container === 'quote';
 const fontClass = display.font === 'serif' ? 'font-headline' : 'font-body';
 
-// Content-driven folding rules (independent of Skill type, works for any custom Skill):
-// 1) Framed editorial cards (`container: framed`) show excerpt + expand full essay
-// 2) All other cards (stream / quote / custom) fold when body exceeds ~20 lines (540px, verified
-//    precisely via scrollHeight on the client so there are never fake expand buttons) OR images > 4.
+// Content-driven folding rules (100% independent of Skill type, works for any custom Skill):
+// Every card (framed / quote / stream / custom) shows up to ~20 lines (540px, verified precisely
+// via scrollHeight on the client so there are never fake expand buttons) and up to 4 images.
 const lineBreakCount = post.markdown.split('\n').filter((l) => l.trim().length > 0).length;
-const maybeLongBody =
-  !isFramed && (post.plainText.length > 360 || lineBreakCount > 12);
+const maybeLongBody = post.plainText.length > 360 || lineBreakCount > 12;
 const hasExtraGallery = images.length > 4 && display.media !== 'cover-top';
-const isExcerptFold = isFramed;
-const needsExpandButton = isExcerptFold || maybeLongBody || hasExtraGallery;
+const needsExpandButton = maybeLongBody || hasExtraGallery;
 
 // Badge formatting (e.g. "长文章 · 约 {readTime} 分钟阅读" or "读书摘录 · {source}")
 const badgeText = display.badge
@@ -140,29 +137,31 @@ const audioPeaks =
               class="w-full h-56 object-cover rounded-md border border-outline-variant"
             />
           )}
-
-          <p
-            class="article-excerpt font-body text-body-md text-on-surface-variant line-clamp-3"
-            set:html={highlightedExcerptHtml}
-          />
         </a>
 
-        {/* Inline Expanded Full Content (Flush on rice-paper background, constrained inline figures) */}
-        <div
-          class="expanded-content prose-sanctuary font-body text-body-md text-on-surface"
-          hidden
-          set:html={renderedBodyHtml}
-        />
+        {/* Unified 20-line content-driven body (same rule as all other cards) */}
+        {post.markdown && (
+          <div
+            class:list={[
+              'foldable-stream-body prose-sanctuary font-body text-body-md text-on-surface',
+              maybeLongBody && 'stream-body-folded',
+            ]}
+            set:html={renderedBodyHtml}
+          />
+        )}
 
-        <div class="flex items-center justify-start">
-          <button
-            type="button"
-            aria-expanded="false"
-            class="btn-expand-content inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <span>{L(locale, '展开所有内容 ▾', '展開所有內容 ▾', 'Show more ▾')}</span>
-          </button>
-        </div>
+        {needsExpandButton && (
+          <div class="flex items-center justify-center">
+            <button
+              type="button"
+              aria-expanded="false"
+              data-has-extra-gallery={hasExtraGallery ? 'true' : 'false'}
+              class="btn-expand-content inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span>{L(locale, '展开所有内容 ▾', '展開所有內容 ▾', 'Show more ▾')}</span>
+            </button>
+          </div>
+        )}
       </>
     ) : isQuote ? (
       /* ==================== B. Quote Left-Rule Container (e.g. 读书摘录) ==================== */
@@ -183,7 +182,7 @@ const audioPeaks =
             type="button"
             aria-expanded="false"
             data-has-extra-gallery={hasExtraGallery ? 'true' : 'false'}
-            class="btn-expand-content self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            class="btn-expand-content self-center inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span>{L(locale, '展开所有内容 ▾', '展開所有內容 ▾', 'Show more ▾')}</span>
           </button>
@@ -435,7 +434,7 @@ const audioPeaks =
             type="button"
             aria-expanded="false"
             data-has-extra-gallery={hasExtraGallery ? 'true' : 'false'}
-            class="btn-expand-content self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            class="btn-expand-content self-center inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span>{L(locale, '展开所有内容 ▾', '展開所有內容 ▾', 'Show more ▾')}</span>
           </button>

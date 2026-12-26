@@ -294,6 +294,11 @@ export async function runStudioPublishingTurn(input: {
     return { session: saved, replyText, emittedDraft: draft };
   }
 
+  // Detect `/raw ` leading command (preserve original wording: typos + paragraphs + formatting only)
+  const rawPrefixMatch = /^\/raw(?:\s+([\s\S]*))?$/i.exec((input.userText || '').trim());
+  const isRawMode = Boolean(rawPrefixMatch);
+  const effectiveUserText = isRawMode ? (rawPrefixMatch?.[1] || '').trim() : input.userText;
+
   // Build full Pi Agent with studio tools
   const { models, model } = buildPiModelsAndTarget(settings);
   const [siteCfg, styleMemory] = await Promise.all([getSiteConfig(), getStyleMemory()]);
@@ -303,6 +308,7 @@ export async function runStudioPublishingTurn(input: {
     siteName: siteCfg.siteName,
     ownerName: siteCfg.ownerName,
     locale: siteCfg.locale,
+    rawMode: isRawMode,
     skills: allSkills,
     activeTags,
     targetVersion,
@@ -545,7 +551,7 @@ export async function runStudioPublishingTurn(input: {
       ? `\n\n[当前随附媒体素材清单（共 ${effectiveMedia.length} 项）：\n${mediaNotes.join('\n')}\n]`
       : '';
 
-  const promptText = `${input.userText}${mediaContextBlock}${relatedCandidatesBlock}`;
+  const promptText = `${effectiveUserText}${mediaContextBlock}${relatedCandidatesBlock}`;
   await agent.prompt(promptText, images.length > 0 ? images : undefined);
   await agent.waitForIdle();
 

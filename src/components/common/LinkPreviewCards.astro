@@ -1,5 +1,6 @@
 ---
 import type { LinkPreviewCard } from '../../lib/storage/types';
+import { parseVideoEmbed } from '../../lib/video-embed';
 
 interface Props {
   cards?: LinkPreviewCard[];
@@ -12,74 +13,165 @@ const isDark = theme === 'dark';
 
 {
   cards.length > 0 && (
-    <div class="link-preview-cards flex flex-col gap-2" data-no-card-nav="true">
-      {cards.map((card) => (
-        <a
-          href={card.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          class:list={[
-            'group flex items-stretch overflow-hidden rounded-md border transition-colors no-underline',
-            isDark
-              ? 'bg-[#1B201D] border-white/10 hover:border-[#A9CFB9]/45'
-              : 'bg-surface-container-low border-outline-variant hover:border-primary/60',
-          ]}
-        >
-          {card.image && (
+    <div class="link-preview-cards flex flex-col gap-2.5" data-no-card-nav="true">
+      {cards.map((card) => {
+        const videoEmbed = parseVideoEmbed(card.url);
+        if (videoEmbed) {
+          const posterSrc = card.image || videoEmbed.fallbackPosterUrl || '';
+          return (
             <div
               class:list={[
-                'w-[104px] shrink-0 overflow-hidden border-r',
-                isDark ? 'bg-[#141715] border-white/10' : 'bg-surface-container border-outline-variant/60',
+                'video-embed-card overflow-hidden rounded-md border transition-colors',
+                isDark
+                  ? 'bg-[#1B201D] border-white/10'
+                  : 'bg-surface-container-low border-outline-variant',
               ]}
             >
-              <img
-                src={card.image}
-                alt={card.title}
-                loading="lazy"
-                onerror="this.parentElement && (this.parentElement.style.display='none')"
-                class="w-full h-full object-cover block"
-              />
-            </div>
-          )}
-          <div class="flex-1 min-w-0 px-3.5 py-2.5 flex flex-col justify-between gap-1">
-            <div class="flex items-center justify-between gap-2">
-              <span
+              <button
+                type="button"
+                class="video-embed-facade group relative block w-full aspect-video overflow-hidden bg-on-surface/10 cursor-pointer border-0 p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                data-embed-url={videoEmbed.embedUrl}
+                data-embed-title={card.title}
+                aria-label={`Play ${videoEmbed.label} video: ${card.title}`}
+              >
+                {posterSrc && (
+                  <img
+                    src={posterSrc}
+                    alt={card.title}
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover block transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+                )}
+                <div class="absolute inset-0 bg-on-surface/20 group-hover:bg-on-surface/30 transition-colors flex items-center justify-center">
+                  <span class="w-14 h-14 rounded-full bg-surface/95 text-primary border border-outline-variant/60 shadow-md flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                    <span
+                      class="material-symbols-outlined text-[30px] ml-0.5"
+                      style="font-variation-settings: 'FILL' 1;"
+                      aria-hidden="true"
+                    >
+                      play_arrow
+                    </span>
+                  </span>
+                </div>
+                <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-on-surface/75 text-surface font-mono text-[11px] tracking-wide pointer-events-none">
+                  {videoEmbed.label}
+                </span>
+              </button>
+
+              <a
+                href={card.url}
+                target="_blank"
+                rel="noopener noreferrer"
                 class:list={[
-                  'font-body text-[14px] font-medium truncate transition-colors',
-                  isDark ? 'text-[#ECEAE4] group-hover:text-[#A9CFB9]' : 'text-on-surface group-hover:text-primary',
+                  'group flex items-center justify-between gap-2 px-3.5 py-2.5 no-underline border-t transition-colors',
+                  isDark
+                    ? 'border-white/10 hover:bg-white/[0.03]'
+                    : 'border-outline-variant/70 hover:bg-surface-container/60',
                 ]}
               >
-                {card.title}
-              </span>
-              <span
-                class:list={[
-                  'font-mono text-[13px] shrink-0 leading-none',
-                  isDark ? 'text-[#A9CFB9]' : 'text-on-surface-variant',
-                ]}
-                aria-hidden="true"
-              >↗</span>
+                <div class="min-w-0 flex-1 flex flex-col gap-0.5">
+                  <span
+                    class:list={[
+                      'font-body text-[13.5px] font-medium truncate transition-colors',
+                      isDark ? 'text-[#ECEAE4] group-hover:text-[#A9CFB9]' : 'text-on-surface group-hover:text-primary',
+                    ]}
+                  >
+                    {card.title}
+                  </span>
+                  <span
+                    class:list={[
+                      'font-mono text-[11px] truncate',
+                      isDark ? 'text-[#A9CFB9]/85' : 'text-on-surface-variant/80',
+                    ]}
+                  >
+                    {card.siteName || videoEmbed.label}
+                  </span>
+                </div>
+                <span
+                  class:list={[
+                    'font-mono text-[13px] shrink-0 leading-none',
+                    isDark ? 'text-[#A9CFB9]' : 'text-on-surface-variant',
+                  ]}
+                  aria-hidden="true"
+                >
+                  ↗
+                </span>
+              </a>
             </div>
-            {card.description && (
-              <p
+          );
+        }
+
+        return (
+          <a
+            href={card.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class:list={[
+              'group flex items-stretch overflow-hidden rounded-md border transition-colors no-underline',
+              isDark
+                ? 'bg-[#1B201D] border-white/10 hover:border-[#A9CFB9]/45'
+                : 'bg-surface-container-low border-outline-variant hover:border-primary/60',
+            ]}
+          >
+            {card.image && (
+              <div
                 class:list={[
-                  'font-body text-[12px] leading-snug line-clamp-2 m-0',
-                  isDark ? 'text-[#A7AEA9]' : 'text-on-surface-variant',
+                  'w-[104px] shrink-0 overflow-hidden border-r',
+                  isDark ? 'bg-[#141715] border-white/10' : 'bg-surface-container border-outline-variant/60',
                 ]}
               >
-                {card.description}
-              </p>
+                <img
+                  src={card.image}
+                  alt={card.title}
+                  loading="lazy"
+                  onerror="this.parentElement && (this.parentElement.style.display='none')"
+                  class="w-full h-full object-cover block"
+                />
+              </div>
             )}
-            <span
-              class:list={[
-                'font-mono text-[11px] truncate',
-                isDark ? 'text-[#A9CFB9]/90' : 'text-on-surface-variant/80',
-              ]}
-            >
-              {card.siteName || card.url}
-            </span>
-          </div>
-        </a>
-      ))}
+            <div class="flex-1 min-w-0 px-3.5 py-2.5 flex flex-col justify-between gap-1">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class:list={[
+                    'font-body text-[14px] font-medium truncate transition-colors',
+                    isDark ? 'text-[#ECEAE4] group-hover:text-[#A9CFB9]' : 'text-on-surface group-hover:text-primary',
+                  ]}
+                >
+                  {card.title}
+                </span>
+                <span
+                  class:list={[
+                    'font-mono text-[13px] shrink-0 leading-none',
+                    isDark ? 'text-[#A9CFB9]' : 'text-on-surface-variant',
+                  ]}
+                  aria-hidden="true"
+                >
+                  ↗
+                </span>
+              </div>
+              {card.description && (
+                <p
+                  class:list={[
+                    'font-body text-[12px] leading-snug line-clamp-2 m-0',
+                    isDark ? 'text-[#A7AEA9]' : 'text-on-surface-variant',
+                  ]}
+                >
+                  {card.description}
+                </p>
+              )}
+              <span
+                class:list={[
+                  'font-mono text-[11px] truncate',
+                  isDark ? 'text-[#A9CFB9]/90' : 'text-on-surface-variant/80',
+                ]}
+              >
+                {card.siteName || card.url}
+              </span>
+            </div>
+          </a>
+        );
+      })}
     </div>
   )
 }

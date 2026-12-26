@@ -1,22 +1,56 @@
+export type SlashCommandName = '/raw' | '/new' | '/drop';
+
 export interface SlashCommandItem {
-  command: '/new' | '/drop';
+  command: SlashCommandName;
   description: string;
+  mode: 'prefix' | 'action';
+}
+
+function getSlashLocale(): 'zh-CN' | 'zh-TW' | 'en' {
+  const loc = typeof window !== 'undefined' ? (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ : 'zh-CN';
+  if (loc === 'en') return 'en';
+  if (loc === 'zh-TW') return 'zh-TW';
+  return 'zh-CN';
+}
+
+export function getStudioSlashCommands(): SlashCommandItem[] {
+  const loc = getSlashLocale();
+  if (loc === 'en') {
+    return [
+      { command: '/raw', description: 'Keep original wording: fix typos, paragraphs & formatting only', mode: 'prefix' },
+      { command: '/new', description: 'Save current chat to drafts and start a new chat', mode: 'action' },
+      { command: '/drop', description: 'Discard current chat and unpublished draft', mode: 'action' },
+    ];
+  }
+  if (loc === 'zh-TW') {
+    return [
+      { command: '/raw', description: '保留原文：僅修正錯別字、分段與排版標記，不改寫內容', mode: 'prefix' },
+      { command: '/new', description: '暫存目前對話，並開啟新對話', mode: 'action' },
+      { command: '/drop', description: '丟棄目前對話及草稿，開啟新對話', mode: 'action' },
+    ];
+  }
+  return [
+    { command: '/raw', description: '保留原文：仅修正错别字、分段与排版标记，不改写内容', mode: 'prefix' },
+    { command: '/new', description: '暂存当前对话，并开启新对话', mode: 'action' },
+    { command: '/drop', description: '丢弃当前对话及草稿，开启新对话', mode: 'action' },
+  ];
 }
 
 export const STUDIO_SLASH_COMMANDS: SlashCommandItem[] = [
-  { command: '/new', description: '暂存当前对话，并开启新对话' },
-  { command: '/drop', description: '丢弃当前对话及草稿，开启新对话' },
+  { command: '/raw', description: '保留原文：仅修正错别字、分段与排版标记，不改写内容', mode: 'prefix' },
+  { command: '/new', description: '暂存当前对话，并开启新对话', mode: 'action' },
+  { command: '/drop', description: '丢弃当前对话及草稿，开启新对话', mode: 'action' },
 ];
 
 /**
- * Matches only when the user types `/` at the very beginning of the input (e.g. `/`, `/n`, `/new`, `/d`, `/drop`).
+ * Matches only when the user types `/` at the very beginning of the input (e.g. `/`, `/r`, `/raw`, `/n`, `/new`, `/d`, `/drop`).
  * Returns null if `/` appears in the middle of normal text.
  */
 export function matchLeadingSlashQuery(rawValue: string): SlashCommandItem[] | null {
   if (!rawValue.startsWith('/')) return null;
   if (!/^\/[a-z]*$/i.test(rawValue)) return null;
   const q = rawValue.toLowerCase();
-  const matched = STUDIO_SLASH_COMMANDS.filter((item) => item.command.startsWith(q));
+  const matched = getStudioSlashCommands().filter((item) => item.command.startsWith(q));
   return matched.length > 0 ? matched : null;
 }
 
@@ -26,6 +60,12 @@ export function matchExactLeadingSlashCommand(rawValue: string): '/new' | '/drop
     return trimmed;
   }
   return null;
+}
+
+export function parseLeadingRawCommand(rawValue: string): { isRaw: boolean; content: string } {
+  const match = /^\/raw(?:\s+([\s\S]*))?$/i.exec(rawValue.trim());
+  if (!match) return { isRaw: false, content: rawValue };
+  return { isRaw: true, content: (match[1] || '').trim() };
 }
 
 export function attachStudioSlashCommands(opts: {
@@ -52,7 +92,7 @@ export function attachStudioSlashCommands(opts: {
     el.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-slash-cmd]');
       if (!btn) return;
-      const cmd = btn.dataset.slashCmd as '/new' | '/drop';
+      const cmd = btn.dataset.slashCmd as SlashCommandName;
       if (cmd) void runCommand(cmd);
     });
     document.body.appendChild(el);
@@ -66,8 +106,15 @@ export function attachStudioSlashCommands(opts: {
     if (menuEl) menuEl.hidden = true;
   }
 
-  async function runCommand(cmd: '/new' | '/drop'): Promise<void> {
+  async function runCommand(cmd: SlashCommandName): Promise<void> {
     hideMenu();
+    if (cmd === '/raw') {
+      input!.value = '/raw ';
+      input!.dispatchEvent(new Event('input'));
+      input!.focus();
+      input!.setSelectionRange?.(input!.value.length, input!.value.length);
+      return;
+    }
     input!.value = '';
     input!.dispatchEvent(new Event('input'));
     await opts.onExecute(cmd);

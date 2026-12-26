@@ -1526,7 +1526,7 @@ const initialHeadlessApiJson = JSON.stringify({
     import { initStudioPath } from '../../scripts/studio-path';
     import { initStudioBackup } from '../../scripts/studio-backup';
     import { createDraftVersionBar } from '../../scripts/studio-draft-version-bar';
-    import { attachStudioSlashCommands } from '../../scripts/studio-slash-commands';
+    import { attachStudioSlashCommands, parseLeadingRawCommand } from '../../scripts/studio-slash-commands';
     import { openAnimatedOverlay, closeAnimatedOverlay } from '../../scripts/overlay-transition';
     import { initStudioStyleMemory } from '../../scripts/studio-style-memory';
     import { createMaterialComposerController } from '../../scripts/studio-material-compose';
@@ -2109,6 +2109,13 @@ const initialHeadlessApiJson = JSON.stringify({
         const exactCmd = slashCommands.consumeExactCommand();
         if (exactCmd) { if (exactCmd === '/drop') await triggerDiscardTopic(); else await triggerNewTopic(); return; }
         const text = (chatInput?.value || '').trim();
+        const rawParsed = parseLeadingRawCommand(text);
+        if (rawParsed.isRaw && !rawParsed.content && stagedMedia.length === 0) {
+          const loc = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || 'zh-CN';
+          showStudioToast(loc === 'en' ? 'Type or paste your text after /raw' : loc === 'zh-TW' ? '請在 /raw 後輸入或貼上原文' : '请在 /raw 后输入或粘贴原文');
+          chatInput?.focus();
+          return;
+        }
         if (!text && stagedMedia.length === 0) return;
         await draftEditor.flushAll();
 
@@ -2133,9 +2140,13 @@ const initialHeadlessApiJson = JSON.stringify({
         const mediaHtml = renderUserBubbleMediaHtml(mediaForTurn);
         const chatLoc = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || 'zh-CN';
         const cl = (cn: string, tw: string, en: string) => (chatLoc === 'en' ? en : chatLoc === 'zh-TW' ? tw : cn);
-        userRow.innerHTML = `<span class="font-body text-label-md text-on-surface-variant">${cl('我', '我', 'Me')}</span><div class="max-w-xl bg-secondary-container text-on-secondary-container selection:bg-primary selection:text-on-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">${mediaHtml}<p class="font-body text-body-md leading-relaxed whitespace-pre-wrap selection:bg-primary selection:text-on-primary"></p></div>`;
+        const rawBadgeHtml = rawParsed.isRaw
+          ? '<span class="self-start inline-flex items-center px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-[11px] font-medium tracking-wide">RAW</span>'
+          : '';
+        userRow.innerHTML = `<span class="font-body text-label-md text-on-surface-variant">${cl('我', '我', 'Me')}</span><div class="max-w-xl bg-secondary-container text-on-secondary-container selection:bg-primary selection:text-on-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">${rawBadgeHtml}${mediaHtml}<p class="font-body text-body-md leading-relaxed whitespace-pre-wrap selection:bg-primary selection:text-on-primary"></p></div>`;
         const userP = userRow.querySelector('p');
-        if (userP) userP.textContent = text || cl('（发送了媒体素材）', '（傳送了媒體素材）', '(Media attached)');
+        const displayUserText = rawParsed.isRaw ? rawParsed.content : text;
+        if (userP) userP.textContent = displayUserText || cl('（发送了媒体素材）', '（傳送了媒體素材）', '(Media attached)');
         chatStream?.appendChild(userRow);
 
         // 2. Append Borderless Pure-Color Assistant Streaming Bubble

@@ -508,7 +508,7 @@ test('Access Control (N=2): openDirectToTimeline toggles and persists cleanly wi
 
 test('Slash commands: only match at beginning of input, never mid-sentence', async () => {
   const { matchLeadingSlashQuery, matchExactLeadingSlashCommand } = await import('../src/scripts/studio-slash-commands');
-  assert.equal(matchLeadingSlashQuery('/')?.length, 2);
+  assert.equal(matchLeadingSlashQuery('/')?.length, 3);
   assert.deepEqual(matchLeadingSlashQuery('/n')?.map((x) => x.command), ['/new']);
   assert.deepEqual(matchLeadingSlashQuery('/dr')?.map((x) => x.command), ['/drop']);
   assert.equal(matchLeadingSlashQuery('文字中间包含 /new 不算'), null);
@@ -661,4 +661,66 @@ test('Media GC (N=2): deletes companion .thumb.webp alongside original on post/i
     else process.env.DATA_DIR = prevDir;
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('Video embed parser: resolves YouTube, Bilibili, and Vimeo URLs safely and ignores regular links', async () => {
+  const { parseVideoEmbed } = await import('../src/lib/video-embed');
+
+  const yt1 = parseVideoEmbed('https://www.youtube.com/watch?v=zKrI_YpcT1g');
+  assert.equal(yt1?.provider, 'youtube');
+  assert.equal(yt1?.videoId, 'zKrI_YpcT1g');
+  assert.ok(yt1?.embedUrl.startsWith('https://www.youtube-nocookie.com/embed/zKrI_YpcT1g'));
+
+  const yt2 = parseVideoEmbed('https://youtu.be/dQw4w9WgXcQ?t=42');
+  assert.equal(yt2?.provider, 'youtube');
+  assert.equal(yt2?.videoId, 'dQw4w9WgXcQ');
+
+  const yt3 = parseVideoEmbed('https://youtube.com/shorts/abcdefghijk');
+  assert.equal(yt3?.provider, 'youtube');
+  assert.equal(yt3?.videoId, 'abcdefghijk');
+
+  const bili = parseVideoEmbed('https://www.bilibili.com/video/BV1xx411c7mD/?p=1');
+  assert.equal(bili?.provider, 'bilibili');
+  assert.equal(bili?.videoId, 'BV1xx411c7mD');
+  assert.ok(bili?.embedUrl.includes('player.bilibili.com/player.html?bvid=BV1xx411c7mD'));
+
+  const vimeo = parseVideoEmbed('https://vimeo.com/123456789');
+  assert.equal(vimeo?.provider, 'vimeo');
+  assert.equal(vimeo?.videoId, '123456789');
+
+  assert.equal(parseVideoEmbed('https://vectorwire.ai/article/nvidia-frontier'), null);
+  assert.equal(parseVideoEmbed('javascript:alert(1)'), null);
+  assert.equal(parseVideoEmbed(''), null);
+});
+
+test('Slash command /raw: parses leading /raw prefix and injects rawMode proofread/format override into system prompt', async () => {
+  const { matchLeadingSlashQuery, parseLeadingRawCommand } = await import('../src/scripts/studio-slash-commands');
+  const { composeStudioSystemPrompt } = await import('../src/lib/agent/draft-guard');
+
+  const matches = matchLeadingSlashQuery('/r');
+  assert.ok(matches && matches.some((m) => m.command === '/raw'));
+  assert.equal(matchLeadingSlashQuery('hello /raw'), null);
+
+  const p1 = parseLeadingRawCommand('/raw 今天去公园散步，写了点想法');
+  assert.equal(p1.isRaw, true);
+  assert.equal(p1.content, '今天去公园散步，写了点想法');
+
+  const p2 = parseLeadingRawCommand('/raw');
+  assert.equal(p2.isRaw, true);
+  assert.equal(p2.content, '');
+
+  const p3 = parseLeadingRawCommand('普通随想 /raw 不触发');
+  assert.equal(p3.isRaw, false);
+
+  const sysPrompt = composeStudioSystemPrompt({
+    systemPrompt: 'Base',
+    locale: 'en',
+    rawMode: true,
+    skills: [],
+    activeTags: [],
+    targetVersion: 'v1',
+  });
+  assert.ok(sysPrompt.includes('/raw 保留原文校对排版模式'));
+  assert.ok(sysPrompt.includes('++下划线++'));
+  assert.ok(sysPrompt.includes('==高亮=='));
 });
