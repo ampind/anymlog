@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { indexEngine } from '../../../lib/storage/index-engine';
+import { getSiteConfig } from '../../../lib/storage/site-config-repo';
 import {
   deleteSkillBySlug,
   getBuiltInSkillSlugs,
@@ -40,17 +41,18 @@ export const PUT: APIRoute = async ({ request }) => {
       action?: 'reset-one' | 'reset-all';
       slug?: string;
     };
+    const site = await getSiteConfig();
     if (body.action === 'reset-all') {
-      await resetAllSkillsToFactoryDefault();
+      await resetAllSkillsToFactoryDefault(site.locale);
       await indexEngine.rebuildAll();
       const skills = await indexEngine.getSkills();
       return Response.json({ ok: true, skills, builtInSlugs: getBuiltInSkillSlugs() });
     }
     if (body.action === 'reset-one' && body.slug) {
-      const saved = await resetSkillToDefault(body.slug);
+      const saved = await resetSkillToDefault(body.slug, site.locale);
       await indexEngine.rebuildAll();
       const skills = await indexEngine.getSkills();
-      return Response.json({ ok: true, saved, skills, builtInSlugs: getBuiltInSkillSlugs() });
+      return Response.json({ ok: true, skills, builtInSlugs: getBuiltInSkillSlugs() });
     }
     return Response.json({ ok: false, error: '不支持的重置操作' }, { status: 400 });
   } catch (err: unknown) {

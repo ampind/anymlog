@@ -68,9 +68,11 @@ export function renderInteractiveTagEditorV2(params: {
   const topRow = document.createElement('div');
   topRow.className = 'flex items-start gap-gutter-sm';
 
+  const loc = typeof window !== 'undefined' ? (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ : 'zh-CN';
+  const tl = (cn: string, tw: string, en: string) => (loc === 'en' ? en : loc === 'zh-TW' ? tw : cn);
   const titleLabel = document.createElement('span');
-  titleLabel.className = 'font-body text-label-md text-on-surface-variant shrink-0 pt-1 w-8';
-  titleLabel.textContent = '标签';
+  titleLabel.className = 'font-body text-label-md text-on-surface-variant shrink-0 pt-1 w-12';
+  titleLabel.textContent = tl('标签', '標籤', 'Tags');
   topRow.appendChild(titleLabel);
 
   const tagsWrap = document.createElement('div');
@@ -98,7 +100,7 @@ export function renderInteractiveTagEditorV2(params: {
 
   const addInput = document.createElement('input');
   addInput.type = 'text';
-  addInput.placeholder = '+ 添加标签';
+  addInput.placeholder = tl('+ 添加标签', '+ 新增標籤', '+ Add tag');
   addInput.autocomplete = 'off';
   addInput.maxLength = 16;
   addInput.className =
@@ -242,8 +244,8 @@ export function renderInteractiveTagEditorV2(params: {
     allRow.className = 'flex items-start gap-gutter-sm';
 
     const hint = document.createElement('span');
-    hint.className = 'font-body text-label-md text-on-surface-variant opacity-70 shrink-0 pt-0.5 w-8';
-    hint.textContent = '所有';
+    hint.className = 'font-body text-label-md text-on-surface-variant opacity-70 shrink-0 pt-0.5 w-12';
+    hint.textContent = tl('所有', '所有', 'All');
     allRow.appendChild(hint);
 
     const anchorWrap = document.createElement('div');

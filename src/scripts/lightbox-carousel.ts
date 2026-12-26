@@ -114,17 +114,37 @@ export function initSanctuaryLightbox(): LightboxController {
     slideImgs = items.map((item) => {
       const slide = document.createElement('div');
       slide.className =
-        'lightbox-slide w-full h-full shrink-0 flex items-center justify-center px-3 sm:px-16';
+        'lightbox-slide relative w-full h-full shrink-0 flex items-center justify-center px-3 sm:px-16';
+
+      const loader = document.createElement('div');
+      loader.className =
+        'absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-200';
+      loader.setAttribute('aria-hidden', 'true');
+      loader.innerHTML =
+        '<span class="w-7 h-7 rounded-full border-2 border-surface/25 border-t-surface animate-spin"></span>';
 
       const img = document.createElement('img');
       img.src = item.src;
       img.alt = item.alt || '';
       img.draggable = false;
       img.className =
-        'max-w-full max-h-[80vh] w-auto h-auto object-contain rounded-sm shadow-2xl select-none';
-      img.addEventListener('load', () => {
+        'max-w-full max-h-[80vh] w-auto h-auto object-contain rounded-sm shadow-2xl select-none transition-opacity duration-200';
+
+      const reveal = () => {
+        img.style.opacity = '1';
+        loader.style.opacity = '0';
+        window.setTimeout(() => loader.remove(), 220);
         if (slideImgs[currentIdx] === img) positionDesktopArrows();
-      });
+      };
+
+      if (img.complete && img.naturalWidth > 0) {
+        loader.remove();
+      } else {
+        img.style.opacity = '0';
+        img.addEventListener('load', reveal, { once: true });
+        img.addEventListener('error', reveal, { once: true });
+        slide.appendChild(loader);
+      }
 
       slide.appendChild(img);
       lbTrack!.appendChild(slide);

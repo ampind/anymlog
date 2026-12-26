@@ -5,9 +5,15 @@ import {
   getDefaultPorchCopy,
   normalizeSiteLocale,
 } from '../../lib/i18n';
-import { initializeAdminPasswordOnce, isAdminInitialized, saveLLMSettings } from '../../lib/storage/config-repo';
+import {
+  initializeAdminPasswordOnce,
+  isAdminInitialized,
+  migrateSystemPromptForLocale,
+  saveLLMSettings,
+} from '../../lib/storage/config-repo';
 import { PROVIDER_DEFAULTS } from '../../lib/storage/llm-providers';
 import { saveSiteConfig, validateStudioPath } from '../../lib/storage/site-config-repo';
+import { migrateBuiltinSkillsForLocale } from '../../lib/storage/skills-repo';
 import type { LLMProviderPreset } from '../../lib/storage/types';
 
 export const GET: APIRoute = async ({ url }) => {
@@ -78,6 +84,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       contactEmail: (body.contactEmail || '').trim(),
       studioPath: pathCheck.normalized,
     });
+    await migrateSystemPromptForLocale(siteLocale).catch(() => {});
+    await migrateBuiltinSkillsForLocale(siteLocale).catch(() => {});
 
     if (body.llm?.apiKey && body.llm.apiKey.trim()) {
       const rawProvider = (body.llm.provider || 'custom_openai') as LLMProviderPreset;

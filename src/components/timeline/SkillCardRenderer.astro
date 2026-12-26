@@ -17,6 +17,7 @@ interface Props {
   highlightQuery?: string;
   includeYearInTimestamp?: boolean;
   isLastInStream?: boolean;
+  eagerLoad?: boolean;
 }
 
 const {
@@ -25,7 +26,10 @@ const {
   highlightQuery = '',
   includeYearInTimestamp = false,
   isLastInStream = false,
+  eagerLoad = false,
 } = Astro.props;
+const imgLoadingAttr = eagerLoad ? 'eager' : 'lazy';
+const imgFetchPriority = eagerLoad ? 'high' : undefined;
 
 const { post, skillDef, interaction } = item;
 const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
@@ -41,15 +45,16 @@ const isFramed = display.container === 'framed';
 const isQuote = display.container === 'quote';
 const fontClass = display.font === 'serif' ? 'font-headline' : 'font-body';
 
-// Folding rules per planning doc:
-// 1) Long framed/excerpt cards always show "展开所有内容 ▾"
-// 2) Stream cards show "展开所有内容 ▾" whenever text exceeds ~5 lines (>155 CJK chars or >4 linebreaks) OR images > 4
+// Content-driven folding rules (independent of Skill type, works for any custom Skill):
+// 1) Framed editorial cards (`container: framed`) show excerpt + expand full essay
+// 2) All other cards (stream / quote / custom) fold when body exceeds ~20 lines (540px, verified
+//    precisely via scrollHeight on the client so there are never fake expand buttons) OR images > 4.
 const lineBreakCount = post.markdown.split('\n').filter((l) => l.trim().length > 0).length;
-const isLongShortText =
-  display.fold === 'fold-5-4' && (post.plainText.length > 165 || lineBreakCount > 5);
+const maybeLongBody =
+  !isFramed && (post.plainText.length > 360 || lineBreakCount > 12);
 const hasExtraGallery = images.length > 4 && display.media !== 'cover-top';
-const isExcerptFold = display.fold === 'fold-excerpt' || isFramed;
-const needsExpandButton = isExcerptFold || isLongShortText || hasExtraGallery;
+const isExcerptFold = isFramed;
+const needsExpandButton = isExcerptFold || maybeLongBody || hasExtraGallery;
 
 // Badge formatting (e.g. "长文章 · 约 {readTime} 分钟阅读" or "读书摘录 · {source}")
 const badgeText = display.badge
@@ -126,9 +131,12 @@ const audioPeaks =
 
           {images[0] && display.media === 'cover-top' && (
             <img
-              src={images[0].src}
+              src={images[0].thumbSrc || images[0].src}
               alt={images[0].alt || post.title || ''}
-              loading="lazy"
+              loading={imgLoadingAttr}
+              fetchpriority={imgFetchPriority}
+              decoding="async"
+              data-full-src={images[0].src}
               class="w-full h-56 object-cover rounded-md border border-outline-variant"
             />
           )}
@@ -158,22 +166,38 @@ const audioPeaks =
       </>
     ) : isQuote ? (
       /* ==================== B. Quote Left-Rule Container (e.g. 读书摘录) ==================== */
-      <div class="pl-gutter-lg pr-gutter-md py-gutter-md border-l-2 border-primary bg-surface-container-low rounded-r flex flex-col gap-gutter-sm">
-        {badgeText && <span class="font-body text-label-md text-primary">{badgeText}</span>}
-        <div
-          class:list={['prose-sanctuary text-body-md text-on-surface', fontClass]}
-          set:html={renderedBodyHtml}
-        />
-      </div>
+      <>
+        <div class="pl-gutter-lg pr-gutter-md py-gutter-md border-l-2 border-primary bg-surface-container-low rounded-r flex flex-col gap-gutter-sm">
+          {badgeText && <span class="font-body text-label-md text-primary">{badgeText}</span>}
+          <div
+            class:list={[
+              'foldable-stream-body prose-sanctuary text-body-md text-on-surface',
+              fontClass,
+              maybeLongBody && 'stream-body-folded',
+            ]}
+            set:html={renderedBodyHtml}
+          />
+        </div>
+        {needsExpandButton && (
+          <button
+            type="button"
+            aria-expanded="false"
+            data-has-extra-gallery={hasExtraGallery ? 'true' : 'false'}
+            class="btn-expand-content self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span>{L(locale, '展开所有内容 ▾', '展開所有內容 ▾', 'Show more ▾')}</span>
+          </button>
+        )}
+      </>
     ) : (
-      /* ==================== C. Pure Stream Container (短图文 / 多图 / 留声笺 / 视频) ==================== */
+      /* ==================== C. Pure Stream Container (短图文 / 多图 / 留声笺 / 视频 / 自定义分类) ==================== */
       <>
         {post.markdown && (
           <div
             class:list={[
               'foldable-stream-body prose-sanctuary text-body-md text-on-surface',
               fontClass,
-              isLongShortText && 'line-clamp-5',
+              maybeLongBody && 'stream-body-folded',
             ]}
             set:html={renderedBodyHtml}
           />
@@ -280,9 +304,12 @@ const audioPeaks =
             ]}
           >
             <img
-              src={singleImage.src}
+              src={singleImage.thumbSrc || singleImage.src}
               alt={singleImage.alt || ''}
-              loading="lazy"
+              loading={imgLoadingAttr}
+              fetchpriority={imgFetchPriority}
+              decoding="async"
+              data-full-src={singleImage.src}
               data-lightbox-src={singleImage.src}
               data-lightbox-alt={singleImage.alt || ''}
               data-lightbox-index="0"
@@ -298,9 +325,12 @@ const audioPeaks =
           <div class="grid grid-cols-2 gap-gutter-sm">
             {images.map((img, idx) => (
               <img
-                src={img.src}
+                src={img.thumbSrc || img.src}
                 alt={img.alt || ''}
-                loading="lazy"
+                loading={imgLoadingAttr}
+                fetchpriority={idx === 0 ? imgFetchPriority : undefined}
+                decoding="async"
+                data-full-src={img.src}
                 data-lightbox-src={img.src}
                 data-lightbox-alt={img.alt || ''}
                 data-lightbox-index={String(idx)}
@@ -314,9 +344,12 @@ const audioPeaks =
           <div class="grid grid-cols-2 gap-gutter-sm">
             <div class="row-span-2 relative overflow-hidden rounded border border-outline-variant bg-surface-container-low min-h-[220px]">
               <img
-                src={images[0].src}
+                src={images[0].thumbSrc || images[0].src}
                 alt={images[0].alt || ''}
-                loading="lazy"
+                loading={imgLoadingAttr}
+                fetchpriority={imgFetchPriority}
+                decoding="async"
+                data-full-src={images[0].src}
                 data-lightbox-src={images[0].src}
                 data-lightbox-alt={images[0].alt || ''}
                 data-lightbox-index="0"
@@ -324,18 +357,22 @@ const audioPeaks =
               />
             </div>
             <img
-              src={images[1].src}
+              src={images[1].thumbSrc || images[1].src}
               alt={images[1].alt || ''}
-              loading="lazy"
+              loading={imgLoadingAttr}
+              decoding="async"
+              data-full-src={images[1].src}
               data-lightbox-src={images[1].src}
               data-lightbox-alt={images[1].alt || ''}
               data-lightbox-index="1"
               class="w-full aspect-[4/3] object-cover rounded border border-outline-variant cursor-zoom-in"
             />
             <img
-              src={images[2].src}
+              src={images[2].thumbSrc || images[2].src}
               alt={images[2].alt || ''}
-              loading="lazy"
+              loading={imgLoadingAttr}
+              decoding="async"
+              data-full-src={images[2].src}
               data-lightbox-src={images[2].src}
               data-lightbox-alt={images[2].alt || ''}
               data-lightbox-index="2"
@@ -348,9 +385,12 @@ const audioPeaks =
           <div class="grid grid-cols-2 gap-gutter-sm">
             {images.slice(0, 3).map((img, idx) => (
               <img
-                src={img.src}
+                src={img.thumbSrc || img.src}
                 alt={img.alt || ''}
-                loading="lazy"
+                loading={imgLoadingAttr}
+                fetchpriority={idx === 0 ? imgFetchPriority : undefined}
+                decoding="async"
+                data-full-src={img.src}
                 data-lightbox-src={img.src}
                 data-lightbox-alt={img.alt || ''}
                 data-lightbox-index={String(idx)}
@@ -359,9 +399,11 @@ const audioPeaks =
             ))}
             <div class="relative overflow-hidden rounded border border-outline-variant">
               <img
-                src={images[3].src}
+                src={images[3].thumbSrc || images[3].src}
                 alt={images[3].alt || ''}
-                loading="lazy"
+                loading={imgLoadingAttr}
+                decoding="async"
+                data-full-src={images[3].src}
                 data-lightbox-src={images[3].src}
                 data-lightbox-alt={images[3].alt || ''}
                 data-lightbox-index="3"
@@ -392,6 +434,7 @@ const audioPeaks =
           <button
             type="button"
             aria-expanded="false"
+            data-has-extra-gallery={hasExtraGallery ? 'true' : 'false'}
             class="btn-expand-content self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span>{L(locale, '展开所有内容 ▾', '展開所有內容 ▾', 'Show more ▾')}</span>

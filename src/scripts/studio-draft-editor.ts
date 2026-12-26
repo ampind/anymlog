@@ -308,9 +308,11 @@ export function renderDraftRelatedRow(opts: {
   const row = document.createElement('div');
   row.className = 'pt-gutter-sm border-t border-outline-variant/60 flex items-start gap-gutter-sm';
 
+  const loc = typeof window !== 'undefined' ? (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ : 'zh-CN';
+  const dl = (cn: string, tw: string, en: string) => (loc === 'en' ? en : loc === 'zh-TW' ? tw : cn);
   const label = document.createElement('span');
-  label.className = 'font-body text-label-md text-on-surface-variant shrink-0 pt-1 w-8';
-  label.textContent = '关联';
+  label.className = 'font-body text-label-md text-on-surface-variant shrink-0 pt-1 w-12';
+  label.textContent = dl('关联', '關聯', 'Related');
   row.appendChild(label);
 
   const chips = document.createElement('div');
@@ -358,16 +360,18 @@ export function createDrawerTitleSection(opts: {
   hint.className = opts.isLongArticle
     ? 'font-body text-label-md text-primary'
     : 'font-body text-[11px] leading-none text-on-surface-variant/85';
+  const loc = typeof window !== 'undefined' ? (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ : 'zh-CN';
+  const dl = (cn: string, tw: string, en: string) => (loc === 'en' ? en : loc === 'zh-TW' ? tw : cn);
   hint.textContent = opts.isLongArticle
-    ? opts.skillLabel || '长文章'
-    : '详情页标题 · 列表页自动隐藏';
+    ? opts.skillLabel || dl('长文章', '長文章', 'Essay')
+    : dl('详情页标题 · 列表页自动隐藏', '詳情頁標題 · 列表頁自動隱藏', 'Detail title · hidden on timeline');
   hintRow.appendChild(hint);
   section.appendChild(hintRow);
 
   const titleEl = document.createElement('div');
   titleEl.setAttribute('role', 'textbox');
-  titleEl.setAttribute('aria-label', '标题');
-  titleEl.dataset.placeholder = '点击补充标题（用于详情页与关联阅读）';
+  titleEl.setAttribute('aria-label', dl('标题', '標題', 'Title'));
+  titleEl.dataset.placeholder = dl('点击补充标题（用于详情页与关联阅读）', '點擊補充標題（用於詳情頁與關聯閱讀）', 'Click to add title (shown on detail & related)');
   titleEl.className =
     'font-headline text-[18px] font-semibold leading-snug text-on-surface rounded px-1.5 py-0.5 -mx-1.5 hover:bg-surface-container-low/70 focus:bg-surface-container-low focus:outline-none transition-colors cursor-text empty:before:content-[attr(data-placeholder)] empty:before:text-outline empty:before:font-normal empty:before:text-[15px]';
   titleEl.textContent = (opts.title || '').trim();

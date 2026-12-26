@@ -1,9 +1,15 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import matter from 'gray-matter';
+import type { SiteLocale } from '../i18n';
 import { DATA_PATHS } from '../env';
 import { atomicWriteFile, fileMutex } from './atomic';
-import { BUILTIN_SKILL_SLUGS, DEFAULT_SKILL_TEMPLATES, getDefaultSkillTemplate } from './default-skills';
+import {
+  BUILTIN_SKILL_SLUGS,
+  getDefaultSkillTemplate,
+  getDefaultSkillTemplates,
+  isBuiltinDefaultSkillContent,
+} from './default-skills';
 import type {
   SkillContainerStyle,
   SkillDefinition,
@@ -162,9 +168,12 @@ export function getBuiltInSkillSlugs(): string[] {
   return [...BUILTIN_SKILL_SLUGS];
 }
 
-export async function resetSkillToDefault(slug: string): Promise<SkillDefinition> {
+export async function resetSkillToDefault(
+  slug: string,
+  locale: SiteLocale = 'zh-CN'
+): Promise<SkillDefinition> {
   const safe = sanitizeSlug(slug);
-  const tpl = getDefaultSkillTemplate(safe);
+  const tpl = getDefaultSkillTemplate(safe, locale);
   if (!tpl) {
     throw new Error(`「${safe}」不是内置默认分类 Skill，无法恢复默认模板`);
   }
@@ -176,8 +185,11 @@ export async function resetSkillToDefault(slug: string): Promise<SkillDefinition
   return parseSkillMarkdown(tpl.content, tpl.slug);
 }
 
-export async function resetAllSkillsToFactoryDefault(): Promise<SkillDefinition[]> {
+export async function resetAllSkillsToFactoryDefault(
+  locale: SiteLocale = 'zh-CN'
+): Promise<SkillDefinition[]> {
   await fs.mkdir(DATA_PATHS.skillsDir, { recursive: true });
+  const templates = getDefaultSkillTemplates(locale);
   await fileMutex.runExclusive(DATA_PATHS.skillsDir, async () => {
     const entries = await fs.readdir(DATA_PATHS.skillsDir, { withFileTypes: true });
     for (const entry of entries) {
@@ -189,10 +201,40 @@ export async function resetAllSkillsToFactoryDefault(): Promise<SkillDefinition[
         }
       }
     }
-    for (const tpl of DEFAULT_SKILL_TEMPLATES) {
+    for (const tpl of templates) {
       const targetPath = path.join(DATA_PATHS.skillsDir, `${tpl.slug}.md`);
       await atomicWriteFile(targetPath, tpl.content.endsWith('\n') ? tpl.content : `${tpl.content}\n`);
     }
   });
   return loadAllSkillsFromDisk();
+}
+
+export async function migrateBuiltinSkillsForLocale(nextLocale: SiteLocale): Promise<string[]> {
+  await fs.mkdir(DATA_PATHS.skillsDir, { recursive: true });
+  const migrated: string[] = [];
+  const templates = getDefaultSkillTemplates(nextLocale);
+  await fileMutex.runExclusive(DATA_PATHS.skillsDir, async () => {
+    for (const tpl of templates) {
+      const targetPath = path.join(DATA_PATHS.skillsDir, `${tpl.slug}.md`);
+      let shouldWrite = false;
+      try {
+        const current = await fs.readFile(targetPath, 'utf-8');
+        if (isBuiltinDefaultSkillContent(tpl.slug, current)) {
+          shouldWrite = true;
+        }
+      } catch (err: unknown) {
+        if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
+          // Do not recreate deleted skills during locale switch
+          shouldWrite = false;
+        } else {
+          throw err;
+        }
+      }
+      if (shouldWrite) {
+        await atomicWriteFile(targetPath, tpl.content.endsWith('\n') ? tpl.content : `${tpl.content}\n`);
+        migrated.push(tpl.slug);
+      }
+    }
+  });
+  return migrated;
 }

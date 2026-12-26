@@ -10,8 +10,10 @@ import {
 import type { SiteLegalDocs } from '../legal-templates';
 import { normalizeProseStyle, type ProseStyleConfig } from '../markdown-prose';
 import { atomicWriteFile, fileMutex } from './atomic';
+import { migrateSystemPromptForLocale } from './config-repo';
 import { cleanupUnreferencedMedia } from './media-gc';
 import { setConfiguredSiteTimeZone } from './posts-repo';
+import { migrateBuiltinSkillsForLocale } from './skills-repo';
 
 const RESERVED_STUDIO_PATHS = new Set([
   '/api',
@@ -229,7 +231,7 @@ export async function getSiteConfig(): Promise<SiteConfig> {
 }
 
 export async function saveSiteConfig(patch: Partial<SiteConfig>): Promise<SiteConfig> {
-  const { merged, removedSeal } = await fileMutex.runExclusive(DATA_PATHS.siteConfigFile, async () => {
+  const { merged, removedSeal, localeChanged } = await fileMutex.runExclusive(DATA_PATHS.siteConfigFile, async () => {
     const current = await getSiteConfig();
     const nextLocale = patch.locale !== undefined ? normalizeSiteLocale(patch.locale) : current.locale;
     const localeChanged = nextLocale !== current.locale;
@@ -286,8 +288,16 @@ export async function saveSiteConfig(patch: Partial<SiteConfig>): Promise<SiteCo
     setConfiguredSiteUrl(next.siteUrl || '');
     setConfiguredSiteTimeZone(next.timeZone || '');
     const oldSeal = current.sealImage && current.sealImage !== next.sealImage ? current.sealImage : null;
-    return { merged: next, removedSeal: oldSeal };
+    return { merged: next, removedSeal: oldSeal, localeChanged };
   });
+  if (localeChanged) {
+    await migrateSystemPromptForLocale(merged.locale).catch(() => {});
+    const migratedSkills = await migrateBuiltinSkillsForLocale(merged.locale).catch(() => []);
+    if (migratedSkills.length > 0) {
+      const { indexEngine } = await import('./index-engine');
+      await indexEngine.rebuildAll().catch(() => {});
+    }
+  }
   if (removedSeal) await cleanupUnreferencedMedia([removedSeal]);
   return merged;
 }

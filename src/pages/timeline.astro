@@ -156,6 +156,7 @@ const timelineDesc = isTagFiltered
                         item={item}
                         viewerName={viewerName}
                         isLastInStream={isVeryLast}
+                        eagerLoad={gIdx === 0 && idx < 2}
                       />
                     );
                   })}

@@ -2,6 +2,12 @@ import { renderUserBubbleMediaHtml } from './studio-publish-helpers';
 import { renderAgentMarkdownHtml } from './studio-chat-markdown';
 
 export const ACTIVE_SESSION_KEY = 'mr_song_studio_active_session';
+export function getDefaultChatPlaceholder(): string {
+  const loc = typeof window !== 'undefined' ? (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ : 'zh-CN';
+  if (loc === 'en') return 'Chat with the assistant, paste screenshots, or drop files (max 20MB)...';
+  if (loc === 'zh-TW') return '和助手聊聊想法、直接貼上截圖，或拖入附件（最大 20MB）...';
+  return '和助手聊聊想法、直接粘贴截图，或拖入附件（最大 20MB）...';
+}
 export const DEFAULT_CHAT_PLACEHOLDER = '和助手聊聊想法、直接粘贴截图，或拖入附件（最大 20MB）...';
 export const PUBLISHED_CHAT_PLACEHOLDER = '继续输入即可开启一篇新随想…';
 
@@ -100,11 +106,26 @@ function formatRelativeTime(iso: string): string {
   return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
 }
 
+function dsl(zhCn: string, zhTw: string, en: string): string {
+  const loc = typeof window !== 'undefined' ? (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ : 'zh-CN';
+  if (loc === 'en') return en;
+  if (loc === 'zh-TW') return zhTw;
+  return zhCn;
+}
+
 export function getWelcomeBubbleHtml(isReset = false): string {
   const text = isReset
-    ? '已开启新对话，请随时发送随想草稿或上传媒体素材。'
-    : '今天想记下些什么？直接发几句随想、拖入照片/音视频，或点下方麦克风口述一段录音皆可。我会为您自动匹配合适的 <span class="text-primary font-medium">Skill</span> 与既有 <span class="text-primary font-medium">#标签</span> 并生成预览卡片。';
-  return `<div class="flex flex-col items-start gap-gutter-xs"><span class="font-body text-label-md text-primary">AI 助手</span><div class="max-w-xl bg-surface-container-low rounded-lg p-gutter-md flex flex-col gap-gutter-sm"><p class="font-body text-body-md text-on-surface leading-relaxed">${text}</p></div></div>`;
+    ? dsl(
+        '已开启新对话，请随时发送随想草稿或上传媒体素材。',
+        '已開啟新對話，請隨時發送隨想草稿或上傳媒體素材。',
+        'Started a new chat. Send your notes, links, or drop media attachments anytime.'
+      )
+    : dsl(
+        '今天想记下些什么？直接发几句随想、拖入照片/音视频，或点下方麦克风口述一段录音皆可。我会为您自动匹配合适的 <span class="text-primary font-medium">Skill</span> 与既有 <span class="text-primary font-medium">#标签</span> 并生成预览卡片。',
+        '今天想記下些什麼？直接發幾句隨想、拖入照片/影音，或點下方麥克風口述一段錄音皆可。我會為您自動配對合適的 <span class="text-primary font-medium">Skill</span> 與既有 <span class="text-primary font-medium">#標籤</span> 並產生預覽卡片。',
+        'What is on your mind today? Send rough notes, drop photos/audio/video, or record a voice note — I will match the right <span class="text-primary font-medium">Skill</span> &amp; <span class="text-primary font-medium">#tags</span> and draft a live preview card.'
+      );
+  return `<div class="flex flex-col items-start gap-gutter-xs"><span class="font-body text-label-md text-primary">${dsl('AI 助手', 'AI 助手', 'AI Assistant')}</span><div class="max-w-xl bg-surface-container-low rounded-lg p-gutter-md flex flex-col gap-gutter-sm"><p class="font-body text-body-md text-on-surface leading-relaxed">${text}</p></div></div>`;
 }
 
 export function createDraftCardButton(
@@ -117,7 +138,7 @@ export function createDraftCardButton(
   draftBtn.className =
     'btn-open-draft w-full text-left bg-surface-container-lowest hover:border-primary/60 border border-outline-variant rounded-[6px] px-3.5 py-2.5 transition-colors flex items-center justify-between gap-gutter-sm';
   const labelTitle = (d.title || '').trim() || (d.markdown || '').replace(/\s+/g, ' ').slice(0, 20) + '…';
-  const skillBadge = isPriv ? '私密草稿' : d.skillLabel || d.skill || '草稿';
+  const skillBadge = isPriv ? dsl('私密草稿', '私密草稿', 'Private Draft') : d.skillLabel || d.skill || dsl('草稿', '草稿', 'Draft');
   const badgeCls = isPriv
     ? 'px-1.5 py-0.5 rounded bg-tertiary-container text-accent font-body text-[11px] shrink-0'
     : 'px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant font-body text-[11px] shrink-0';
@@ -125,7 +146,7 @@ export function createDraftCardButton(
     .slice(0, 3)
     .map((t: string) => `#${escapeHtml(t)}`)
     .join(' ');
-  draftBtn.innerHTML = `<span class="flex flex-col gap-1 min-w-0 flex-1"><span class="flex items-center gap-1.5 min-w-0"><span class="${badgeCls}">${escapeHtml(skillBadge)}</span><span class="font-body text-[12px] text-on-surface-variant truncate">${tagsHtml}</span></span><span class="font-headline text-[14px] text-on-surface truncate">${escapeHtml(labelTitle)}</span></span><span class="font-body text-label-md text-primary shrink-0">预览与发布 ›</span>`;
+  draftBtn.innerHTML = `<span class="flex flex-col gap-1 min-w-0 flex-1"><span class="flex items-center gap-1.5 min-w-0"><span class="${badgeCls}">${escapeHtml(skillBadge)}</span><span class="font-body text-[12px] text-on-surface-variant truncate">${tagsHtml}</span></span><span class="font-headline text-[14px] text-on-surface truncate">${escapeHtml(labelTitle)}</span></span><span class="font-body text-label-md text-primary shrink-0">${dsl('预览与发布 ›', '預覽與發布 ›', 'Preview & Publish ›')}</span>`;
   draftBtn.addEventListener('click', () => onOpenDraft(d.version));
   return draftBtn;
 }
@@ -142,15 +163,15 @@ export function createPublishedReceiptRow(msg: ChatTurnMessageClient): HTMLDivEl
     ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded bg-accent text-on-primary font-body text-[11px] font-medium shrink-0'
     : 'inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary text-on-primary font-body text-[11px] font-medium shrink-0';
   const badgeText = meta?.isUpdate
-    ? '✓ 已更新'
+    ? dsl('✓ 已更新', '✓ 已更新', '✓ Updated')
     : isPrivate
-      ? '已私密归档'
-      : '✓ 已发布';
-  const titleText = (meta?.title || '').trim() || meta?.slug || '已发布记录';
+      ? dsl('已私密归档', '已私密歸檔', 'Saved Privately')
+      : dsl('✓ 已发布', '✓ 已發布', '✓ Published');
+  const titleText = (meta?.title || '').trim() || meta?.slug || dsl('已发布记录', '已發布記錄', 'Published Post');
   const linkHtml = meta?.url
-    ? `<a href="${escapeHtml(meta.url)}" target="_blank" rel="noopener" class="font-body text-label-md text-primary font-medium underline underline-offset-2 shrink-0">查看文章 ↗</a>`
+    ? `<a href="${escapeHtml(meta.url)}" target="_blank" rel="noopener" class="font-body text-label-md text-primary font-medium underline underline-offset-2 shrink-0">${dsl('查看文章 ↗', '查看文章 ↗', 'View Post ↗')}</a>`
     : '';
-  row.innerHTML = `<span class="font-body text-label-md text-primary">AI 助手</span><div class="${cardCls}"><div class="flex flex-wrap items-center gap-2"><span class="${badgeCls}">${badgeText}</span><span class="font-body text-[13px] text-on-surface-variant">${escapeHtml(msg.text)}</span></div><div class="flex items-center justify-between gap-gutter-sm pt-0.5"><span class="font-headline text-[14px] text-on-surface truncate min-w-0">${escapeHtml(titleText)}</span>${linkHtml}</div></div>`;
+  row.innerHTML = `<span class="font-body text-label-md text-primary">${dsl('AI 助手', 'AI 助手', 'AI Assistant')}</span><div class="${cardCls}"><div class="flex flex-wrap items-center gap-2"><span class="${badgeCls}">${badgeText}</span><span class="font-body text-[13px] text-on-surface-variant">${escapeHtml(msg.text)}</span></div><div class="flex items-center justify-between gap-gutter-sm pt-0.5"><span class="font-headline text-[14px] text-on-surface truncate min-w-0">${escapeHtml(titleText)}</span>${linkHtml}</div></div>`;
   return row;
 }
 
@@ -176,9 +197,9 @@ export function renderSessionHistoryToStream(
       const userRow = document.createElement('div');
       userRow.className = 'flex flex-col items-end gap-gutter-xs';
       const mediaHtml = renderUserBubbleMediaHtml(m.media || []);
-      userRow.innerHTML = `<span class="font-body text-label-md text-on-surface-variant">我</span><div class="max-w-xl bg-secondary-container text-on-secondary-container selection:bg-primary selection:text-on-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">${mediaHtml}<p class="font-body text-body-md leading-relaxed whitespace-pre-wrap selection:bg-primary selection:text-on-primary"></p></div>`;
+      userRow.innerHTML = `<span class="font-body text-label-md text-on-surface-variant">${dsl('我', '我', 'Me')}</span><div class="max-w-xl bg-secondary-container text-on-secondary-container selection:bg-primary selection:text-on-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">${mediaHtml}<p class="font-body text-body-md leading-relaxed whitespace-pre-wrap selection:bg-primary selection:text-on-primary"></p></div>`;
       const p = userRow.querySelector('p');
-      if (p) p.textContent = m.text || '（发送了媒体素材）';
+      if (p) p.textContent = m.text || dsl('（发送了媒体素材）', '（傳送了媒體素材）', '(Media attached)');
       chatStream.appendChild(userRow);
       continue;
     }
@@ -190,7 +211,7 @@ export function renderSessionHistoryToStream(
 
     const agentRow = document.createElement('div');
     agentRow.className = 'flex flex-col items-start gap-gutter-xs';
-    agentRow.innerHTML = `<span class="font-body text-label-md text-primary">AI 助手</span><div class="agent-card max-w-xl bg-surface-container-low rounded-lg p-gutter-md flex flex-col gap-gutter-md"><div class="agent-text agent-markdown font-body text-body-md text-on-surface leading-relaxed"></div></div>`;
+    agentRow.innerHTML = `<span class="font-body text-label-md text-primary">${dsl('AI 助手', 'AI 助手', 'AI Assistant')}</span><div class="agent-card max-w-xl bg-surface-container-low rounded-lg p-gutter-md flex flex-col gap-gutter-md"><div class="agent-text agent-markdown font-body text-body-md text-on-surface leading-relaxed"></div></div>`;
     const textEl = agentRow.querySelector('.agent-text');
     const cardEl = agentRow.querySelector('.agent-card');
     if (textEl) textEl.innerHTML = renderAgentMarkdownHtml(m.text || '');
@@ -230,7 +251,7 @@ export interface DraftSessionsController {
 
 export function initDraftSessionsController(opts: {
   chatStream: HTMLElement;
-  chatInput: HTMLInputElement | null;
+  chatInput: HTMLInputElement | HTMLTextAreaElement | null;
   previewDrawer: HTMLElement | null;
   draftVersions: Record<string, any>;
   getSkillLabel: (slug: string | null) => string;
@@ -264,7 +285,7 @@ export function initDraftSessionsController(opts: {
     if (opts.chatInput) {
       opts.chatInput.placeholder = currentPublished
         ? PUBLISHED_CHAT_PLACEHOLDER
-        : DEFAULT_CHAT_PLACEHOLDER;
+        : getDefaultChatPlaceholder();
     }
     const isSavedUnpublished = sessionsCache.some((s) => s.sessionId === currentSessionId);
     const canDiscard = hasUnpublished();

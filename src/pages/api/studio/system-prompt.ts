@@ -1,16 +1,17 @@
 import type { APIRoute } from 'astro';
 import {
-  DEFAULT_SYSTEM_PROMPT,
+  getDefaultSystemPrompt,
   getSystemPrompt,
   saveSystemPrompt,
 } from '../../../lib/storage/config-repo';
+import { getSiteConfig } from '../../../lib/storage/site-config-repo';
 
 export const GET: APIRoute = async () => {
-  const content = await getSystemPrompt();
+  const [content, site] = await Promise.all([getSystemPrompt(), getSiteConfig()]);
   return Response.json({
     ok: true,
     content,
-    defaultTemplate: DEFAULT_SYSTEM_PROMPT,
+    defaultTemplate: getDefaultSystemPrompt(site.locale),
   });
 };
 

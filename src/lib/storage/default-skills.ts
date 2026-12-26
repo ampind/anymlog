@@ -1,6 +1,8 @@
+import { SUPPORTED_LOCALES, type SiteLocale } from '../i18n';
+
 /**
  * Canonical built-in content classification Skill templates (`data/skills/*.md`).
- * Shared by initial seed bootstrap and Studio's single/factory reset actions.
+ * Shared by initial seed bootstrap, locale migration, and Studio's single/factory reset actions.
  */
 
 export interface DefaultSkillTemplate {
@@ -159,8 +161,332 @@ display:
   },
 ];
 
+const DEFAULT_SKILL_TEMPLATES_ZH_TW: DefaultSkillTemplate[] = [
+  {
+    slug: 'moment',
+    content: `---
+name: 短圖文
+slug: moment
+subtitle: 無框流式
+description: 日常隨想、單圖或 2-3 圖拼圖、200 字以內記錄
+display:
+  container: stream
+  font: sans
+  media: photo-grid
+  fold: fold-5-4
+---
+
+# 潤飾規約
+- 保留生活原味與克制白描，字數控制在 200 字以內。
+- 不加標題，結尾自然收束，避免過度抒情。
+- 自動匹配 1–2 個既有常用標籤（如 #日常 #讀書）。
+
+# 頁面展示與輸出範本
+\`\`\`markdown
+{{polished_body}}
+\`\`\`
+`,
+  },
+  {
+    slug: 'gallery',
+    content: `---
+name: 多圖光影
+slug: gallery
+subtitle: 4:3 畫冊網格
+description: 包含 4 張及以上攝影圖片，側重光影、散步或風物記錄
+display:
+  container: stream
+  font: sans
+  media: photo-grid-4-3
+  fold: fold-5-4
+---
+
+# 潤飾規約
+- 以一兩句凝練導語點出時間、天氣與散步地點。
+- 避免逐圖解說，突出畫面留白與靜氣。
+
+# 頁面展示與輸出範本
+\`\`\`markdown
+{{opening_note}}
+\`\`\`
+`,
+  },
+  {
+    slug: 'audio',
+    content: `---
+name: 語音記錄
+slug: audio
+subtitle: 水墨聲波箋
+description: 附帶音訊檔案或現場錄音，適合夜雨、口述隨想
+display:
+  container: stream
+  font: sans
+  media: audio-wave
+  fold: always-open
+---
+
+# 潤飾規約
+- 提煉簡短音訊標題（10 字以內），內文僅用 2–3 句交代錄製時分與心境。
+
+# 頁面展示與輸出範本
+\`\`\`markdown
+{{ambient_intro}}
+\`\`\`
+`,
+  },
+  {
+    slug: 'video',
+    content: `---
+name: 影像影片
+slug: video
+subtitle: 16:9 靜默畫幅
+description: 附帶短片片段，記錄湖面、雨雪或窗外動靜
+display:
+  container: stream
+  font: sans
+  media: video-16-9
+  fold: always-open
+---
+
+# 潤飾規約
+- 用極簡白描交代畫面氛圍與聲音線索，不超過 80 字。
+
+# 頁面展示與輸出範本
+\`\`\`markdown
+{{clip_caption}}
+\`\`\`
+`,
+  },
+  {
+    slug: 'article',
+    content: `---
+name: 深度長文
+slug: article
+subtitle: 淺底細框裝裱
+description: 超過 600 字的遊記、書評或隨筆，需生成標題與閱讀時長
+display:
+  container: framed
+  font: serif
+  media: cover-top
+  fold: fold-excerpt
+  badge: "長文章 · 約 {readTime} 分鐘閱讀"
+---
+
+# 潤飾規約
+- 擬定雅緻標題（15 字以內），生成約 120 字摘要用於列表頁摺疊展示。
+- 內文保留完整段落節奏、小標題與引用區塊。
+
+# 頁面展示與輸出範本
+\`\`\`markdown
+{{body}}
+\`\`\`
+`,
+  },
+  {
+    slug: 'book-note',
+    content: `---
+name: 讀書摘錄
+slug: book-note
+subtitle: 左豎線引語箋
+description: 摘錄書籍原文並附帶一兩句個人批註
+display:
+  container: quote
+  font: serif
+  media: text-only
+  fold: always-open
+  badge: "讀書摘錄 · {source}"
+---
+
+# 潤飾規約
+- 首段精準保留原書引文，嚴禁竄改原句，並在末尾標註書名與作者。
+- 個人批註部分控制在 80 字以內，沉靜克制，與原文形成呼應。
+
+# 頁面展示與輸出範本
+\`\`\`markdown
+> {{quote_text}}
+> —— 《{{book_title}}》{{author}}
+
+{{personal_note}}
+\`\`\`
+`,
+  },
+];
+
+const DEFAULT_SKILL_TEMPLATES_EN: DefaultSkillTemplate[] = [
+  {
+    slug: 'moment',
+    content: `---
+name: Moment
+slug: moment
+subtitle: Borderless Stream
+description: Everyday thoughts, 1–3 photos, concise notes under 150 words
+display:
+  container: stream
+  font: sans
+  media: photo-grid
+  fold: fold-5-4
+---
+
+# Writing Guidelines
+- Keep the authentic, understated tone of daily life; stay concise (under ~150 words).
+- Omit inline headings and end naturally without melodrama.
+- Match 1–2 existing tags (e.g., #daily, #reading).
+
+# Output Template
+\`\`\`markdown
+{{polished_body}}
+\`\`\`
+`,
+  },
+  {
+    slug: 'gallery',
+    content: `---
+name: Photo Gallery
+slug: gallery
+subtitle: 4:3 Album Grid
+description: 4 or more photos focusing on light, walks, and quiet scenes
+display:
+  container: stream
+  font: sans
+  media: photo-grid-4-3
+  fold: fold-5-4
+---
+
+# Writing Guidelines
+- Open with 1–2 crisp sentences noting the time, weather, and place.
+- Avoid captioning each image one by one; let the photos breathe.
+
+# Output Template
+\`\`\`markdown
+{{opening_note}}
+\`\`\`
+`,
+  },
+  {
+    slug: 'audio',
+    content: `---
+name: Audio Note
+slug: audio
+subtitle: Waveform Card
+description: Voice memos or ambient recordings such as rain or spoken reflections
+display:
+  container: stream
+  font: sans
+  media: audio-wave
+  fold: always-open
+---
+
+# Writing Guidelines
+- Craft a concise audio title and write 2–3 sentences setting the time and mood.
+
+# Output Template
+\`\`\`markdown
+{{ambient_intro}}
+\`\`\`
+`,
+  },
+  {
+    slug: 'video',
+    content: `---
+name: Video Clip
+slug: video
+subtitle: 16:9 Quiet Frame
+description: Short video clips capturing scenery, weather, or quiet moments
+display:
+  container: stream
+  font: sans
+  media: video-16-9
+  fold: always-open
+---
+
+# Writing Guidelines
+- Describe the scene's atmosphere and ambient sound in 1–2 restrained sentences.
+
+# Output Template
+\`\`\`markdown
+{{clip_caption}}
+\`\`\`
+`,
+  },
+  {
+    slug: 'article',
+    content: `---
+name: Long-form Essay
+slug: article
+subtitle: Framed Editorial Card
+description: Essays, travelogues, or reviews over 400 words with title and reading time
+display:
+  container: framed
+  font: serif
+  media: cover-top
+  fold: fold-excerpt
+  badge: "Essay · ~{readTime} min read"
+---
+
+# Writing Guidelines
+- Write a clear, understated title and a concise ~2-sentence excerpt for the timeline card.
+- Preserve thoughtful paragraph pacing, section headings, and blockquotes.
+
+# Output Template
+\`\`\`markdown
+{{body}}
+\`\`\`
+`,
+  },
+  {
+    slug: 'book-note',
+    content: `---
+name: Book Note
+slug: book-note
+subtitle: Left-Rule Quote Card
+description: Excerpt from a book paired with a brief personal reflection
+display:
+  container: quote
+  font: serif
+  media: text-only
+  fold: always-open
+  badge: "Book Note · {source}"
+---
+
+# Writing Guidelines
+- Keep the quoted passage verbatim with book title and author attribution.
+- Add a brief, quiet personal note (under ~60 words) that echoes the excerpt.
+
+# Output Template
+\`\`\`markdown
+> {{quote_text}}
+> — *{{book_title}}*, {{author}}
+
+{{personal_note}}
+\`\`\`
+`,
+  },
+];
+
 export const BUILTIN_SKILL_SLUGS: string[] = DEFAULT_SKILL_TEMPLATES.map((s) => s.slug);
 
-export function getDefaultSkillTemplate(slug: string): DefaultSkillTemplate | undefined {
-  return DEFAULT_SKILL_TEMPLATES.find((s) => s.slug === slug);
+export function getDefaultSkillTemplates(locale: SiteLocale = 'zh-CN'): DefaultSkillTemplate[] {
+  if (locale === 'en') return DEFAULT_SKILL_TEMPLATES_EN;
+  if (locale === 'zh-TW') return DEFAULT_SKILL_TEMPLATES_ZH_TW;
+  return DEFAULT_SKILL_TEMPLATES;
+}
+
+export function getDefaultSkillTemplate(
+  slug: string,
+  locale: SiteLocale = 'zh-CN'
+): DefaultSkillTemplate | undefined {
+  return getDefaultSkillTemplates(locale).find((s) => s.slug === slug);
+}
+
+function normalizeText(raw: string): string {
+  return String(raw || '').replace(/\r\n/g, '\n').trim();
+}
+
+export function isBuiltinDefaultSkillContent(slug: string, rawContent: string): boolean {
+  const target = normalizeText(rawContent);
+  if (!target) return false;
+  return SUPPORTED_LOCALES.some((loc) => {
+    const tpl = getDefaultSkillTemplate(slug, loc);
+    return tpl ? normalizeText(tpl.content) === target : false;
+  });
 }

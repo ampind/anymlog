@@ -1,6 +1,5 @@
 import { defineConfig, passthroughImageService } from 'astro/config';
 import node from '@astrojs/node';
-import tailwind from '@astrojs/tailwind';
 
 export default defineConfig({
   output: 'server',
@@ -11,11 +10,6 @@ export default defineConfig({
     // All site media is served via our sandboxed /media/* route; disable unused sharp /_image optimization endpoint
     service: passthroughImageService(),
   },
-  integrations: [
-    tailwind({
-      applyBaseStyles: true,
-    }),
-  ],
   security: {
     checkOrigin: false,
   },

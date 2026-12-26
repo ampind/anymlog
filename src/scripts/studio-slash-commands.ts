@@ -29,7 +29,7 @@ export function matchExactLeadingSlashCommand(rawValue: string): '/new' | '/drop
 }
 
 export function attachStudioSlashCommands(opts: {
-  input: HTMLInputElement | null;
+  input: HTMLInputElement | HTMLTextAreaElement | null;
   onExecute: (cmd: '/new' | '/drop') => Promise<void> | void;
 }): { consumeExactCommand: () => '/new' | '/drop' | null } {
   const input = opts.input;
@@ -69,6 +69,7 @@ export function attachStudioSlashCommands(opts: {
   async function runCommand(cmd: '/new' | '/drop'): Promise<void> {
     hideMenu();
     input!.value = '';
+    input!.dispatchEvent(new Event('input'));
     await opts.onExecute(cmd);
   }
 

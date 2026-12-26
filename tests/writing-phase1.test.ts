@@ -586,3 +586,79 @@ test('Studio visual preview renders all 24 Markdown prose tags with CSS classes'
     assert.ok(html.includes(token), `expected rendered preview HTML to include ${token}`);
   }
 });
+
+test('Media GC (N=2): deletes companion .thumb.webp alongside original on post/image delete while protecting shared thumbs', async () => {
+  const prevDir = process.env.DATA_DIR;
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'anymlog-webp-gc-'));
+  process.env.DATA_DIR = tmpDir;
+  try {
+    const { createPostOnDisk, updatePostOnDisk, deletePostOnDisk } = await import('../src/lib/storage/posts-repo');
+    const mediaDir = path.join(tmpDir, 'media', '2026', '12');
+    await fs.mkdir(mediaDir, { recursive: true });
+
+    const mkImgPair = async (name: string) => {
+      const origAbs = path.join(mediaDir, name);
+      const thumbAbs = path.join(mediaDir, `${name}.thumb.webp`);
+      await fs.writeFile(origAbs, Buffer.from('fake-orig-' + name));
+      await fs.writeFile(thumbAbs, Buffer.from('fake-webp-' + name));
+      return {
+        origAbs,
+        thumbAbs,
+        src: `/media/2026/12/${name}`,
+        thumbSrc: `/media/2026/12/${name}.thumb.webp`,
+      };
+    };
+
+    const img1 = await mkImgPair('solo-1.jpg');
+    const img2 = await mkImgPair('solo-2.jpg');
+    const shared = await mkImgPair('shared.jpg');
+
+    const exists = async (p: string) =>
+      fs.access(p).then(() => true).catch(() => false);
+
+    // Create 2 posts: postA has solo-1 + solo-2 + shared; postB shares shared.jpg
+    const postA = await createPostOnDisk({
+      slug: 'post-webp-a',
+      skill: 'moment',
+      title: 'Post A',
+      markdown: 'Body A',
+      tags: ['daily'],
+      media: [
+        { type: 'image', src: img1.src, thumbSrc: img1.thumbSrc },
+        { type: 'image', src: img2.src, thumbSrc: img2.thumbSrc },
+        { type: 'image', src: shared.src, thumbSrc: shared.thumbSrc },
+      ],
+    });
+    await createPostOnDisk({
+      slug: 'post-webp-b',
+      skill: 'moment',
+      title: 'Post B',
+      markdown: 'Body B',
+      tags: ['daily'],
+      media: [{ type: 'image', src: shared.src, thumbSrc: shared.thumbSrc }],
+    });
+
+    // N=1: Remove img1 from postA via edit -> BOTH solo-1.jpg and solo-1.jpg.thumb.webp must be deleted
+    await updatePostOnDisk(postA.slug, {
+      media: [
+        { type: 'image', src: img2.src, thumbSrc: img2.thumbSrc },
+        { type: 'image', src: shared.src, thumbSrc: shared.thumbSrc },
+      ],
+    });
+    assert.equal(await exists(img1.origAbs), false, 'Removed image original must be deleted');
+    assert.equal(await exists(img1.thumbAbs), false, 'Removed image .thumb.webp must be deleted');
+    assert.equal(await exists(img2.thumbAbs), true, 'Remaining image .thumb.webp must stay');
+    assert.equal(await exists(shared.thumbAbs), true, 'Shared image .thumb.webp must stay');
+
+    // N=2: Delete postA -> solo-2 + solo-2.thumb.webp deleted, shared + shared.thumb.webp STILL protected by postB
+    await deletePostOnDisk(postA.slug);
+    assert.equal(await exists(img2.origAbs), false, 'Deleted post image original must be deleted');
+    assert.equal(await exists(img2.thumbAbs), false, 'Deleted post image .thumb.webp must be deleted');
+    assert.equal(await exists(shared.origAbs), true, 'Shared image original must be protected by postB');
+    assert.equal(await exists(shared.thumbAbs), true, 'Shared image .thumb.webp must be protected by postB');
+  } finally {
+    if (prevDir === undefined) delete process.env.DATA_DIR;
+    else process.env.DATA_DIR = prevDir;
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});

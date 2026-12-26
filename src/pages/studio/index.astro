@@ -26,7 +26,7 @@ import { L, normalizeSiteLocale, t } from '../../lib/i18n';
 import { getAccessControlAdminView } from '../../lib/storage/access-mode-repo';
 import { toShanghaiDateParts } from '../../lib/storage/posts-repo';
 import {
-  DEFAULT_SYSTEM_PROMPT,
+  getDefaultSystemPrompt,
   getGuestsData,
   getLLMSettingsPublic,
   getMcpAdminView,
@@ -133,7 +133,7 @@ const initialHeadlessApiJson = JSON.stringify({
     data-mcp-url={mcpEndpointUrl}
     data-initial-tab={initialTab}
     data-has-explicit-tab={explicitTab ? 'true' : 'false'}
-    data-default-system-prompt={DEFAULT_SYSTEM_PROMPT}
+    data-default-system-prompt={getDefaultSystemPrompt(locale)}
     data-provider-defaults={providerDefaultsJson}
     data-provider-profiles={providerProfilesJson}
     data-active-tags={activeTagStatsJson}
@@ -544,14 +544,14 @@ const initialHeadlessApiJson = JSON.stringify({
 
                 <form
                   id="publish-chat-form"
-                  class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-sm flex items-center gap-gutter-xs"
+                  class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-sm flex items-end gap-gutter-xs"
                 >
                   <input id="media-file-input" type="file" multiple hidden />
                   <button
                     id="btn-upload-media"
                     type="button"
-                    title="上传图片、音视频或文档/代码附件（最大 20MB）"
-                    aria-label="上传图片、音视频或文档/代码附件"
+                    title={L(locale, '上传图片、音视频或文档/代码附件（最大 20MB）', '上傳圖片、影音或文件/程式碼附件（最大 20MB）', 'Upload images, audio/video, or files (max 20MB)')}
+                    aria-label={L(locale, '上传图片、音视频或文档/代码附件', '上傳圖片、影音或文件/程式碼附件', 'Upload attachments')}
                     class="w-9 h-9 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors shrink-0"
                   >
                     <span class="material-symbols-outlined text-[20px]">attach_file</span>
@@ -560,26 +560,26 @@ const initialHeadlessApiJson = JSON.stringify({
                     id="btn-mic-record"
                     type="button"
                     aria-pressed="false"
-                    title="麦克风直接口述录音"
-                    aria-label="麦克风直接口述录音"
+                    title={L(locale, '麦克风直接口述录音', '麥克風直接口述錄音', 'Record voice note')}
+                    aria-label={L(locale, '麦克风直接口述录音', '麥克風直接口述錄音', 'Record voice note')}
                     class="w-9 h-9 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors shrink-0"
                   >
                     <span class="material-symbols-outlined text-[20px]">mic</span>
                   </button>
-                  <input
+                  <textarea
                     id="publish-chat-input"
-                    type="text"
+                    rows="1"
                     autocomplete="off"
-                    placeholder="和助手聊聊想法、直接粘贴截图，或拖入附件（最大 20MB）..."
-                    class="flex-1 min-w-0 h-9 px-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:border-primary transition-colors duration-state-change"
-                  />
+                    placeholder={L(locale, '和助手聊聊想法、直接粘贴截图，或拖入附件（最大 20MB）...', '和助手聊聊想法、直接貼上截圖，或拖入附件（最大 20MB）...', 'Chat with the assistant, paste screenshots, or drop files (max 20MB)...')}
+                    class="flex-1 min-w-0 min-h-[36px] max-h-[144px] py-[7px] px-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm leading-[21px] text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:border-primary transition-colors duration-state-change resize-none overflow-y-hidden"
+                  ></textarea>
                   <button
                     id="btn-send-chat"
                     type="submit"
-                    aria-label="发送"
+                    aria-label={L(locale, '发送', '傳送', 'Send')}
                     class="h-9 px-gutter-md rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors shrink-0"
                   >
-                    <span class="hidden lg:inline">发送</span>
+                    <span class="hidden lg:inline">{L(locale, '发送', '傳送', 'Send')}</span>
                     <span class="material-symbols-outlined text-[18px] lg:hidden" aria-hidden="true">arrow_upward</span>
                   </button>
                 </form>
@@ -601,27 +601,27 @@ const initialHeadlessApiJson = JSON.stringify({
               </div>
               <div class="flex flex-col shrink-0">
                 <div class="px-gutter-md lg:px-gutter-lg py-2.5 flex items-center justify-between gap-2">
-                  <span id="drawer-version-title" class="font-headline text-title-md text-on-surface whitespace-nowrap">临时预览</span>
-                  <button id="btn-close-drawer" type="button" class="px-2 py-0.5 font-body text-body-sm text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors shrink-0">关闭</button>
+                  <span id="drawer-version-title" class="font-headline text-title-md text-on-surface whitespace-nowrap">{L(locale, '临时预览', '臨時預覽', 'Draft Preview')}</span>
+                  <button id="btn-close-drawer" type="button" class="px-2 py-0.5 font-body text-body-sm text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors shrink-0">{L(locale, '关闭', '關閉', 'Close')}</button>
                 </div>
                 <div class="px-gutter-md lg:px-gutter-lg py-2 bg-surface-container-low flex items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="font-body text-[12px] text-on-surface-variant whitespace-nowrap shrink-0">草稿版本：</span>
+                    <span class="font-body text-[12px] text-on-surface-variant whitespace-nowrap shrink-0">{L(locale, '草稿版本：', '草稿版本：', 'Version:')}</span>
                     <span id="drawer-single-ver" class="font-mono text-[12px] text-on-surface whitespace-nowrap">v1</span>
-                    <select id="drawer-version-select" hidden aria-label="切换草稿历史版本" class="h-7 px-2 rounded border border-outline-variant bg-surface-container-lowest font-mono text-[12px] text-on-surface focus:outline-none focus:border-primary"></select>
+                    <select id="drawer-version-select" hidden aria-label={L(locale, '切换草稿历史版本', '切換草稿歷史版本', 'Switch draft version')} class="h-7 px-2 rounded border border-outline-variant bg-surface-container-lowest font-mono text-[12px] text-on-surface focus:outline-none focus:border-primary"></select>
                   </div>
                   <div class="inline-grid grid-cols-2 shrink-0 rounded-[6px] border border-outline-variant overflow-hidden bg-surface-container-lowest divide-x divide-outline-variant/60">
-                    <button id="btn-tab-visual" type="button" class="px-3 py-1.5 rounded-none bg-primary text-surface font-body text-label-md font-medium whitespace-nowrap text-center transition-colors">视觉预览</button>
-                    <button id="btn-tab-source" type="button" class="px-3 py-1.5 rounded-none bg-surface-container-lowest text-on-surface-variant hover:text-primary font-body text-label-md whitespace-nowrap text-center transition-colors">.md 源码</button>
+                    <button id="btn-tab-visual" type="button" class="px-3 py-1.5 rounded-none bg-primary text-surface font-body text-label-md font-medium whitespace-nowrap text-center transition-colors">{L(locale, '视觉预览', '視覺預覽', 'Visual')}</button>
+                    <button id="btn-tab-source" type="button" class="px-3 py-1.5 rounded-none bg-surface-container-lowest text-on-surface-variant hover:text-primary font-body text-label-md whitespace-nowrap text-center transition-colors">{L(locale, '.md 源码', '.md 原始碼', '.md Source')}</button>
                   </div>
                 </div>
               </div>
               <div id="drawer-history-banner" hidden class="px-gutter-md lg:px-gutter-lg py-2 bg-primary/[0.05] border-b border-outline-variant/80 flex items-center justify-between gap-2 shrink-0">
                 <span class="inline-flex items-center gap-1.5 font-body text-[12px] text-primary min-w-0">
                   <span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">history</span>
-                  <span id="drawer-history-label" class="truncate">正在预览历史版本</span>
+                  <span id="drawer-history-label" class="truncate">{L(locale, '正在预览历史版本', '正在預覽歷史版本', 'Previewing earlier version')}</span>
                 </span>
-                <button id="btn-restore-draft-ver" type="button" class="h-[26px] px-2.5 rounded border border-primary/40 bg-surface-container-lowest hover:bg-primary/5 font-body text-[11px] font-medium text-primary whitespace-nowrap shrink-0 transition-colors">恢复为此版本</button>
+                <button id="btn-restore-draft-ver" type="button" class="h-[26px] px-2.5 rounded border border-primary/40 bg-surface-container-lowest hover:bg-primary/5 font-body text-[11px] font-medium text-primary whitespace-nowrap shrink-0 transition-colors">{L(locale, '恢复为此版本', '還原為此版本', 'Restore Version')}</button>
               </div>
 
               <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -646,7 +646,7 @@ const initialHeadlessApiJson = JSON.stringify({
                 class="publish-drawer-footer px-gutter-md lg:px-gutter-lg py-3 border-t border-outline-variant flex items-center justify-between gap-gutter-md bg-surface-container-low shrink-0"
               >
                 <span id="publish-feedback" class="hidden lg:inline font-body text-body-sm text-on-surface-variant"
-                  >草稿已就绪</span
+                  >{L(locale, '草稿已就绪', '草稿已就緒', 'Draft ready')}</span
                 >
                 <div class="flex items-center gap-gutter-md w-full lg:w-auto">
                   <label
@@ -657,14 +657,14 @@ const initialHeadlessApiJson = JSON.stringify({
                       type="checkbox"
                       class="w-4 h-4 lg:w-3.5 lg:h-3.5 accent-accent cursor-pointer"
                     />
-                    <span>设为私密</span>
+                    <span>{L(locale, '设为私密', '設為私密', 'Private')}</span>
                   </label>
                   <button
                     id="btn-publish-now"
                     type="button"
                     class="flex-1 lg:flex-none h-[42px] lg:h-auto px-gutter-lg py-gutter-sm rounded-[6px] bg-primary text-on-primary font-body text-body-sm lg:text-label-md font-medium hover:bg-primary-container transition-colors"
                   >
-                    确认发布
+                    {L(locale, '确认发布', '確認發布', 'Publish')}
                   </button>
                 </div>
               </div>
@@ -1649,7 +1649,25 @@ const initialHeadlessApiJson = JSON.stringify({
 
       const chatStream = document.getElementById('publish-chat-stream');
       const chatForm = document.getElementById('publish-chat-form');
-      const chatInput = document.getElementById('publish-chat-input') as HTMLInputElement | null;
+      const chatInput = document.getElementById('publish-chat-input') as HTMLTextAreaElement | null;
+
+      function syncChatInputHeight() {
+        if (!chatInput) return;
+        chatInput.style.height = 'auto';
+        const maxPx = 144; // up to 6 lines (6 * 21px + 14px padding + 2px border)
+        const nextH = Math.min(Math.max(chatInput.scrollHeight, 36), maxPx);
+        chatInput.style.height = `${nextH}px`;
+        chatInput.style.overflowY = chatInput.scrollHeight > maxPx ? 'auto' : 'hidden';
+      }
+      chatInput?.addEventListener('input', syncChatInputHeight);
+      chatInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          const slashMenu = document.getElementById('studio-slash-command-menu');
+          if (slashMenu && !slashMenu.hidden) return;
+          e.preventDefault();
+          (chatForm as HTMLFormElement | null)?.requestSubmit();
+        }
+      });
       const sendChatBtn = document.getElementById('btn-send-chat') as HTMLButtonElement | null;
       const uploadMediaBtn = document.getElementById('btn-upload-media');
       const fileInput = document.getElementById('media-file-input') as HTMLInputElement | null;
@@ -1682,13 +1700,20 @@ const initialHeadlessApiJson = JSON.stringify({
           publishNowBtn.classList.add('opacity-60', 'cursor-not-allowed');
         } else {
           publishNowBtn.disabled = false;
-          publishNowBtn.textContent = '确认发布';
+          const loc = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || 'zh-CN';
+          publishNowBtn.textContent = loc === 'en' ? 'Publish' : loc === 'zh-TW' ? '確認發布' : '确认发布';
           publishNowBtn.classList.remove('opacity-60', 'cursor-not-allowed');
         }
       }
 
+      let activeUploadsCount = 0;
+
       function renderStagedStrip() {
         renderStagedAttachmentStrip(stagedStrip, stagedMedia, (idx) => {
+          const removed = stagedMedia[idx];
+          if (removed?._blobUrl) {
+            try { URL.revokeObjectURL(removed._blobUrl); } catch {}
+          }
           stagedMedia.splice(idx, 1);
           renderStagedStrip();
         });
@@ -1701,10 +1726,37 @@ const initialHeadlessApiJson = JSON.stringify({
           alert(`附件「${oversized.name}」超过 20MB 上限，请压缩后再上传`);
           return;
         }
+
+        // Immediately show optimistic thumbnails / pills with centered loading spinner
+        const placeholders = list.map((f, i) => {
+          const tempId = `up_${Date.now().toString(36)}_${i}_${Math.random().toString(36).slice(2, 6)}`;
+          const mime = (f.type || '').toLowerCase();
+          const ext = (f.name.split('.').pop() || '').toLowerCase();
+          const isImg = mime.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'heic'].includes(ext);
+          const isVid = mime.startsWith('video/') || ['mp4', 'mov', 'webm', 'mkv'].includes(ext);
+          const isAud = mime.startsWith('audio/') || ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac'].includes(ext);
+          const blobUrl = isImg ? URL.createObjectURL(f) : '';
+          return {
+            _tempId: tempId,
+            _uploading: true,
+            _blobUrl: blobUrl,
+            type: isImg ? 'image' : isVid ? 'video' : isAud ? 'audio' : 'file',
+            src: blobUrl,
+            name: f.name,
+            title: title || f.name,
+            sizeBytes: f.size,
+            ext: ext.toUpperCase() || 'FILE',
+            previewable: true,
+          };
+        });
+        stagedMedia.push(...placeholders);
+        renderStagedStrip();
+
         const fd = new FormData();
         list.forEach((f) => fd.append('files', f));
         if (title) fd.append('title', title);
 
+        activeUploadsCount += 1;
         if (sendChatBtn) sendChatBtn.disabled = true;
         try {
           const res = await fetch('/api/studio/media/upload', {
@@ -1713,13 +1765,48 @@ const initialHeadlessApiJson = JSON.stringify({
           });
           const data = await res.json();
           if (res.ok && data.ok && Array.isArray(data.media)) {
-            stagedMedia.push(...data.media);
+            placeholders.forEach((ph, idx) => {
+              if (ph._blobUrl) {
+                try { URL.revokeObjectURL(ph._blobUrl); } catch {}
+              }
+              const pos = stagedMedia.findIndex((item) => item?._tempId === ph._tempId);
+              const uploaded = data.media[idx];
+              if (pos !== -1) {
+                if (uploaded) {
+                  stagedMedia.splice(pos, 1, uploaded);
+                } else {
+                  stagedMedia.splice(pos, 1);
+                }
+              }
+            });
+            if (data.media.length > placeholders.length) {
+              stagedMedia.push(...data.media.slice(placeholders.length));
+            }
             renderStagedStrip();
           } else {
+            placeholders.forEach((ph) => {
+              if (ph._blobUrl) {
+                try { URL.revokeObjectURL(ph._blobUrl); } catch {}
+              }
+              const pos = stagedMedia.findIndex((item) => item?._tempId === ph._tempId);
+              if (pos !== -1) stagedMedia.splice(pos, 1);
+            });
+            renderStagedStrip();
             alert(data.error || '上传附件失败');
           }
+        } catch {
+          placeholders.forEach((ph) => {
+            if (ph._blobUrl) {
+              try { URL.revokeObjectURL(ph._blobUrl); } catch {}
+            }
+            const pos = stagedMedia.findIndex((item) => item?._tempId === ph._tempId);
+            if (pos !== -1) stagedMedia.splice(pos, 1);
+          });
+          renderStagedStrip();
+          alert('上传附件失败，请重试');
         } finally {
-          if (sendChatBtn) sendChatBtn.disabled = false;
+          activeUploadsCount = Math.max(0, activeUploadsCount - 1);
+          if (sendChatBtn && activeUploadsCount === 0) sendChatBtn.disabled = false;
         }
       }
 
@@ -1901,7 +1988,11 @@ const initialHeadlessApiJson = JSON.stringify({
         const reactionsPreviewHtml = !isPrivate
           ? `<div class="flex items-center gap-gutter-md font-mono text-mono-sm text-on-surface-variant"><span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">favorite</span><span>0</span></span><span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">chat_bubble_outline</span><span>0</span></span></div>`
           : '';
-        metaBar.innerHTML = `<div class="flex items-center gap-gutter-sm">${privateBadgeHtml}<span>刚刚 · ${sk.name || draft.skill}</span><span class="font-body text-label-md text-primary">${(draft.tags || []).map((t: string) => '#' + t).join(' ')}</span></div>${reactionsPreviewHtml}`;
+        const justNowText = (() => {
+          const l = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || 'zh-CN';
+          return l === 'en' ? 'Just now' : l === 'zh-TW' ? '剛剛' : '刚刚';
+        })();
+        metaBar.innerHTML = `<div class="flex items-center gap-gutter-sm">${privateBadgeHtml}<span>${justNowText} · ${sk.name || draft.skill}</span><span class="font-body text-label-md text-primary">${(draft.tags || []).map((t: string) => '#' + t).join(' ')}</span></div>${reactionsPreviewHtml}`;
 
         const tagEditorNode = renderInteractiveTagEditorV2({
           draft,
@@ -1950,7 +2041,10 @@ const initialHeadlessApiJson = JSON.stringify({
         draftEditor.resetForDraft();
         draftEditor.syncPrivateCheckbox(draft);
         const isPrivate = draft.visibility === 'private';
-        if (drawerTitle) drawerTitle.textContent = '临时预览';
+        if (drawerTitle) {
+          const loc = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || 'zh-CN';
+          drawerTitle.textContent = loc === 'en' ? 'Draft Preview' : loc === 'zh-TW' ? '臨時預覽' : '临时预览';
+        }
         draftVersionBar.sync(draftVersions, version);
         renderVisualDraftCard(draft);
         if (drawerSourceEditor) drawerSourceEditor.value = draft.rawMarkdownFile || '';
@@ -2011,16 +2105,20 @@ const initialHeadlessApiJson = JSON.stringify({
       // Stream conversational turn over SSE
       chatForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (activeUploadsCount > 0) return;
         const exactCmd = slashCommands.consumeExactCommand();
         if (exactCmd) { if (exactCmd === '/drop') await triggerDiscardTopic(); else await triggerNewTopic(); return; }
         const text = (chatInput?.value || '').trim();
         if (!text && stagedMedia.length === 0) return;
         await draftEditor.flushAll();
 
-        const mediaForTurn = [...stagedMedia];
+        const mediaForTurn = stagedMedia.filter((m) => !m?._uploading);
         stagedMedia = [];
         renderStagedStrip();
-        if (chatInput) chatInput.value = '';
+        if (chatInput) {
+          chatInput.value = '';
+          syncChatInputHeight();
+        }
 
         // If continuing on an already-published session, slide out old bubbles & start a fresh post session
         if (draftSessions?.isPublished()) {
@@ -2033,15 +2131,17 @@ const initialHeadlessApiJson = JSON.stringify({
         const userRow = document.createElement('div');
         userRow.className = 'flex flex-col items-end gap-gutter-xs';
         const mediaHtml = renderUserBubbleMediaHtml(mediaForTurn);
-        userRow.innerHTML = `<span class="font-body text-label-md text-on-surface-variant">我</span><div class="max-w-xl bg-secondary-container text-on-secondary-container selection:bg-primary selection:text-on-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">${mediaHtml}<p class="font-body text-body-md leading-relaxed whitespace-pre-wrap selection:bg-primary selection:text-on-primary"></p></div>`;
+        const chatLoc = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || 'zh-CN';
+        const cl = (cn: string, tw: string, en: string) => (chatLoc === 'en' ? en : chatLoc === 'zh-TW' ? tw : cn);
+        userRow.innerHTML = `<span class="font-body text-label-md text-on-surface-variant">${cl('我', '我', 'Me')}</span><div class="max-w-xl bg-secondary-container text-on-secondary-container selection:bg-primary selection:text-on-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">${mediaHtml}<p class="font-body text-body-md leading-relaxed whitespace-pre-wrap selection:bg-primary selection:text-on-primary"></p></div>`;
         const userP = userRow.querySelector('p');
-        if (userP) userP.textContent = text || '（发送了媒体素材）';
+        if (userP) userP.textContent = text || cl('（发送了媒体素材）', '（傳送了媒體素材）', '(Media attached)');
         chatStream?.appendChild(userRow);
 
         // 2. Append Borderless Pure-Color Assistant Streaming Bubble
         const agentRow = document.createElement('div');
         agentRow.className = 'flex flex-col items-start gap-gutter-xs';
-        agentRow.innerHTML = `<span class="font-body text-label-md text-primary">AI 助手</span><div class="agent-card max-w-xl bg-surface-container-low rounded-lg p-gutter-md flex flex-col gap-gutter-md"><div class="agent-text agent-markdown font-body text-body-md text-on-surface leading-relaxed">正在斟酌字句…</div></div>`;
+        agentRow.innerHTML = `<span class="font-body text-label-md text-primary">${cl('AI 助手', 'AI 助手', 'AI Assistant')}</span><div class="agent-card max-w-xl bg-surface-container-low rounded-lg p-gutter-md flex flex-col gap-gutter-md"><div class="agent-text agent-markdown font-body text-body-md text-on-surface leading-relaxed">${cl('正在斟酌字句…', '正在斟酌字句…', 'Thinking…')}</div></div>`;
         chatStream?.appendChild(agentRow);
         chatStream?.scrollTo({ top: chatStream.scrollHeight, behavior: 'smooth' });
 

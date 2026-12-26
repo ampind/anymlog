@@ -1,7 +1,7 @@
 {
   "name": "mr-song-sanctuary",
   "type": "module",
-  "version": "0.1.20",
+  "version": "0.1.21",
   "private": true,
   "scripts": {
     "dev": "astro dev --port 4321",
@@ -11,13 +11,12 @@
     "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@astrojs/node": "^9.5.0",
-    "@astrojs/tailwind": "^5.1.2",
+    "@astrojs/node": "^11.2.2",
     "@earendil-works/pi-agent-core": "^1.10.0",
     "@earendil-works/pi-ai": "^1.10.0",
     "@modelcontextprotocol/sdk": "^1.27.0",
     "@sinclair/typebox": "^0.34.0",
-    "astro": "^5.16.0",
+    "astro": "^7.5.3",
     "chokidar": "^4.0.3",
     "gray-matter": "^4.0.3",
     "ip2region-ts": "^2.0.1",

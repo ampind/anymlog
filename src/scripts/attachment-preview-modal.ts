@@ -91,23 +91,58 @@ export function initAttachmentPreviewModal(): void {
       copyBtn.textContent = '复制全文';
     }
     currentFullText = '';
-    bodyEl.innerHTML = `<div class="py-12 text-center font-body text-body-sm text-on-surface-variant">正在展卷加载内容…</div>`;
+    const loc = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || 'zh-CN';
+    const loadingText = loc === 'en' ? 'Loading preview…' : loc === 'zh-TW' ? '正在載入預覽…' : '正在展卷加载内容…';
+    bodyEl.innerHTML = `<div class="py-12 flex flex-col items-center justify-center gap-3 font-body text-body-sm text-on-surface-variant"><span class="w-6 h-6 rounded-full border-2 border-outline-variant/60 border-t-primary animate-spin" aria-hidden="true"></span><span>${loadingText}</span></div>`;
     openAnimatedOverlay(modal);
     document.body.style.overflow = 'hidden';
 
     if (params.kind === 'image') {
       bodyEl.innerHTML = `
-        <div class="flex items-center justify-center min-h-[40vh]">
-          <img src="${escapeHtml(params.src)}" alt="${escapeHtml(params.name)}" class="max-w-full max-h-[75vh] w-auto h-auto object-contain rounded border border-outline-variant bg-surface-container-low" />
+        <div class="relative flex items-center justify-center min-h-[40vh]">
+          <div class="preview-media-loader absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-200"><span class="w-6 h-6 rounded-full border-2 border-outline-variant/60 border-t-primary animate-spin"></span></div>
+          <img src="${escapeHtml(params.src)}" alt="${escapeHtml(params.name)}" class="max-w-full max-h-[75vh] w-auto h-auto object-contain rounded border border-outline-variant bg-surface-container-low opacity-0 transition-opacity duration-200" />
         </div>`;
+      const img = bodyEl.querySelector('img');
+      const loader = bodyEl.querySelector<HTMLElement>('.preview-media-loader');
+      const done = () => {
+        if (img) img.classList.remove('opacity-0');
+        if (loader) {
+          loader.style.opacity = '0';
+          window.setTimeout(() => loader.remove(), 220);
+        }
+      };
+      if (img) {
+        if (img.complete && img.naturalWidth > 0) done();
+        else {
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        }
+      }
       return;
     }
 
     if (params.kind === 'video') {
       bodyEl.innerHTML = `
-        <div class="flex items-center justify-center min-h-[40vh]">
+        <div class="relative flex items-center justify-center min-h-[40vh]">
+          <div class="preview-media-loader absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-200"><span class="w-6 h-6 rounded-full border-2 border-outline-variant/60 border-t-primary animate-spin"></span></div>
           <video src="${escapeHtml(params.src)}" controls playsinline class="max-w-full max-h-[75vh] w-auto h-auto rounded border border-outline-variant bg-on-surface/5"></video>
         </div>`;
+      const vid = bodyEl.querySelector('video');
+      const loader = bodyEl.querySelector<HTMLElement>('.preview-media-loader');
+      const done = () => {
+        if (loader) {
+          loader.style.opacity = '0';
+          window.setTimeout(() => loader.remove(), 220);
+        }
+      };
+      if (vid) {
+        if (vid.readyState >= 2) done();
+        else {
+          vid.addEventListener('loadeddata', done, { once: true });
+          vid.addEventListener('error', done, { once: true });
+        }
+      }
       return;
     }
 

@@ -163,8 +163,12 @@ export function renderEditableMediaSection(opts: {
   addMoreBtn.type = 'button';
   addMoreBtn.className =
     'btn-drawer-add-media w-full h-9 px-3 rounded-md border border-dashed border-[#D6D3CB] bg-surface-container-low/65 hover:border-primary hover:bg-primary/[0.03] hover:text-primary font-body text-[12px] text-on-surface-variant inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer';
+  const addAttachLabel = (() => {
+    const loc = typeof window !== 'undefined' ? (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ : 'zh-CN';
+    return loc === 'en' ? 'Add Attachment' : loc === 'zh-TW' ? '新增附件' : '添加附件';
+  })();
   addMoreBtn.innerHTML =
-    '<span class="material-symbols-outlined text-[15px] leading-none" aria-hidden="true">attach_file</span><span>添加附件</span>';
+    `<span class="material-symbols-outlined text-[15px] leading-none" aria-hidden="true">attach_file</span><span>${addAttachLabel}</span>`;
   addMoreBtn.addEventListener('click', () => pickFiles(''));
   section.appendChild(addMoreBtn);
 

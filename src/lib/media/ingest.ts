@@ -10,7 +10,7 @@ import {
   MAX_ATTACHMENT_BYTES,
   parseAttachmentBuffer,
 } from './attachments';
-import { extractAudioPeaks44, probeMedia, processUploadedVideo } from './ffmpeg';
+import { extractAudioPeaks44, generateImageWebpThumb, probeMedia, processUploadedVideo } from './ffmpeg';
 
 export async function saveAndProcessMediaBuffer(input: {
   buffer: Buffer;
@@ -66,10 +66,15 @@ export async function saveAndProcessMediaBuffer(input: {
   }
 
   if (classified.mediaType === 'image') {
-    const info = await probeMedia(diskPath);
+    const [info, thumbPath] = await Promise.all([
+      probeMedia(diskPath),
+      generateImageWebpThumb(diskPath),
+    ]);
+    const thumbSrc = thumbPath ? `/media/${year}/${month}/${path.basename(thumbPath)}` : undefined;
     return {
       type: 'image',
       src: `/media/${year}/${month}/${fileName}`,
+      ...(thumbSrc ? { thumbSrc } : {}),
       name: input.originalName || fileName,
       ...(input.alt ? { alt: input.alt } : {}),
       ...(info.width ? { width: info.width } : {}),

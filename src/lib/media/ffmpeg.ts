@@ -47,6 +47,55 @@ export async function probeMedia(filePath: string): Promise<ProbedMediaInfo> {
 }
 
 /**
+ * Generates a lightweight WebP display thumbnail (max 1440px) beside the original image using ffmpeg.
+ * Skips animated GIFs, SVGs, or already-tiny WebP files; keeps the thumbnail only when smaller than original.
+ */
+export async function generateImageWebpThumb(filePath: string): Promise<string | undefined> {
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === '.gif' || ext === '.svg') return undefined;
+
+  let origSize = 0;
+  try {
+    const st = await fs.stat(filePath);
+    origSize = st.size;
+  } catch {
+    return undefined;
+  }
+  if (ext === '.webp' && origSize < 80 * 1024) return undefined;
+
+  const thumbPath = `${filePath}.thumb.webp`;
+  try {
+    await execFileAsync(
+      'ffmpeg',
+      [
+        '-y',
+        '-i',
+        filePath,
+        '-vf',
+        "scale='min(1440,iw)':'min(1440,ih)':force_original_aspect_ratio=decrease",
+        '-c:v',
+        'libwebp',
+        '-quality',
+        '82',
+        '-frames:v',
+        '1',
+        thumbPath,
+      ],
+      { timeout: 30000 }
+    );
+    const thumbStat = await fs.stat(thumbPath);
+    if (thumbStat.size > 0 && thumbStat.size < origSize) {
+      return thumbPath;
+    }
+    await fs.unlink(thumbPath).catch(() => {});
+    return undefined;
+  } catch {
+    await fs.unlink(thumbPath).catch(() => {});
+    return undefined;
+  }
+}
+
+/**
  * Remuxes MP4 with +faststart for instant web Range streaming and extracts a silent poster frame.
  */
 export async function processUploadedVideo(filePath: string): Promise<{

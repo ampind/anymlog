@@ -32,6 +32,7 @@ export type FilePreviewKind = 'docx' | 'pdf' | 'markdown' | 'code' | 'csv' | 'te
 export interface PostMediaItem {
   type: 'image' | 'audio' | 'video' | 'file';
   src: string;
+  thumbSrc?: string;
   alt?: string;
   title?: string;
   poster?: string;

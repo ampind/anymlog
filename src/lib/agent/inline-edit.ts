@@ -26,6 +26,7 @@ export function buildInlineEditMessages(params: InlineEditPromptInput & {
   styleMemory?: string;
   siteName: string;
   ownerName: string;
+  locale?: 'zh-CN' | 'zh-TW' | 'en';
 }): { systemPrompt: string; userPrompt: string } {
   const selected = String(params.selectedText || '').trim();
   const before = String(params.beforeText || '').slice(-INLINE_CONTEXT_WINDOW_CHARS);
@@ -43,6 +44,13 @@ export function buildInlineEditMessages(params: InlineEditPromptInput & {
     ? `\n\n---\n# 作者长期文风记忆（必须遵循）\n${params.styleMemory.trim().slice(0, 1200)}`
     : '';
 
+  const localeRule =
+    params.locale === 'en'
+      ? '\n5. **Output Language**: Output the rewritten passage in natural, idiomatic **English** (matching the site language) unless the instruction explicitly asks for another language.'
+      : params.locale === 'zh-TW'
+        ? '\n5. **輸出語言**：預設使用自然道地的**繁體中文**輸出改寫結果（跟隨站點語言），除非指令明確要求改用其他語言。'
+        : '\n5. **输出语言**：默认使用自然克制的**简体中文**输出改写结果（跟随站点语言），除非指令明确要求改用其他语言。';
+
   const systemPrompt = `${resolvedBase}${styleBlock}
 
 ---
@@ -50,7 +58,7 @@ export function buildInlineEditMessages(params: InlineEditPromptInput & {
 1. 你正在协助 ${params.ownerName || '作者'} 对文章中的【选中片段】进行局部改写（参考前后文衔接，但只改写选中片段本身）。
 2. **先保真意，再做修辞**：绝不脑补原文未提及的事实、时间、地点或因果关系。
 3. **纯净输出**：只输出可直接替换原选区的纯净 Markdown 文本片段；**严禁**附加“好的”“修改如下”等开场白、解释说明、引号包裹或重复前后文。
-4. 保留合理的行内 Markdown 强调（如 **加粗**、++下划线++、==高亮==），若非指令要求不要擅自新增多级标题。`;
+4. 保留合理的行内 Markdown 强调（如 **加粗**、++下划线++、==高亮==），若非指令要求不要擅自新增多级标题。${localeRule}`;
 
   const userPrompt = [
     before ? `<before-context>\n${before}\n</before-context>` : '',
@@ -93,6 +101,7 @@ export async function streamInlineEdit(
     styleMemory,
     siteName: siteCfg.siteName,
     ownerName: siteCfg.ownerName,
+    locale: siteCfg.locale,
   });
 
   const { models, model } = buildPiModelsAndTarget(settings);

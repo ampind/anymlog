@@ -15,6 +15,24 @@ select:focus-visible {
   box-shadow: none !important;
 }
 
+/* Content-driven timeline body folding (~20 lines / 540px) with soft rice-paper fade */
+.foldable-stream-body.stream-body-folded {
+  max-height: 540px;
+  overflow: hidden;
+  position: relative;
+}
+
+.foldable-stream-body.stream-body-folded::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 64px;
+  background: linear-gradient(to bottom, rgb(var(--theme-surface) / 0), rgb(var(--theme-surface) / 0.96) 85%, rgb(var(--theme-surface)));
+  pointer-events: none;
+}
+
 /* 后台下拉选择框统一样式：自定义松墨细箭头，右侧固定留白 12px，避免原生箭头紧贴边框 */
 .studio-select {
   -webkit-appearance: none;
@@ -1284,14 +1302,18 @@ html.from-porch-cascade #timeline-stream .month-group-section:first-child .post-
   }
 
   #publish-chat-form {
-    border-radius: 9999px;
+    border-radius: 18px;
     background: rgb(var(--theme-surface-container-lowest));
     padding: 4px 6px;
+    align-items: flex-end;
   }
 
   #publish-chat-input {
     border-color: transparent !important;
     background: transparent !important;
+    min-height: 34px;
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
 
   #btn-send-chat {

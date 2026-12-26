@@ -64,7 +64,9 @@ import AttachmentPreviewModal from './AttachmentPreviewModal.astro';
   import { initPostCardNavigation } from '../../scripts/post-card-nav';
   import { initSanctuaryLightbox } from '../../scripts/lightbox-carousel';
   import { closeAnimatedOverlay, openAnimatedOverlay } from '../../scripts/overlay-transition';
+  import { initProgressiveMediaLoader } from '../../scripts/progressive-media';
   initPostCardNavigation();
+  initProgressiveMediaLoader();
   (function () {
     /* ==================== 1. Global Audio & Video Mutual Exclusion Bus ==================== */
     const MEDIA_PLAY_EVENT = 'mrsong:media-play';
@@ -458,25 +460,39 @@ import AttachmentPreviewModal from './AttachmentPreviewModal.astro';
       const commentForm = card.querySelector<HTMLFormElement>('.comment-form');
 
       if (expandBtn) {
+        const loc = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || 'zh-CN';
+        const showMoreLabel = loc === 'en' ? 'Show more ▾' : loc === 'zh-TW' ? '展開所有內容 ▾' : '展开所有内容 ▾';
+        const showLessLabel = loc === 'en' ? 'Show less ▴' : loc === 'zh-TW' ? '收起內容 ▴' : '收起内容 ▴';
+        const hasExtraGallery = expandBtn.dataset.hasExtraGallery === 'true';
+
+        // Exact rendered-height verification: never show a fake expand button when body actually fits within ~14 lines
+        const reconcileFoldVisibility = () => {
+          if (!clampBody || expandedArticleBody) return;
+          if (expandBtn.getAttribute('aria-expanded') === 'true') return;
+          const overflows = clampBody.scrollHeight > clampBody.clientHeight + 8;
+          if (!overflows) {
+            clampBody.classList.remove('stream-body-folded');
+            if (!hasExtraGallery) {
+              expandBtn.hidden = true;
+            }
+          }
+        };
+        requestAnimationFrame(reconcileFoldVisibility);
+
         expandBtn.addEventListener('click', () => {
           const isExpanded = expandBtn.getAttribute('aria-expanded') === 'true';
           const next = !isExpanded;
           expandBtn.setAttribute('aria-expanded', String(next));
           const label = expandBtn.querySelector('span');
-          if (label) label.textContent = next ? '收起内容 ▴' : '展开所有内容 ▾';
+          if (label) label.textContent = next ? showLessLabel : showMoreLabel;
 
-          if (clampBody) clampBody.classList.toggle('line-clamp-5', !next);
+          if (clampBody) clampBody.classList.toggle('stream-body-folded', !next);
           if (expandedArticleBody) expandedArticleBody.hidden = !next;
           if (articleExcerpt) articleExcerpt.hidden = next;
           extraGalleryItems.forEach((el) => {
             el.hidden = !next;
           });
           if (moreBadge) moreBadge.hidden = next;
-          if (commentsPanel) {
-            if (next) openAnimatedOverlay(commentsPanel);
-            else closeAnimatedOverlay(commentsPanel, 200);
-          }
-          if (toggleCommentsBtn) toggleCommentsBtn.setAttribute('aria-expanded', String(next));
         });
       }
 

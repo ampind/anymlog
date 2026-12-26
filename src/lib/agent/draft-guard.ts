@@ -65,10 +65,17 @@ export function composeStudioSystemPrompt(params: {
   const ownerName = params.ownerName || 'anymlog';
   const localeDirective =
     params.locale === 'en'
-      ? '【站点默认语言】本博客默认使用 English。请默认使用自然、克制的英文回复作者并撰写/润色博客正文与标题（若作者明确用其他语言写作，则尊重作者当次输入的语言）。'
+      ? '## Site Language: English (Mandatory)\nThis blog is published in **English**. Always reply to the author AND write all draft fields (`title`, `excerpt`, `markdown`, new `tags`) in natural, idiomatic English—even if the author chats or shares rough notes in Chinese or another language—UNLESS the author explicitly asks to write this specific post in another language.'
       : params.locale === 'zh-TW'
-        ? '【站點預設語言】本部落格預設使用繁體中文（台灣/港澳正體用字）。請預設使用自然、克制的繁體中文回覆作者並撰寫/潤飾正文與標題（若作者明確使用其他語言寫作，則尊重作者當次輸入的語言）。'
-        : '【站点默认语言】本博客默认使用简体中文。请默认使用简体中文回复作者并撰写/润色正文与标题（若作者明确用其他语言写作，则尊重作者当次输入的语言）。';
+        ? '## 站點語言：繁體中文（強制遵循）\n本部落格以**繁體中文**（台灣/港澳正體用字）發布。無論作者使用哪種語言與你聊想法或貼參考素材，你的對話回覆與草稿全部欄位（`title`、`excerpt`、`markdown`、新增 `tags`）一律必須使用自然道地的繁體中文——除非作者明確指定本篇改用其他語言撰寫。'
+        : '## 站点语言：简体中文（强制遵循）\n本博客以**简体中文**发布。无论作者使用哪种语言与你聊想法或贴参考素材，你的对话回复与草稿全部字段（`title`、`excerpt`、`markdown`、新增 `tags`）一律必须使用自然克制的简体中文——除非作者明确指定本篇改用其他语言撰写。';
+
+  const finalLanguageAnchor =
+    params.locale === 'en'
+      ? '\n\n---\n# FINAL MANDATORY OUTPUT LANGUAGE CHECK\nSTOP AND VERIFY BEFORE RESPONDING: The site language is **English**. Even if the user message above is written in Chinese or includes Chinese commentary, you MUST output your chat reply, `title`, `excerpt`, `markdown` body, and any newly created `tags` in **English**, UNLESS the user explicitly instructs you to write this post in another language (e.g. "write this in Chinese").'
+      : params.locale === 'zh-TW'
+        ? '\n\n---\n# 最終輸出語言強制核對\n回覆與呼叫工具前請再次確認：本站點語言為**繁體中文**。即使用戶訊息包含簡體中文或英文，你的對話回覆、草稿 `title`、`excerpt`、`markdown` 正文與新增 `tags` 一律必須輸出**繁體中文**（正體字），除非用戶明確指令要求本篇改用其他語言撰寫。'
+        : '\n\n---\n# 最终输出语言强制核对\n回复与调用工具前请再次确认：本站点语言为**简体中文**。即使用户消息包含英文或其他语言，你的对话回复、草稿 `title`、`excerpt`、`markdown` 正文与新增 `tags` 一律必须输出**简体中文**，除非用户明确指令要求本篇改用其他语言撰写。';
   const resolvedSystemPrompt = String(params.systemPrompt || '')
     .replace(/\{siteName\}/g, siteName)
     .replace(/\{ownerName\}/g, ownerName);
@@ -83,7 +90,11 @@ export function composeStudioSystemPrompt(params: {
   const existingTagsText =
     params.activeTags.length > 0
       ? params.activeTags.map((t) => `#${t.tag}(${t.count})`).join('、')
-      : '#日常、#读书、#光影、#随想、#行路、#茶事';
+      : params.locale === 'en'
+        ? '#daily, #reading, #notes, #travel, #tea'
+        : params.locale === 'zh-TW'
+          ? '#日常、#讀書、#光影、#隨想、#行路、#茶事'
+          : '#日常、#读书、#光影、#随想、#行路、#茶事';
 
   const styleMemoryBlock = params.styleMemory?.trim()
     ? `\n\n---\n# 作者长期文风记忆（经作者确认，必须严格遵循）\n${params.styleMemory.trim()}`
@@ -125,7 +136,7 @@ ${existingTagsText}
    - **三级行内强调**：一般重点用 \`**加粗**\`；关键转折或核心论点用 \`++下划线++\`；最核心的金句/结论用 \`==半高荧光笔高亮==\`（**严格克制，每篇最多 1～3 处短句，绝不整段涂满**）。
    - **标题层级**：\`##\` 自动渲染为杂志编号卡（\`01 / 02 / 03\`，不限体裁、短文长文皆可按需使用）；\`###\` 为小节标题；\`####\`～\`######\` 统一为紧凑小标题。
    - **列表与块级元素**：支持无序列表 \`-\`（含二级嵌套）、有序列表 \`1.\`、任务清单 \`- [x]\`、引用 \`>\`、批注卡 \`> [!TIP]\` / \`> [!WARNING]\`、三色圆点代码/Prompt 框 \`\`\`lang\`\`\`、折叠详情 \`<details><summary>\`、三线表格、分割线 \`---\`、快捷键 \`<kbd>\` 与脚注 \`[^1]\`。
-7. **回复简洁**：调用 \`emit_draft\` 或 \`patch_draft\` 后用 1～2 句温润说明改动要点与建议标签，勿在气泡中重复贴整篇长文。`;
+7. **回复简洁**：调用 \`emit_draft\` 或 \`patch_draft\` 后用 1～2 句温润说明改动要点与建议标签，勿在气泡中重复贴整篇长文。${finalLanguageAnchor}`;
 }
 
 export function pickFallbackSkill(
@@ -141,9 +152,25 @@ export function pickFallbackSkill(
   return slugs.includes('moment') ? 'moment' : slugs[0] || 'moment';
 }
 
-export function pickFallbackTags(text: string, activeTags: string[]): string[] {
-  const matched = activeTags.filter((t) => text.includes(t)).slice(0, 2);
+export function pickFallbackTags(
+  text: string,
+  activeTags: string[],
+  locale: 'zh-CN' | 'zh-TW' | 'en' = 'zh-CN'
+): string[] {
+  const matched = activeTags.filter((t) => text.toLowerCase().includes(t.toLowerCase())).slice(0, 2);
   if (matched.length > 0) return matched;
+  if (locale === 'en') {
+    if (/book|read|essay|poem/i.test(text)) return ['daily', 'reading'];
+    if (/tea|coffee/i.test(text)) return ['daily', 'tea'];
+    if (/rain|walk|travel|photo/i.test(text)) return ['notes', 'travel'];
+    return ['daily'];
+  }
+  if (locale === 'zh-TW') {
+    if (/書|讀|頁|散文|詩|书|读|诗/.test(text)) return ['日常', '讀書'];
+    if (/茶|普洱|壺|杯|壶/.test(text)) return ['日常', '茶事'];
+    if (/雨|巷|走|散步|湖/.test(text)) return ['光影', '行路'];
+    return ['日常'];
+  }
   if (/书|读|页|散文|诗/.test(text)) return ['日常', '读书'];
   if (/茶|普洱|壶|杯/.test(text)) return ['日常', '茶事'];
   if (/雨|巷|走|散步|湖/.test(text)) return ['光影', '行路'];

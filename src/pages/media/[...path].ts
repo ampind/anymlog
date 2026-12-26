@@ -93,7 +93,7 @@ export const GET: APIRoute = async ({ params, request, url, locals }) => {
       status: 304,
       headers: {
         ETag: etag,
-        'Cache-Control': 'private, max-age=86400',
+        'Cache-Control': 'private, max-age=31536000, immutable',
         'Content-Security-Policy': mediaSandboxCsp,
       },
     });
@@ -134,7 +134,7 @@ export const GET: APIRoute = async ({ params, request, url, locals }) => {
         'Accept-Ranges': 'bytes',
         'Content-Length': String(chunkSize),
         ETag: etag,
-        'Cache-Control': 'private, max-age=86400',
+        'Cache-Control': 'private, max-age=31536000, immutable',
         'Content-Security-Policy': mediaSandboxCsp,
       },
     });
@@ -152,7 +152,7 @@ export const GET: APIRoute = async ({ params, request, url, locals }) => {
     'Content-Length': String(totalSize),
     'Accept-Ranges': 'bytes',
     ETag: etag,
-    'Cache-Control': 'private, max-age=86400',
+    'Cache-Control': 'private, max-age=31536000, immutable',
     'Content-Security-Policy': mediaSandboxCsp,
   };
   if (forceDownload) {

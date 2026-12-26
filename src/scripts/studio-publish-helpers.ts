@@ -81,23 +81,36 @@ export function renderStagedAttachmentStrip(
 
   stagedMedia.forEach((m, idx) => {
     if (m.type === 'image') {
+      const isUploading = Boolean(m._uploading);
       const box = document.createElement('div');
       box.className =
         'relative w-11 h-11 rounded border border-outline-variant hover:border-primary overflow-hidden bg-surface-container-lowest shrink-0 group transition-colors';
       const previewBtn = document.createElement('button');
       previewBtn.type = 'button';
-      previewBtn.className = 'btn-preview-attachment block w-full h-full p-0 border-0 bg-transparent cursor-zoom-in';
-      previewBtn.title = '点击预览大图';
-      previewBtn.dataset.attachmentSrc = m.src || '';
-      previewBtn.dataset.attachmentName = m.name || `图片 ${idx + 1}`;
-      previewBtn.dataset.attachmentExt = 'IMAGE';
-      previewBtn.dataset.attachmentSize = formatClientFileSize(m.sizeBytes);
-      previewBtn.dataset.attachmentKind = 'image';
+      previewBtn.className = isUploading
+        ? 'block w-full h-full p-0 border-0 bg-transparent cursor-wait'
+        : 'btn-preview-attachment block w-full h-full p-0 border-0 bg-transparent cursor-zoom-in';
+      previewBtn.title = isUploading ? 'Uploading…' : '点击预览大图';
+      if (!isUploading) {
+        previewBtn.dataset.attachmentSrc = m.src || '';
+        previewBtn.dataset.attachmentName = m.name || `图片 ${idx + 1}`;
+        previewBtn.dataset.attachmentExt = 'IMAGE';
+        previewBtn.dataset.attachmentSize = formatClientFileSize(m.sizeBytes);
+        previewBtn.dataset.attachmentKind = 'image';
+      }
       const img = document.createElement('img');
       img.src = m.src;
       img.alt = m.name || `图片 ${idx + 1}`;
-      img.className = 'w-full h-full object-cover block';
+      img.className = `w-full h-full object-cover block ${isUploading ? 'opacity-70' : ''}`;
       previewBtn.appendChild(img);
+      if (isUploading) {
+        const loader = document.createElement('div');
+        loader.className =
+          'absolute inset-0 z-[5] bg-on-surface/35 flex items-center justify-center pointer-events-none';
+        loader.innerHTML =
+          '<span class="w-4 h-4 rounded-full border-2 border-surface/35 border-t-surface animate-spin" aria-hidden="true"></span>';
+        box.appendChild(loader);
+      }
       const rmBtn = document.createElement('button');
       rmBtn.type = 'button';
       rmBtn.setAttribute('aria-label', '移除图片');
@@ -113,18 +126,24 @@ export function renderStagedAttachmentStrip(
       return;
     }
 
+    const isUploading = Boolean(m._uploading);
     const isFile = m.type === 'file';
     const isDownloadOnly = isFile && !m.previewable;
-    const canPreview = !isDownloadOnly;
+    const canPreview = !isDownloadOnly && !isUploading;
     const pill = document.createElement('div');
     pill.className = isDownloadOnly
       ? 'inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-surface-container-low border border-dashed border-outline-variant font-body text-label-md text-on-surface-variant'
       : 'inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-surface border border-outline-variant hover:border-primary font-body text-label-md text-on-surface transition-colors';
 
     const icon = document.createElement('span');
-    icon.className = `material-symbols-outlined text-[15px] ${isDownloadOnly ? 'text-outline' : 'text-primary'}`;
-    icon.textContent =
-      m.type === 'audio' ? 'graphic_eq' : m.type === 'video' ? 'videocam' : getClientFileIcon(m);
+    if (isUploading) {
+      icon.className = 'w-3.5 h-3.5 rounded-full border-2 border-primary/25 border-t-primary animate-spin shrink-0';
+      icon.setAttribute('aria-hidden', 'true');
+    } else {
+      icon.className = `material-symbols-outlined text-[15px] ${isDownloadOnly ? 'text-outline' : 'text-primary'}`;
+      icon.textContent =
+        m.type === 'audio' ? 'graphic_eq' : m.type === 'video' ? 'videocam' : getClientFileIcon(m);
+    }
 
     const label = document.createElement('span');
     label.className = 'max-w-[160px] truncate';
@@ -320,9 +339,11 @@ export function renderInteractiveTagEditor(params: {
   const topRow = document.createElement('div');
   topRow.className = 'flex items-start gap-gutter-sm';
 
+  const loc = typeof window !== 'undefined' ? (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ : 'zh-CN';
+  const pl = (cn: string, tw: string, en: string) => (loc === 'en' ? en : loc === 'zh-TW' ? tw : cn);
   const titleLabel = document.createElement('span');
-  titleLabel.className = 'font-body text-label-md text-on-surface-variant shrink-0 pt-1 w-8';
-  titleLabel.textContent = '标签';
+  titleLabel.className = 'font-body text-label-md text-on-surface-variant shrink-0 pt-1 w-12';
+  titleLabel.textContent = pl('标签', '標籤', 'Tags');
   topRow.appendChild(titleLabel);
 
   const tagsWrap = document.createElement('div');
@@ -348,7 +369,7 @@ export function renderInteractiveTagEditor(params: {
 
   const addInput = document.createElement('input');
   addInput.type = 'text';
-  addInput.placeholder = '+ 添加标签';
+  addInput.placeholder = pl('+ 添加标签', '+ 新增標籤', '+ Add tag');
   addInput.maxLength = 16;
   addInput.className =
     'h-7 w-24 px-gutter-sm rounded bg-surface-container-lowest border border-outline-variant font-body text-label-md text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:border-primary';
@@ -374,8 +395,8 @@ export function renderInteractiveTagEditor(params: {
     const quickRow = document.createElement('div');
     quickRow.className = 'flex items-start gap-gutter-sm';
     const hint = document.createElement('span');
-    hint.className = 'font-body text-label-md text-on-surface-variant opacity-70 shrink-0 pt-0.5 w-8';
-    hint.textContent = '常用';
+    hint.className = 'font-body text-label-md text-on-surface-variant opacity-70 shrink-0 pt-0.5 w-12';
+    hint.textContent = pl('常用', '常用', 'Common');
     quickRow.appendChild(hint);
 
     const quickWrap = document.createElement('div');

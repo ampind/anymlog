@@ -54,6 +54,8 @@ function collectFromMediaItems(items: PostMediaItem[] | undefined, sink: Set<str
     if (!item) continue;
     const src = normalizeLocalMediaUrl(item.src);
     if (src) sink.add(src);
+    const thumbSrc = normalizeLocalMediaUrl(item.thumbSrc);
+    if (thumbSrc) sink.add(thumbSrc);
     const poster = normalizeLocalMediaUrl(item.poster);
     if (poster) sink.add(poster);
   }
@@ -177,13 +179,28 @@ async function collectAllActiveMediaRefs(): Promise<Set<string>> {
 export async function cleanupUnreferencedMedia(
   candidateUrls: string[]
 ): Promise<{ deleted: string[]; kept: string[] }> {
-  const uniqueCandidates = Array.from(
-    new Set(candidateUrls.map((u) => normalizeLocalMediaUrl(u)).filter((u): u is string => Boolean(u)))
-  );
+  const expanded = new Set<string>();
+  for (const raw of candidateUrls) {
+    const norm = normalizeLocalMediaUrl(raw);
+    if (!norm) continue;
+    expanded.add(norm);
+    // Always pair original image URLs with their deterministic companion `.thumb.webp`
+    // so deleting a post or image never leaves orphaned WebP thumbnails behind.
+    if (!norm.endsWith('.thumb.webp')) {
+      expanded.add(`${norm}.thumb.webp`);
+    }
+  }
+  const uniqueCandidates = Array.from(expanded);
   if (uniqueCandidates.length === 0) return { deleted: [], kept: [] };
 
   return fileMutex.runExclusive('media-gc', async () => {
     const active = await collectAllActiveMediaRefs();
+    // Protect companion `.thumb.webp` whenever its original file is still referenced anywhere
+    for (const activeUrl of Array.from(active)) {
+      if (!activeUrl.endsWith('.thumb.webp')) {
+        active.add(`${activeUrl}.thumb.webp`);
+      }
+    }
     const deleted: string[] = [];
     const kept: string[] = [];
 
