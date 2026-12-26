@@ -1661,7 +1661,23 @@ const initialHeadlessApiJson = JSON.stringify({
       }
       chatInput?.addEventListener('input', syncChatInputHeight);
       chatInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter') {
+          if (e.shiftKey) {
+            // Native textarea newline; resize on next frame
+            requestAnimationFrame(syncChatInputHeight);
+            return;
+          }
+          if (e.altKey) {
+            // Option+Enter fallback newline (especially handy under macOS Chinese IME)
+            e.preventDefault();
+            const start = chatInput.selectionStart ?? chatInput.value.length;
+            const end = chatInput.selectionEnd ?? chatInput.value.length;
+            chatInput.value = `${chatInput.value.slice(0, start)}\n${chatInput.value.slice(end)}`;
+            chatInput.selectionStart = chatInput.selectionEnd = start + 1;
+            syncChatInputHeight();
+            return;
+          }
           const slashMenu = document.getElementById('studio-slash-command-menu');
           if (slashMenu && !slashMenu.hidden) return;
           e.preventDefault();

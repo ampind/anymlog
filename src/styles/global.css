@@ -999,6 +999,28 @@ html.from-porch-cascade #timeline-stream .month-group-section:first-child .post-
   color: rgb(var(--theme-on-surface-variant));
 }
 
+/* Higher-specificity dark-stage overrides for Mobile Folio so light .prose-sanctuary rules never leak in */
+.prose-sanctuary.folio-dark-prose blockquote {
+  padding: 14px 16px;
+  border-left: 2.5px solid #A9CFB9;
+  background-color: rgba(255, 255, 255, 0.055);
+  border-radius: 0 6px 6px 0;
+  color: rgba(236, 234, 228, 0.92);
+}
+
+.prose-sanctuary.folio-dark-prose h2,
+.prose-sanctuary.folio-dark-prose h3 {
+  color: #FAF9F6;
+}
+
+.prose-sanctuary.folio-dark-prose a {
+  color: #A9CFB9;
+}
+
+.prose-sanctuary.folio-dark-prose figcaption {
+  color: #9AA29C;
+}
+
 .btn-open-folio-article,
 .open-comments-sheet {
   touch-action: manipulation;
