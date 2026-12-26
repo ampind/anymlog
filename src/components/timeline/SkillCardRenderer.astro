@@ -2,6 +2,7 @@
 import type { HydratedPostView } from '../../lib/storage/index-engine';
 import InlineAttachments from './InlineAttachments.astro';
 import LinkPreviewCards from '../common/LinkPreviewCards.astro';
+import { L, normalizeSiteLocale } from '../../lib/i18n';
 import {
   formatCommentTime,
   formatDurationClock,
@@ -27,6 +28,7 @@ const {
 } = Astro.props;
 
 const { post, skillDef, interaction } = item;
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 const display = skillDef.display;
 const isPrivate = post.visibility === 'private';
 
@@ -53,9 +55,14 @@ const needsExpandButton = isExcerptFold || isLongShortText || hasExtraGallery;
 const badgeText = display.badge
   ? display.badge
       .replace('{readTime}', String(post.readTimeMinutes || 3))
-      .replace('{source}', post.quoteSource || '手记')
+      .replace('{source}', post.quoteSource || L(locale, '手记', '手記', 'Note'))
   : isFramed
-    ? `${skillDef.name} · 约 ${post.readTimeMinutes || 3} 分钟阅读`
+    ? L(
+        locale,
+        `${skillDef.name} · 约 ${post.readTimeMinutes || 3} 分钟阅读`,
+        `${skillDef.name} · 約 ${post.readTimeMinutes || 3} 分鐘閱讀`,
+        `${skillDef.name} · ~${post.readTimeMinutes || 3} min read`
+      )
     : '';
 
 const renderedBodyHtml = renderMarkdownSafe(post.markdown, highlightQuery);
@@ -145,7 +152,7 @@ const audioPeaks =
             aria-expanded="false"
             class="btn-expand-content inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span>展开所有内容 ▾</span>
+            <span>{L(locale, '展开所有内容 ▾', '展開所有內容 ▾', 'Show more ▾')}</span>
           </button>
         </div>
       </>
@@ -387,7 +394,7 @@ const audioPeaks =
             aria-expanded="false"
             class="btn-expand-content self-start inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span>展开所有内容 ▾</span>
+            <span>{L(locale, '展开所有内容 ▾', '展開所有內容 ▾', 'Show more ▾')}</span>
           </button>
         )}
       </>
@@ -408,7 +415,7 @@ const audioPeaks =
             <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
               lock
             </span>
-            <span>私密</span>
+            <span>{L(locale, '私密', '私密', 'Private')}</span>
           </span>
         )
       }
@@ -507,7 +514,7 @@ const audioPeaks =
                 {cmt.author}
               </span>
               <span class="text-on-surface-variant flex-1 break-words">
-                {cmt.replyTo ? `回复 ${cmt.replyTo}：${cmt.content}` : cmt.content}
+                {cmt.replyTo ? L(locale, `回复 ${cmt.replyTo}：${cmt.content}`, `回覆 ${cmt.replyTo}：${cmt.content}`, `Reply to ${cmt.replyTo}: ${cmt.content}`) : cmt.content}
               </span>
               <span class="font-mono text-label-md text-on-surface-variant tabular-nums shrink-0">
                 {formatCommentTime(cmt.createdAt)}
@@ -521,21 +528,21 @@ const audioPeaks =
               <input
                 type="text"
                 maxlength="500"
-                placeholder="写下你的想法..."
+                placeholder={L(locale, '写下你的想法...', '寫下你的想法...', 'Write a comment...')}
                 class="h-9 box-border flex-1 px-gutter-md bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:bg-surface-container-lowest focus:border-primary transition-colors duration-state-change"
               />
               <button
                 type="submit"
                 class="h-9 box-border px-gutter-md border border-outline-variant rounded font-body text-label-md text-primary hover:bg-surface-container-low hover:border-primary transition-colors shrink-0"
               >
-                留言
+                {L(locale, '留言', '留言', 'Post')}
               </button>
             </form>
           ) : (
             <div class="mt-gutter-xs px-gutter-md py-2.5 rounded bg-surface-container-low border border-outline-variant/70 font-body text-[13px] text-on-surface-variant text-center">
               {Astro.locals.accessMode === 'passcode'
-                ? '共读暗号期间，仅开放共鸣，暂不接收新留言。'
-                : '敞门阅览期间，仅开放共鸣，暂不接收新留言。'}
+                ? L(locale, '共读暗号期间，仅开放共鸣，暂不接收新留言。', '共讀暗號期間，僅開放共鳴，暫不接收新留言。', 'Likes are open, while new comments are currently paused.')
+                : L(locale, '敞门阅览期间，仅开放共鸣，暂不接收新留言。', '敞門閱覽期間，僅開放共鳴，暫不接收新留言。', 'Likes are open, while new comments are currently paused.')}
             </div>
           )
         }

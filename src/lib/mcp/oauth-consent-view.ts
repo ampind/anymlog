@@ -1,3 +1,4 @@
+import { L, normalizeSiteLocale, type SiteLocale } from '../i18n';
 import { escapeHtml } from '../markdown';
 
 export function renderOAuthConsentHtml(params: {
@@ -10,7 +11,9 @@ export function renderOAuthConsentHtml(params: {
   hiddenFields: Record<string, string>;
   errorMsg?: string;
   mcpEnabled: boolean;
+  locale?: SiteLocale;
 }): string {
+  const locale = normalizeSiteLocale(params.locale);
   let callbackHost = params.redirectUri;
   try {
     callbackHost = new URL(params.redirectUri).host;
@@ -26,12 +29,12 @@ export function renderOAuthConsentHtml(params: {
     .join('\n        ');
 
   return `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="${locale}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
-  <title>授权外部 AI 连接 · ${escapeHtml(params.siteName)}</title>
+  <title>${escapeHtml(L(locale, '授权外部 AI 连接', '授權外部 AI 連線', 'Authorize MCP Connection'))} · ${escapeHtml(params.siteName)}</title>
   <style>
     * { box-sizing: border-box; }
     body {

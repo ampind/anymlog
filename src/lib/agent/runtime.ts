@@ -302,6 +302,7 @@ export async function runStudioPublishingTurn(input: {
     styleMemory,
     siteName: siteCfg.siteName,
     ownerName: siteCfg.ownerName,
+    locale: siteCfg.locale,
     skills: allSkills,
     activeTags,
     targetVersion,

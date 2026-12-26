@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getPublicSiteUrl } from '../../lib/env';
+import { normalizeSiteLocale, t } from '../../lib/i18n';
 import { resolveLegalMarkdown, type LegalDocKind } from '../../lib/legal-templates';
 import { renderMarkdownSafe } from '../../lib/markdown';
 import { createDefaultSiteConfig } from '../../lib/storage/site-config-repo';
@@ -11,10 +12,15 @@ interface Props {
 
 const { kind } = Astro.props;
 const site = Astro.locals.siteConfig || createDefaultSiteConfig();
+const locale = normalizeSiteLocale(site.locale);
 const siteUrl = getPublicSiteUrl(Astro.url);
 const initialLangParam = (Astro.url.searchParams.get('lang') || '').toLowerCase();
 const initialView: 'both' | 'zh' | 'en' =
-  initialLangParam === 'zh' || initialLangParam === 'en' ? initialLangParam : 'both';
+  initialLangParam === 'zh' || initialLangParam === 'en'
+    ? initialLangParam
+    : locale === 'en'
+      ? 'en'
+      : 'both';
 
 const zhMarkdown = resolveLegalMarkdown(kind, 'zh', site, siteUrl);
 const enMarkdown = resolveLegalMarkdown(kind, 'en', site, siteUrl);
@@ -23,9 +29,9 @@ const enHtml = renderMarkdownSafe(enMarkdown);
 
 const pageTitle =
   kind === 'privacy'
-    ? `隐私权政策 · Privacy Policy — ${site.siteName}`
-    : `服务条款 · Terms of Service — ${site.siteName}`;
-const headingZh = kind === 'privacy' ? '隐私权政策' : '服务条款';
+    ? `${t(locale, 'legal.privacyTitle')} — ${site.siteName}`
+    : `${t(locale, 'legal.termsTitle')} — ${site.siteName}`;
+const headingZh = kind === 'privacy' ? t(locale, 'legal.privacyTitle') : t(locale, 'legal.termsTitle');
 const headingEn = kind === 'privacy' ? 'Privacy Policy' : 'Terms of Service';
 const updatedDate = (site.updatedAt || new Date().toISOString()).slice(0, 10);
 ---
@@ -51,7 +57,7 @@ const updatedDate = (site.updatedAt || new Date().toISOString()).slice(0, 10);
                 kind === 'privacy' ? 'text-primary font-medium' : 'text-on-surface-variant hover:text-primary',
               ]}
             >
-              隐私政策
+              {t(locale, 'footer.privacy')}
             </a>
             <span class="text-outline-variant">/</span>
             <a
@@ -61,7 +67,7 @@ const updatedDate = (site.updatedAt || new Date().toISOString()).slice(0, 10);
                 kind === 'terms' ? 'text-primary font-medium' : 'text-on-surface-variant hover:text-primary',
               ]}
             >
-              服务条款
+              {t(locale, 'footer.terms')}
             </a>
           </nav>
 
@@ -74,7 +80,7 @@ const updatedDate = (site.updatedAt || new Date().toISOString()).slice(0, 10);
                 initialView === 'both' ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface',
               ]}
             >
-              双语
+              {t(locale, 'legal.bilingual')}
             </button>
             <button
               type="button"
@@ -141,7 +147,7 @@ const updatedDate = (site.updatedAt || new Date().toISOString()).slice(0, 10);
           <span class="text-outline-variant">·</span>
           <a href="/terms" class="hover:text-primary transition-colors">服务条款 · Terms</a>
           <span class="text-outline-variant">·</span>
-          <a href="/" class="hover:text-primary transition-colors">返回首页</a>
+          <a href="/" class="hover:text-primary transition-colors">{t(locale, 'legal.backHome')}</a>
         </div>
       </footer>
     </main>

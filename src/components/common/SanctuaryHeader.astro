@@ -1,4 +1,6 @@
 ---
+import { normalizeSiteLocale, t } from '../../lib/i18n';
+
 interface TimelineMobileNav {
   totalPostsCount: number;
   selectedTag: string;
@@ -36,8 +38,9 @@ const displayGuestName = Astro.locals.displayGuestName || '';
 const showLogout = Boolean(Astro.locals.showLogout);
 const showPasscodeOnlyLogout = !isAdmin && !displayGuestName && showLogout;
 const site = Astro.locals.siteConfig;
+const locale = normalizeSiteLocale(site?.locale);
 const siteName = site?.siteName || 'AnyMlog';
-const sealText = Array.from(site?.sealText || '松')[0] || '松';
+const sealText = Array.from(site?.sealText || 'A')[0] || 'A';
 const sealImage = site?.sealImage || null;
 ---
 
@@ -54,7 +57,7 @@ const sealImage = site?.sealImage || null;
         <a
           id="btn-mobile-header-back"
           href={mobileSubpage.backHref || '/timeline'}
-          aria-label="返回"
+          aria-label={t(locale, 'common.back')}
           class="w-9 h-9 -ml-2 inline-flex items-center justify-center rounded-full text-on-surface active:bg-surface-container transition-colors shrink-0"
         >
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -72,14 +75,14 @@ const sealImage = site?.sealImage || null;
                 type="button"
                 class="px-1.5 py-1 font-body text-[14px] font-medium text-primary active:opacity-70 transition-opacity"
               >
-                编辑
+                {t(locale, 'common.edit')}
               </button>
               <button
                 id="btn-mobile-header-delete"
                 type="button"
                 class="px-1 py-1 font-body text-[14px] text-on-surface-variant active:text-accent transition-colors"
               >
-                删除
+                {t(locale, 'common.delete')}
               </button>
             </>
           )}
@@ -138,7 +141,7 @@ const sealImage = site?.sealImage || null;
         class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded text-on-surface-variant font-body text-label-lg transition-colors duration-state-change hover:text-primary hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
-        <span>搜索</span>
+        <span>{t(locale, 'nav.search')}</span>
       </button>
 
       <form
@@ -160,8 +163,8 @@ const sealImage = site?.sealImage || null;
             type="text"
             value={initialQuery}
             autocomplete="off"
-            aria-label="搜索关键词"
-            placeholder="搜索碎念、书名或地名..."
+            aria-label={t(locale, 'nav.search')}
+            placeholder={t(locale, 'nav.searchPlaceholder')}
             class="h-8 box-border w-36 sm:w-56 pl-8 pr-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:border-primary transition-colors duration-state-change"
           />
         </div>
@@ -169,7 +172,7 @@ const sealImage = site?.sealImage || null;
           id="btn-submit-search"
           type="submit"
           class="h-8 box-border px-gutter-md inline-flex items-center justify-center rounded bg-primary text-on-primary font-body text-label-md leading-none hover:bg-primary-container transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0"
-          >搜索</button
+          >{t(locale, 'nav.search')}</button
         >
       </form>
     </div>
@@ -183,7 +186,7 @@ const sealImage = site?.sealImage || null;
             data-active-mode="scroll"
             class="lg:hidden absolute left-1/2 -translate-x-1/2 flex items-center gap-6 font-body text-[16px] select-none"
             role="group"
-            aria-label="浏览模式"
+            aria-label={t(locale, 'nav.viewModeAria')}
           >
             <button
               type="button"
@@ -191,7 +194,7 @@ const sealImage = site?.sealImage || null;
               aria-pressed="true"
               class="mobile-view-mode-btn py-1.5 px-1 inline-flex flex-col items-center focus-visible:outline-none"
             >
-              <span>列表</span>
+              <span>{t(locale, 'nav.viewList')}</span>
               <span
                 class="mobile-nav-indicator mt-0.5 w-4 h-[2.5px] rounded-full bg-primary"
                 aria-hidden="true"
@@ -203,7 +206,7 @@ const sealImage = site?.sealImage || null;
               aria-pressed="false"
               class="mobile-view-mode-btn py-1.5 px-1 inline-flex flex-col items-center focus-visible:outline-none"
             >
-              <span>全屏</span>
+              <span>{t(locale, 'nav.viewFolio')}</span>
               <span
                 class="mobile-nav-indicator mt-0.5 w-4 h-[2.5px] rounded-full bg-primary"
                 aria-hidden="true"
@@ -217,7 +220,7 @@ const sealImage = site?.sealImage || null;
             type="button"
             aria-expanded="false"
             aria-controls="mobile-retrieval-sheet"
-            aria-label="检索与筛选"
+            aria-label={t(locale, 'nav.filterAria')}
             class="lg:hidden relative w-9 h-9 -mr-1.5 inline-flex items-center justify-center rounded-full text-on-surface hover:text-primary transition-colors duration-state-change focus-visible:outline-none"
           >
             <span id="mobile-search-sheet-icon" class="material-symbols-outlined text-[22px]" aria-hidden="true">
@@ -227,7 +230,7 @@ const sealImage = site?.sealImage || null;
               id="mobile-search-sheet-label"
               class="sr-only"
             >
-              {isMobileTagFiltered ? `#${activeMobileTag} ▾` : '检索'}
+              {isMobileTagFiltered ? `#${activeMobileTag} ▾` : t(locale, 'nav.search')}
             </span>
             <span
               id="mobile-search-sheet-dot"
@@ -249,13 +252,13 @@ const sealImage = site?.sealImage || null;
       >
         <div class="guest-greeting-group inline-flex flex-nowrap items-center whitespace-nowrap">
           <span class="font-body text-[13px] text-on-surface-variant cursor-default select-none">
-            欢迎，{displayGuestName}
+            {t(locale, 'nav.welcomeGuest', { name: displayGuestName })}
           </span>
           <button
             type="button"
             class="btn-sanctuary-logout guest-logout-inline font-body text-[13px] text-on-surface-variant hover:text-accent transition-colors duration-state-change whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
           >
-            退出
+            {t(locale, 'nav.leave')}
           </button>
         </div>
       </div>
@@ -272,7 +275,7 @@ const sealImage = site?.sealImage || null;
           type="button"
           class="btn-sanctuary-logout font-body text-[13px] text-on-surface-variant hover:text-accent transition-colors duration-state-change whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
         >
-          退出
+          {t(locale, 'nav.leave')}
         </button>
       </div>
     )
@@ -306,22 +309,22 @@ const sealImage = site?.sealImage || null;
             name="q"
             type="text"
             autocomplete="off"
-            aria-label="搜索内容、标题或标签"
-            placeholder="搜索内容、标题或标签..."
+            aria-label={t(locale, 'nav.mobileSearchPlaceholder')}
+            placeholder={t(locale, 'nav.mobileSearchPlaceholder')}
             class="mobile-search-input flex-1 min-w-0 p-0 font-body text-[13.5px] focus:outline-none focus:ring-0"
           />
           <button
             type="submit"
             class="mobile-search-submit shrink-0 font-body text-[12.5px] font-medium transition-colors duration-state-change focus-visible:outline-none"
           >
-            搜索
+            {t(locale, 'nav.search')}
           </button>
         </form>
 
         <!-- 第二段：标签快选（紧凑胶囊流，点选即时生效） -->
         <div class="flex flex-col gap-1.5">
-          <span class="mobile-filter-label font-body text-[11.5px] leading-none">标签</span>
-          <div id="mobile-tag-pills" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="标签筛选">
+          <span class="mobile-filter-label font-body text-[11.5px] leading-none">{t(locale, 'nav.tags')}</span>
+          <div id="mobile-tag-pills" class="flex flex-wrap items-center gap-1.5" role="group" aria-label={t(locale, 'nav.tags')}>
             <button
               type="button"
               data-tag="all"
@@ -331,23 +334,23 @@ const sealImage = site?.sealImage || null;
                 activeMobileTag === 'all' && 'is-selected',
               ]}
             >
-              <span>全部</span>
+              <span>{t(locale, 'common.all')}</span>
               <span class="font-mono text-[11px] tabular-nums opacity-85">{timelineMobileNav.totalPostsCount}</span>
             </button>
-            {timelineMobileNav.activeTags.map((t) => {
-              const isSelected = activeMobileTag === t.tag;
+            {timelineMobileNav.activeTags.map((tagItem) => {
+              const isSelected = activeMobileTag === tagItem.tag;
               return (
                 <button
                   type="button"
-                  data-tag={t.tag}
+                  data-tag={tagItem.tag}
                   aria-pressed={isSelected ? 'true' : 'false'}
                   class:list={[
                     'mobile-filter-pill mobile-tag-pill font-body text-[12px]',
                     isSelected && 'is-selected',
                   ]}
                 >
-                  <span>#{t.tag}</span>
-                  <span class="font-mono text-[11px] tabular-nums opacity-75">{t.count}</span>
+                  <span>#{tagItem.tag}</span>
+                  <span class="font-mono text-[11px] tabular-nums opacity-75">{tagItem.count}</span>
                 </button>
               );
             })}
@@ -356,12 +359,12 @@ const sealImage = site?.sealImage || null;
 
         <!-- 第三段：时间快选（单行横向可滚胶囊条，末尾微渐隐） -->
         <div class="flex flex-col gap-1.5">
-          <span class="mobile-filter-label font-body text-[11.5px] leading-none">时间</span>
+          <span class="mobile-filter-label font-body text-[11.5px] leading-none">{t(locale, 'nav.time')}</span>
           <div
             id="mobile-time-pills"
             class="mobile-time-scroll-fade flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-4"
             role="group"
-            aria-label="时间筛选"
+            aria-label={t(locale, 'nav.time')}
           >
             <button
               type="button"
@@ -370,7 +373,7 @@ const sealImage = site?.sealImage || null;
               aria-pressed="true"
               class="mobile-filter-pill mobile-time-pill is-selected font-body text-[12px] shrink-0"
             >
-              全部时间
+              {t(locale, 'nav.allTime')}
             </button>
             {timelineMobileNav.monthArchives.map((m) => (
               <button
@@ -400,7 +403,7 @@ const sealImage = site?.sealImage || null;
                 type="button"
                 class="btn-sanctuary-logout mobile-filter-logout transition-colors duration-state-change focus-visible:outline-none rounded-sm"
               >
-                退出
+                {t(locale, 'nav.leave')}
               </button>
             )}
           </div>
@@ -409,7 +412,7 @@ const sealImage = site?.sealImage || null;
             type="button"
             class="mobile-filter-reset font-body text-[12px] transition-colors duration-state-change focus-visible:outline-none"
           >
-            重置筛选
+            {t(locale, 'nav.resetFilter')}
           </button>
         </div>
       </section>

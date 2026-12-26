@@ -186,7 +186,49 @@ export function initStudioAppearance(): void {
     }
   }
 
+  function syncLocaleButtons(activeLoc: string) {
+    document.querySelectorAll<HTMLButtonElement>('.site-locale-btn').forEach((btn) => {
+      const isSelected = btn.dataset.siteLocale === activeLoc;
+      btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+      btn.className = isSelected
+        ? 'site-locale-btn h-8 px-2.5 sm:px-3 rounded-[6px] font-body text-[12.5px] whitespace-nowrap transition-all bg-surface-container-lowest border border-outline-variant text-primary font-medium shadow-[0_1px_2px_rgba(20,28,24,0.06)]'
+        : 'site-locale-btn h-8 px-2.5 sm:px-3 rounded-[6px] font-body text-[12.5px] whitespace-nowrap transition-all border border-transparent text-on-surface-variant hover:text-on-surface';
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.site-locale-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const nextLocale = btn.dataset.siteLocale;
+      if (!nextLocale || nextLocale === (site.locale || 'zh-CN')) return;
+      syncLocaleButtons(nextLocale);
+      const __t = (window as unknown as { __t?: (k: string) => string }).__t || ((k: string) => k);
+      if (siteFeedbackEl) siteFeedbackEl.textContent = __t('common.saving');
+      try {
+        const res = await fetch('/api/studio/site', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ locale: nextLocale }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          syncLocaleButtons(site.locale || 'zh-CN');
+          if (siteFeedbackEl) siteFeedbackEl.textContent = data.error || __t('common.failed');
+          return;
+        }
+        site = data.site;
+        if (siteFeedbackEl) siteFeedbackEl.textContent = __t('studio.localeSavedReload');
+        setTimeout(() => {
+          window.location.reload();
+        }, 250);
+      } catch {
+        syncLocaleButtons(site.locale || 'zh-CN');
+        if (siteFeedbackEl) siteFeedbackEl.textContent = __t('common.failed');
+      }
+    });
+  });
+
   function populateSiteForm() {
+    syncLocaleButtons(site.locale || 'zh-CN');
     setVal('site-name-input', site.siteName || '');
     setVal('site-owner-input', site.ownerName || '');
     setVal('site-seal-input', site.sealText || '松');
@@ -420,11 +462,24 @@ export function initStudioAppearance(): void {
     coverFileInput.value = '';
   });
 
-  document.getElementById('btn-reset-porch-copy')?.addEventListener('click', (e) => {
+  document.getElementById('btn-reset-porch-copy')?.addEventListener('click', async (e) => {
+    const anchor = e.currentTarget as HTMLElement;
     const active = getActiveTheme();
-    if (!active?.copyPresets) return;
-    site.porch = { ...site.porch, ...active.copyPresets };
-    site.footerTagline = '记录日常与思考';
+    const loc = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || site.locale || 'zh-CN';
+    let nextPorch = active?.copyPresets ? { ...active.copyPresets } : {};
+    let nextFooter = loc === 'en' ? 'Notes, thoughts, and quiet days' : loc === 'zh-TW' ? '記錄日常與思考' : '记录日常与思考';
+    try {
+      const res = await fetch('/api/studio/site');
+      const data = await res.json();
+      if (res.ok && data?.ok) {
+        if (data.defaultPorchCopy) nextPorch = data.defaultPorchCopy;
+        if (typeof data.defaultFooterTagline === 'string') nextFooter = data.defaultFooterTagline;
+      }
+    } catch {
+      // Fallback to theme presets
+    }
+    site.porch = { ...site.porch, ...nextPorch };
+    site.footerTagline = nextFooter;
     setVal('site-footer-input', site.footerTagline);
     const p = site.porch || {};
     setVal('porch-tagline', p.tagline || '');
@@ -441,14 +496,19 @@ export function initStudioAppearance(): void {
     setVal('porch-passcode-ph', p.passcodePlaceholder || '');
     setVal('porch-passcode-btn', p.passcodeButton || '');
     siteGuard.sync();
-    showStudioToast(`已填入「${active.name}」默认文案，点击保存即可生效`, {
-      anchor: e.currentTarget as HTMLElement,
-    });
+    const toastMsg =
+      loc === 'en'
+        ? 'Default copy filled in — click Save to apply'
+        : loc === 'zh-TW'
+          ? '已填入預設文案，點擊儲存即可生效'
+          : '已填入默认文案，点击保存即可生效';
+    showStudioToast(toastMsg, { anchor });
   });
 
   panelSite?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const payload = {
+      locale: site.locale || 'zh-CN',
       siteName: getVal('site-name-input'),
       ownerName: getVal('site-owner-input'),
       sealText: getVal('site-seal-input'),

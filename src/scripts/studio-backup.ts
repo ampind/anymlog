@@ -60,6 +60,11 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+function bl(zhCn: string, zhTw: string, en: string): string {
+  const loc = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || 'zh-CN';
+  return loc === 'en' ? en : loc === 'zh-TW' ? zhTw : zhCn;
+}
+
 export function initStudioBackup(): void {
   const root = document.getElementById('view-backup');
   if (!root) return;
@@ -143,16 +148,18 @@ export function initStudioBackup(): void {
       if (oauthClientId) oauthClientId.value = info.clientId || '';
       if (oauthClientSecret) {
         oauthClientSecret.value = '';
-        oauthClientSecret.placeholder = info.hasClientSecret ? '已安全保存（留空保持不变）' : '填入应用 Client Secret';
+        oauthClientSecret.placeholder = info.hasClientSecret
+          ? bl('已安全保存（留空保持不变）', '已安全儲存（留空保持不變）', 'Saved securely (leave blank to keep)')
+          : bl('填入应用 Client Secret', '填入應用 Client Secret', 'Enter Client Secret');
       }
       if (oauthBadge) {
         oauthBadge.textContent = info.connected
-          ? `● 已关联账号：${info.accountEmail || '已授权'}`
-          : '尚未关联账号';
+          ? bl(`● 已关联账号：${info.accountEmail || '已授权'}`, `● 已連結帳號：${info.accountEmail || '已授權'}`, `● Connected: ${info.accountEmail || 'Authorized'}`)
+          : bl('尚未关联账号', '尚未連結帳號', 'Not connected');
         oauthBadge.classList.toggle('text-primary', info.connected);
         oauthBadge.classList.toggle('bg-secondary-container/50', info.connected);
       }
-      if (btnOAuthConnect) btnOAuthConnect.textContent = info.connected ? '重新授权' : '关联账号';
+      if (btnOAuthConnect) btnOAuthConnect.textContent = info.connected ? bl('重新授权', '重新授權', 'Reconnect') : bl('关联账号', '連結帳號', 'Connect Account');
       if (btnOAuthDisconnect) btnOAuthDisconnect.hidden = !info.connected;
     } else if (p === 's3') {
       if (s3Endpoint) s3Endpoint.value = currentConfig.s3.endpoint || '';
@@ -193,26 +200,39 @@ export function initStudioBackup(): void {
     }
     if (statusHeadline) {
       statusHeadline.textContent = ready
-        ? `已连接 · ${PROVIDER_LABELS[p]}（${cfg.autoIncremental ? '增量同步就绪' : '手动/定时模式'}）`
-        : `未完成连接 · ${PROVIDER_LABELS[p]}`;
+        ? bl(
+            `已连接 · ${PROVIDER_LABELS[p]}（${cfg.autoIncremental ? '增量同步就绪' : '手动/定时模式'}）`,
+            `已連線 · ${PROVIDER_LABELS[p]}（${cfg.autoIncremental ? '增量同步就緒' : '手動/排程模式'}）`,
+            `Connected · ${PROVIDER_LABELS[p]} (${cfg.autoIncremental ? 'Auto-sync ready' : 'Manual / Scheduled'})`
+          )
+        : bl(`未完成连接 · ${PROVIDER_LABELS[p]}`, `尚未完成連線 · ${PROVIDER_LABELS[p]}`, `Not connected · ${PROVIDER_LABELS[p]}`);
     }
     if (statusLast) {
-      const dur = cfg.lastSyncDurationMs ? ` · 耗时 ${(cfg.lastSyncDurationMs / 1000).toFixed(1)}s` : '';
+      const dur = cfg.lastSyncDurationMs ? ` · ${(cfg.lastSyncDurationMs / 1000).toFixed(1)}s` : '';
       statusLast.textContent = cfg.lastSyncAt
-        ? `上次同步：${formatIsoLocal(cfg.lastSyncAt)}${dur}`
-        : '上次同步：暂无记录';
+        ? bl(`上次同步：${formatIsoLocal(cfg.lastSyncAt)}${dur}`, `上次同步：${formatIsoLocal(cfg.lastSyncAt)}${dur}`, `Last sync: ${formatIsoLocal(cfg.lastSyncAt)}${dur}`)
+        : bl('上次同步：暂无记录', '上次同步：尚無紀錄', 'Last sync: Never');
     }
     if (statusCounts && stats) {
-      statusCounts.textContent = `${stats.postCount} 篇文章 · ${stats.mediaCount} 个媒体 · ${cfg.snapshots.length} 份历史快照`;
+      statusCounts.textContent = bl(
+        `${stats.postCount} 篇文章 · ${stats.mediaCount} 个媒体 · ${cfg.snapshots.length} 份历史快照`,
+        `${stats.postCount} 篇文章 · ${stats.mediaCount} 個媒體 · ${cfg.snapshots.length} 份歷史快照`,
+        `${stats.postCount} posts · ${stats.mediaCount} media · ${cfg.snapshots.length} snapshots`
+      );
     }
     if (mobileSubtitle) {
-      mobileSubtitle.textContent = ready ? `${PROVIDER_LABELS[p]} · 已同步` : '未配置';
+      mobileSubtitle.textContent = ready
+        ? bl(`${PROVIDER_LABELS[p]} · 已同步`, `${PROVIDER_LABELS[p]} · 已同步`, `${PROVIDER_LABELS[p]} · Synced`)
+        : bl('未配置', '未設定', 'Not set');
     }
 
     if (snapshotsListEl) {
       if (!cfg.snapshots || cfg.snapshots.length === 0) {
-        snapshotsListEl.innerHTML =
-          '<p class="py-6 text-center font-body text-body-sm text-on-surface-variant">暂无云端历史快照记录，点击上方「立即备份」即可生成首份快照</p>';
+        snapshotsListEl.innerHTML = `<p class="py-6 text-center font-body text-body-sm text-on-surface-variant">${bl(
+          '暂无云端历史快照记录，点击上方「立即备份」即可生成首份快照',
+          '暫無雲端歷史快照紀錄，點擊上方「立即備份」即可產生首份快照',
+          'No cloud snapshots yet — click "Back Up Now" above to create your first snapshot'
+        )}</p>`;
       } else {
         snapshotsListEl.innerHTML = cfg.snapshots
           .map(
@@ -221,7 +241,7 @@ export function initStudioBackup(): void {
             <div class="min-w-0">
               <div class="font-mono text-[13px] text-on-surface truncate">${escapeHtml(formatIsoLocal(s.createdAt))}</div>
               <div class="font-body text-[12px] text-on-surface-variant">
-                文字与配置快照 · ${formatBytes(s.sizeBytes)} · ${s.encrypted ? '端到端加密' : '明文'}
+                ${bl('文字与配置快照', '文字與設定快照', 'Text & config snapshot')} · ${formatBytes(s.sizeBytes)} · ${s.encrypted ? bl('端到端加密', '端對端加密', 'Encrypted') : bl('明文', '明文', 'Plaintext')}
               </div>
             </div>
             <button
@@ -229,7 +249,7 @@ export function initStudioBackup(): void {
               data-restore-snapshot="${escapeHtml(s.name)}"
               class="shrink-0 px-3 py-1 rounded border border-accent/40 font-body text-[12px] text-accent hover:bg-accent/5 transition-colors"
             >
-              恢复此版
+              ${bl('恢复此版', '還原此版', 'Restore')}
             </button>
           </div>`
           )
@@ -239,8 +259,7 @@ export function initStudioBackup(): void {
 
     if (logsListEl) {
       if (!cfg.logs || cfg.logs.length === 0) {
-        logsListEl.innerHTML =
-          '<p class="py-6 text-center font-body text-body-sm text-on-surface-variant">暂无同步日志记录</p>';
+        logsListEl.innerHTML = `<p class="py-6 text-center font-body text-body-sm text-on-surface-variant">${bl('暂无同步日志记录', '暫無同步日誌紀錄', 'No sync logs yet')}</p>`;
       } else {
         logsListEl.innerHTML = cfg.logs
           .map(
@@ -256,7 +275,7 @@ export function initStudioBackup(): void {
               l.status === 'ok'
                 ? 'bg-secondary-container text-primary'
                 : 'bg-accent/10 text-accent'
-            }">${l.status === 'ok' ? '成功' : '失败'}</span>
+            }">${l.status === 'ok' ? bl('成功', '成功', 'OK') : bl('失败', '失敗', 'Failed')}</span>
           </div>`
           )
           .join('');
@@ -289,7 +308,7 @@ export function initStudioBackup(): void {
       const data = await res.json();
       if (!res.ok || !data.ok) return;
       if (callbackInput && data.callbackUrl) callbackInput.value = data.callbackUrl;
-      if (tzLabel && data.timeZone) tzLabel.textContent = `跟随站点时区 (${data.timeZone})`;
+      if (tzLabel && data.timeZone) tzLabel.textContent = bl(`跟随站点时区 (${data.timeZone})`, `跟隨站點時區 (${data.timeZone})`, `Site time zone (${data.timeZone})`);
       applyConfigToForm(data.config, data.stats);
     } catch (err) {
       console.warn('[studio-backup] load failed:', err);

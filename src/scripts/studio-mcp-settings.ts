@@ -12,6 +12,11 @@ interface McpAdminState {
   tokens: McpTokenView[];
 }
 
+function cl(zhCn: string, zhTw: string, en: string): string {
+  const loc = (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ || 'zh-CN';
+  return loc === 'en' ? en : loc === 'zh-TW' ? zhTw : zhCn;
+}
+
 export function initStudioMcpSettings(opts: {
   mcpEndpointUrl: string;
   initialState: McpAdminState;
@@ -70,7 +75,11 @@ export function initStudioMcpSettings(opts: {
     if (tokens.length === 0) {
       const emptyLi = document.createElement('li');
       emptyLi.className = 'py-gutter-sm font-body text-body-sm text-on-surface-variant';
-      emptyLi.textContent = '当前尚未签发访问令牌，请在右上角输入客户端名称（如 Gemini 或 Antigravity）新建一枚。';
+      emptyLi.textContent = cl(
+        '当前尚未签发访问令牌，请在右上角输入客户端名称（如 Gemini 或 Antigravity）新建一枚。',
+        '目前尚未簽發存取權杖，請在右上角輸入用戶端名稱（如 Gemini 或 Antigravity）新增一枚。',
+        'No access tokens issued yet. Enter a client name above to create one.'
+      );
       mcpTokenListEl.appendChild(emptyLi);
     }
 
@@ -92,9 +101,9 @@ export function initStudioMcpSettings(opts: {
       revokeBtn.type = 'button';
       revokeBtn.className =
         'btn-revoke px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent shrink-0';
-      revokeBtn.textContent = '吊销';
+      revokeBtn.textContent = cl('吊销', '撤銷', 'Revoke');
       revokeBtn.addEventListener('click', async () => {
-        if (!confirm(`确定吊销「${t.clientName}」的 MCP 访问令牌吗？`)) return;
+        if (!confirm(cl(`确定吊销「${t.clientName}」的 MCP 访问令牌吗？`, `確定撤銷「${t.clientName}」的 MCP 存取權杖嗎？`, `Revoke MCP token for "${t.clientName}"?`))) return;
         const res = await fetch('/api/studio/mcp-tokens', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

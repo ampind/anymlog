@@ -1,4 +1,6 @@
 ---
+import { L, normalizeSiteLocale } from '../../lib/i18n';
+
 interface Props {
   canComment: boolean;
   hasLiked: boolean;
@@ -9,6 +11,7 @@ interface Props {
 }
 
 const { canComment, hasLiked, hasDisliked, likesCount, dislikesCount, commentsCount } = Astro.props;
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 ---
 
 <div
@@ -23,11 +26,11 @@ const { canComment, hasLiked, hasDisliked, likesCount, dislikesCount, commentsCo
           type="button"
           class="flex-1 h-9 px-3.5 rounded-full bg-surface-container-low border border-outline-variant/60 text-left font-body text-[14px] text-on-surface-variant/80 active:bg-surface-container transition-colors truncate"
         >
-          写句闲话…
+          {L(locale, '写句闲话…', '寫句閒話…', 'Write a comment…')}
         </button>
       ) : (
         <span class="flex-1 font-body text-[12px] text-on-surface-variant/75 truncate">
-          共鸣点亮心意
+          {L(locale, '共鸣点亮心意', '共鳴點亮心意', 'Tap heart to like')}
         </span>
       )
     }
@@ -35,7 +38,7 @@ const { canComment, hasLiked, hasDisliked, likesCount, dislikesCount, commentsCo
       <button
         id="btn-mobile-dock-like"
         type="button"
-        aria-label="共鸣"
+        aria-label={L(locale, '共鸣', '共鳴', 'Like')}
         class:list={[
           'inline-flex items-center gap-1 font-mono text-[13px] tabular-nums transition-colors',
           hasLiked ? 'text-accent' : 'text-on-surface-variant',
@@ -54,7 +57,7 @@ const { canComment, hasLiked, hasDisliked, likesCount, dislikesCount, commentsCo
       <button
         id="btn-mobile-dock-dislike"
         type="button"
-        aria-label="反对"
+        aria-label={L(locale, '反对', '反對', 'Dislike')}
         class:list={[
           'inline-flex items-center gap-1 font-mono text-[13px] tabular-nums transition-colors',
           hasDisliked ? 'text-primary' : 'text-on-surface-variant',
@@ -67,7 +70,7 @@ const { canComment, hasLiked, hasDisliked, likesCount, dislikesCount, commentsCo
       <button
         id="btn-mobile-dock-comments"
         type="button"
-        aria-label="前往留言区"
+        aria-label={L(locale, '前往留言区', '前往留言區', 'Jump to comments')}
         class="inline-flex items-center gap-1 font-mono text-[13px] text-on-surface-variant tabular-nums transition-colors"
       >
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat_bubble_outline</span>

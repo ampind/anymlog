@@ -4,11 +4,14 @@ import SanctuaryHeader from '../components/common/SanctuaryHeader.astro';
 import SanctuaryFooter from '../components/common/SanctuaryFooter.astro';
 import SanctuaryClientRuntime from '../components/common/SanctuaryClientRuntime.astro';
 import SkillCardRenderer from '../components/timeline/SkillCardRenderer.astro';
+import { normalizeSiteLocale, t } from '../lib/i18n';
 import { indexEngine } from '../lib/storage/index-engine';
 
 const viewerName = Astro.locals.guestName || '访客';
 const isAdmin = Astro.locals.isAdmin;
-const siteName = Astro.locals.siteConfig?.siteName || 'AnyMlog';
+const site = Astro.locals.siteConfig;
+const locale = normalizeSiteLocale(site?.locale);
+const siteName = site?.siteName || 'AnyMlog';
 const hasQueryParam = Astro.url.searchParams.has('q');
 const rawQuery = (Astro.url.searchParams.get('q') || '').trim();
 if (hasQueryParam && !rawQuery) {
@@ -20,8 +23,8 @@ const results = rawQuery
 ---
 
 <BaseLayout
-  title={rawQuery ? `搜索「${rawQuery}」· ${siteName}` : `搜索 · ${siteName}`}
-  description={rawQuery ? `在 ${siteName} 中检索与「${rawQuery}」相关的内容。` : `检索 ${siteName} 的全部记录。`}
+  title={rawQuery ? t(locale, 'search.pageTitleWithQuery', { q: rawQuery, siteName }) : t(locale, 'search.pageTitle', { siteName })}
+  description={rawQuery ? t(locale, 'search.resultsCount', { q: rawQuery, n: results.length }) : t(locale, 'search.hint')}
   noindex={true}
 >
   <div class="min-h-screen flex flex-col">
@@ -30,7 +33,7 @@ const results = rawQuery
       initialQuery={rawQuery}
       alwaysExpandedSearch={true}
       mobileSubpage={{
-        title: rawQuery ? `搜索「${rawQuery}」` : '搜索',
+        title: rawQuery ? t(locale, 'search.mobileTitleWithQuery', { q: rawQuery }) : t(locale, 'nav.search'),
         backHref: '/timeline',
       }}
     />
@@ -45,7 +48,7 @@ const results = rawQuery
           class="inline-flex items-center gap-gutter-xs font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
         >
           <span aria-hidden="true">←</span>
-          <span>返回</span>
+          <span>{t(locale, 'common.back')}</span>
         </a>
       </div>
 
@@ -54,13 +57,11 @@ const results = rawQuery
           <>
             <div class="pb-gutter-lg mb-gutter-xl border-b border-outline-variant">
               <p class="font-body text-body-sm text-on-surface-variant">
-                寻得与「<span class="text-on-surface font-medium">{rawQuery}</span>」相关的记录，共{' '}
-                <span class="font-mono tabular-nums text-primary font-medium">{results.length}</span>{' '}
-                则
+                {t(locale, 'search.resultsCount', { q: rawQuery, n: results.length })}
               </p>
             </div>
 
-            <section aria-label="搜索结果列表" class="flex flex-col">
+            <section aria-label={t(locale, 'nav.search')} class="flex flex-col">
               {results.map((item, idx) => (
                 <SkillCardRenderer
                   item={item}
@@ -74,24 +75,17 @@ const results = rawQuery
           </>
         ) : (
           <section
-            aria-label="无搜索结果"
+            aria-label={t(locale, 'nav.search')}
             class="py-section my-section flex flex-col items-center justify-center text-center gap-gutter-md"
           >
             <p class="font-body text-body-lg text-on-surface-variant text-pretty max-w-md">
-              {rawQuery ? (
-                <>
-                  未寻见与「<span class="text-on-surface">{rawQuery}</span>
-                  」相关的碎念，不妨换个词再找找。
-                </>
-              ) : (
-                '请输入关键词搜索正文、标题、书名或地名。'
-              )}
+              {rawQuery ? t(locale, 'search.noResults', { q: rawQuery }) : t(locale, 'search.hint')}
             </p>
             <a
               href="/timeline"
               class="mt-gutter-sm inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change"
             >
-              返回内容列表
+              {t(locale, 'search.backTimeline')}
             </a>
           </section>
         )

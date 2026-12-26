@@ -1,4 +1,6 @@
 ---
+import { L, normalizeSiteLocale } from '../../lib/i18n';
+
 interface Props {
   siteName: string;
   sealText: string;
@@ -6,6 +8,7 @@ interface Props {
 }
 
 const { siteName, sealText, sealImage } = Astro.props;
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 ---
 
 <header
@@ -18,11 +21,11 @@ const { siteName, sealText, sealImage } = Astro.props;
       id="btn-mobile-subpage-back"
       type="button"
       hidden
-      aria-label="返回更多"
+      aria-label={L(locale, '返回更多', '返回更多', 'Back')}
       class="inline-flex items-center gap-0.5 -ml-1 px-1.5 py-1 rounded text-primary font-body text-body-sm active:bg-surface-container transition-colors shrink-0"
     >
       <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back_ios_new</span>
-      <span>返回</span>
+      <span>{L(locale, '返回', '返回', 'Back')}</span>
     </button>
 
     <div id="mobile-header-brand" class="flex items-center gap-gutter-sm min-w-0">
@@ -46,7 +49,7 @@ const { siteName, sealText, sealImage } = Astro.props;
         id="mobile-header-title"
         class="font-headline text-[17px] font-semibold text-on-surface truncate"
       >
-        AI 创作
+        {L(locale, 'AI 创作', 'AI 創作', 'AI Writer')}
       </span>
     </div>
   </div>
@@ -58,7 +61,7 @@ const { siteName, sealText, sealImage } = Astro.props;
       type="button"
       class="h-8 px-2.5 rounded-full border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary inline-flex items-center gap-1 transition-colors"
     >
-      <span id="mobile-drafts-label">草稿箱</span>
+      <span id="mobile-drafts-label">{L(locale, '草稿箱', '草稿箱', 'Drafts')}</span>
       <span class="text-[10px] text-on-surface-variant" aria-hidden="true">▾</span>
     </button>
     <button
@@ -66,7 +69,7 @@ const { siteName, sealText, sealImage } = Astro.props;
       type="button"
       class="h-8 px-2.5 rounded-full border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary inline-flex items-center gap-0.5 transition-colors"
     >
-      <span>+ 新对话</span>
+      <span>{L(locale, '+ 新对话', '+ 新對話', '+ New')}</span>
     </button>
   </div>
 </header>

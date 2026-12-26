@@ -1,10 +1,13 @@
 ---
+import { L, normalizeSiteLocale } from '../../lib/i18n';
+
 interface Props {
   enabled: boolean;
   baseEndpoint: string;
 }
 
 const { enabled, baseEndpoint } = Astro.props;
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 ---
 
 <section id="view-headless-api" hidden class="studio-view flex flex-col gap-gutter-lg">
@@ -12,10 +15,10 @@ const { enabled, baseEndpoint } = Astro.props;
     class="flex flex-wrap items-baseline justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant"
   >
     <h1 class="font-headline text-headline-md text-on-surface">
-      Headless API · 通用内容发布接口
+      {L(locale, 'Headless API · 通用内容发布接口', 'Headless API · 通用內容發布介面', 'Headless API · Publishing REST API')}
     </h1>
     <span class="font-body text-body-sm text-on-surface-variant">
-      独立 Bearer Token 鉴权（与 MCP 与后台会话物理隔离），支持原图直传、多轮 Agent 改稿与单次极速发帖
+      {L(locale, '独立 Bearer Token 鉴权（与 MCP 与后台会话物理隔离），支持原图直传、多轮 Agent 改稿与单次极速发帖', '獨立 Bearer Token 鑑權（與 MCP 及後台工作階段實體隔離），支援原圖直傳、多輪 Agent 改稿與單次極速發文', 'Isolated Bearer Token auth for raw image upload, multi-turn drafting, and one-shot publishing')}
     </span>
   </div>
 
@@ -36,10 +39,10 @@ const { enabled, baseEndpoint } = Astro.props;
             : 'bg-surface border border-outline-variant text-on-surface-variant',
         ]}
       >
-        <span>{enabled ? 'Headless API 已启用' : 'Headless API 已暂停'}</span>
+        <span>{enabled ? L(locale, 'Headless API 已启用', 'Headless API 已啟用', 'Headless API Enabled') : L(locale, 'Headless API 已暂停', 'Headless API 已暫停', 'Headless API Paused')}</span>
       </button>
       <span class="font-body text-label-md text-on-surface-variant">
-        仅开放内容/草稿/媒体读写，不触碰密码与系统设置
+        {L(locale, '仅开放内容/草稿/媒体读写，不触碰密码与系统设置', '僅開放內容/草稿/媒體讀寫，不觸碰密碼與系統設定', 'Scoped to posts, drafts, and media only')}
       </span>
     </div>
     <div class="flex items-center gap-gutter-sm flex-1 min-w-0 w-full lg:w-auto lg:min-w-[260px] justify-end">
@@ -54,7 +57,7 @@ const { enabled, baseEndpoint } = Astro.props;
         type="button"
         class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors shrink-0"
       >
-        复制基址
+        {L(locale, '复制基址', '複製基址', 'Copy URL')}
       </button>
     </div>
   </div>
@@ -65,20 +68,20 @@ const { enabled, baseEndpoint } = Astro.props;
   >
     <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
       <h2 class="font-headline text-title-lg text-on-surface">
-        独立访问令牌 (msapi_*)
+        {L(locale, '独立访问令牌 (msapi_*)', '獨立存取權杖 (msapi_*)', 'API Tokens (msapi_*)')}
       </h2>
       <form id="headless-new-token-form" class="flex items-center gap-gutter-xs">
         <input
           id="headless-new-client-name"
           type="text"
-          placeholder="客户端名称 (如 Orca-Mac)"
+          placeholder={L(locale, '客户端名称 (如 Orca-Mac)', '用戶端名稱 (例如 Orca-Mac)', 'Client name (e.g. CLI-Mac)')}
           class="h-8 w-48 px-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
         />
         <button
           type="submit"
           class="h-8 px-gutter-md rounded border border-primary bg-surface font-body text-label-md text-primary hover:bg-primary hover:text-on-primary transition-colors"
         >
-          + 签发令牌
+          {L(locale, '+ 签发令牌', '+ 簽發權杖', '+ Issue Token')}
         </button>
       </form>
     </div>
@@ -100,7 +103,7 @@ const { enabled, baseEndpoint } = Astro.props;
         type="button"
         class="px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md"
       >
-        复制完整令牌
+        {L(locale, '复制完整令牌', '複製完整權杖', 'Copy Full Token')}
       </button>
     </div>
 
@@ -113,21 +116,21 @@ const { enabled, baseEndpoint } = Astro.props;
   >
     <div class="flex flex-wrap items-center justify-between gap-gutter-md">
       <div class="flex flex-wrap items-center gap-gutter-sm">
-        <h2 class="font-headline text-title-lg text-on-surface">接入模板与示例</h2>
+        <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '接入模板与示例', '接入範本與範例', 'Templates & Examples')}</h2>
         <div class="inline-flex items-center gap-1">
           <button
             id="btn-headless-tab-skill"
             type="button"
             class="px-gutter-md py-1 rounded bg-primary text-on-primary font-body text-label-md transition-colors"
           >
-            通用 Agent Skill (Orca / Claude Code)
+            {L(locale, '通用 Agent Skill (Orca / Claude Code)', '通用 Agent Skill (Orca / Claude Code)', 'Universal Agent Skill')}
           </button>
           <button
             id="btn-headless-tab-curl"
             type="button"
             class="px-gutter-md py-1 rounded bg-surface border border-outline-variant text-on-surface-variant hover:border-primary font-body text-label-md transition-colors"
           >
-            cURL / 快捷指令示例
+            {L(locale, 'cURL / 快捷指令示例', 'cURL / 捷徑範例', 'cURL / Shortcuts')}
           </button>
         </div>
       </div>
@@ -136,12 +139,12 @@ const { enabled, baseEndpoint } = Astro.props;
         type="button"
         class="px-gutter-md py-gutter-xs rounded border border-primary bg-surface font-body text-label-md text-primary hover:bg-primary hover:text-on-primary transition-colors"
       >
-        复制当前内容
+        {L(locale, '复制当前内容', '複製目前內容', 'Copy Snippet')}
       </button>
     </div>
 
     <p id="headless-snippet-hint" class="font-body text-body-sm text-on-surface-variant">
-      适用于 Orca、Claude Code、Codex、Cursor、OpenCode、Antigravity 等所有支持 SKILL.md 与终端 curl 的 Agent。保存为 <code class="font-mono text-mono-sm">SKILL.md</code> 并配置 <code class="font-mono text-mono-sm">MR_SONG_URL</code> 与 <code class="font-mono text-mono-sm">MR_SONG_API_TOKEN</code> 即可开箱使用。
+      {L(locale, '适用于 Orca、Claude Code、Codex、Cursor、OpenCode、Antigravity 等所有支持 SKILL.md 与终端 curl 的 Agent。保存为 SKILL.md 并配置环境变量即可开箱使用。', '適用於 Orca、Claude Code、Codex、Cursor、OpenCode、Antigravity 等所有支援 SKILL.md 與終端 curl 的 Agent。儲存為 SKILL.md 並設定環境變數即可開箱使用。', 'Works with Claude Code, Codex, Cursor, Antigravity, and any Agent supporting SKILL.md or curl.')}
     </p>
 
     <pre
@@ -155,39 +158,39 @@ const { enabled, baseEndpoint } = Astro.props;
     <div
       class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm"
     >
-      <h2 class="font-headline text-title-lg text-on-surface">可用端点一览</h2>
+      <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '可用端点一览', '可用端點一覽', 'Available Endpoints')}</h2>
       <ul class="divide-y divide-outline-variant font-mono text-mono-sm text-on-surface">
         <li class="py-2 flex items-center justify-between gap-2">
           <span>POST /api/v1/media</span>
-          <span class="font-body text-label-md text-on-surface-variant">原文件多图直传 ≤20MB</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '原文件多图直传 ≤20MB', '原檔多圖直傳 ≤20MB', 'Raw media upload ≤20MB')}</span>
         </li>
         <li class="py-2 flex items-center justify-between gap-2">
           <span>GET /api/v1/context</span>
-          <span class="font-body text-label-md text-on-surface-variant">拉取 SYSTEM/Skills/Tags</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '拉取 SYSTEM/Skills/Tags', '拉取 SYSTEM/Skills/Tags', 'Fetch SYSTEM/Skills/Tags')}</span>
         </li>
         <li class="py-2 flex items-center justify-between gap-2">
           <span>POST /api/v1/agent/chat</span>
-          <span class="font-body text-label-md text-on-surface-variant">多轮改稿 / autoPublish 直发</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '多轮改稿 / autoPublish 直发', '多輪改稿 / autoPublish 直發', 'Multi-turn draft / autoPublish')}</span>
         </li>
         <li class="py-2 flex items-center justify-between gap-2">
           <span>GET / DELETE /api/v1/drafts</span>
-          <span class="font-body text-label-md text-on-surface-variant">草稿会话查询与清理</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '草稿会话查询与清理', '草稿對話查詢與清理', 'List & clean draft sessions')}</span>
         </li>
         <li class="py-2 flex items-center justify-between gap-2">
           <span>POST /api/v1/drafts/:id/publish</span>
-          <span class="font-body text-label-md text-on-surface-variant">确认发布指定草稿</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '确认发布指定草稿', '確認發布指定草稿', 'Publish a specific draft')}</span>
         </li>
         <li class="py-2 flex items-center justify-between gap-2">
           <span>GET / POST /api/v1/posts</span>
-          <span class="font-body text-label-md text-on-surface-variant">检索与外部 Agent 直发</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '检索与外部 Agent 直发', '檢索與外部 Agent 直發', 'List or publish posts directly')}</span>
         </li>
         <li class="py-2 flex items-center justify-between gap-2">
           <span>PATCH /api/v1/posts/:slug</span>
-          <span class="font-body text-label-md text-on-surface-variant">修订已发布内容</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '修订已发布内容', '修訂已發布內容', 'Update a published post')}</span>
         </li>
         <li class="py-2 flex items-center justify-between gap-2">
           <span>GET /api/v1/skill.md</span>
-          <span class="font-body text-label-md text-on-surface-variant">在线拉取通用 SKILL.md</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '在线拉取通用 SKILL.md', '線上拉取通用 SKILL.md', 'Fetch universal SKILL.md')}</span>
         </li>
       </ul>
     </div>
@@ -195,7 +198,7 @@ const { enabled, baseEndpoint } = Astro.props;
     <div
       class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm"
     >
-      <h2 class="font-headline text-title-lg text-on-surface">最近调用日志</h2>
+      <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '最近调用日志', '最近呼叫日誌', 'Recent Call Logs')}</h2>
       <ul id="headless-call-logs" class="divide-y divide-outline-variant max-h-[300px] overflow-y-auto">
       </ul>
     </div>

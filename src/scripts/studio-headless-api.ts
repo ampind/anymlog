@@ -26,6 +26,20 @@ export interface HeadlessApiViewPayload {
   curlExamples: string;
 }
 
+function hl(zhCn: string, zhTw: string, en: string): string {
+  const loc = typeof window !== 'undefined' ? (window as any).__ANYMLOG_LOCALE__ : 'zh-CN';
+  if (loc === 'en') return en;
+  if (loc === 'zh-TW') return zhTw;
+  return zhCn;
+}
+
+function getDateLocale(): string {
+  const loc = typeof window !== 'undefined' ? (window as any).__ANYMLOG_LOCALE__ : 'zh-CN';
+  if (loc === 'en') return 'en-US';
+  if (loc === 'zh-TW') return 'zh-TW';
+  return 'zh-CN';
+}
+
 export function initStudioHeadlessApi(options: {
   initialState: HeadlessApiViewPayload;
   showToast: (msg: string) => void;
@@ -60,7 +74,9 @@ export function initStudioHeadlessApi(options: {
       : 'inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full font-body text-label-md transition-colors bg-surface border border-outline-variant text-on-surface-variant';
     const span = toggleBtn.querySelector('span');
     if (span) {
-      span.textContent = state.enabled ? 'Headless API 已启用' : 'Headless API 已暂停';
+      span.textContent = state.enabled
+        ? hl('Headless API 已启用', 'Headless API 已啟用', 'Headless API Enabled')
+        : hl('Headless API 已暂停', 'Headless API 已暫停', 'Headless API Paused');
     }
   }
 
@@ -70,7 +86,11 @@ export function initStudioHeadlessApi(options: {
     if (!state.tokens.length) {
       const empty = document.createElement('li');
       empty.className = 'py-gutter-md font-body text-body-sm text-on-surface-variant';
-      empty.textContent = '尚未签发独立令牌。可为 Orca、Claude Code、iOS 快捷指令等分别新建令牌。';
+      empty.textContent = hl(
+        '尚未签发独立令牌。可为 Orca、Claude Code、iOS 快捷指令等分别新建令牌。',
+        '尚未簽發獨立權杖。可為 Orca、Claude Code、iOS 捷徑等分別新建權杖。',
+        'No tokens issued yet. Create separate tokens for Orca, Claude Code, iOS Shortcuts, etc.'
+      );
       tokenListEl.appendChild(empty);
       return;
     }
@@ -93,11 +113,15 @@ export function initStudioHeadlessApi(options: {
 
       const metaSpan = document.createElement('span');
       metaSpan.className = 'font-mono text-label-md text-on-surface-variant';
-      const created = new Date(tok.createdAt).toLocaleString('zh-CN', { hour12: false });
+      const created = new Date(tok.createdAt).toLocaleString(getDateLocale(), { hour12: false });
       const lastUsed = tok.lastUsedAt
-        ? new Date(tok.lastUsedAt).toLocaleString('zh-CN', { hour12: false })
-        : '尚未使用';
-      metaSpan.textContent = `创建于 ${created} · 最近调用 ${lastUsed}`;
+        ? new Date(tok.lastUsedAt).toLocaleString(getDateLocale(), { hour12: false })
+        : hl('尚未使用', '尚未使用', 'Never');
+      metaSpan.textContent = hl(
+        `创建于 ${created} · 最近调用 ${lastUsed}`,
+        `建立於 ${created} · 最近呼叫 ${lastUsed}`,
+        `Created ${created} · Last used ${lastUsed}`
+      );
 
       info.append(nameSpan, prefixCode, metaSpan);
 
@@ -109,10 +133,10 @@ export function initStudioHeadlessApi(options: {
         copyBtn.type = 'button';
         copyBtn.className =
           'px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors';
-        copyBtn.textContent = '复制令牌';
+        copyBtn.textContent = hl('复制令牌', '複製權杖', 'Copy Token');
         copyBtn.addEventListener('click', async () => {
           await navigator.clipboard.writeText(tok.tokenValue);
-          showToast(`已复制 ${tok.clientName} 的完整令牌`);
+          showToast(hl(`已复制 ${tok.clientName} 的完整令牌`, `已複製 ${tok.clientName} 的完整權杖`, `Copied full token for ${tok.clientName}`));
         });
         actions.appendChild(copyBtn);
       }
@@ -121,7 +145,7 @@ export function initStudioHeadlessApi(options: {
       revokeBtn.type = 'button';
       revokeBtn.className =
         'px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-accent hover:border-accent transition-colors';
-      revokeBtn.textContent = '吊销';
+      revokeBtn.textContent = hl('吊销', '撤銷', 'Revoke');
       revokeBtn.addEventListener('click', async () => {
         const res = await fetch('/api/studio/headless-api', {
           method: 'POST',
@@ -132,9 +156,9 @@ export function initStudioHeadlessApi(options: {
         if (data.ok) {
           state = { ...state, tokens: data.tokens || [], recentCalls: data.recentCalls || [] };
           renderAll();
-          showToast(`已吊销令牌 ${tok.clientName}`);
+          showToast(hl(`已吊销令牌 ${tok.clientName}`, `已撤銷權杖 ${tok.clientName}`, `Revoked token ${tok.clientName}`));
         } else {
-          showToast(data.error || '吊销失败');
+          showToast(data.error || hl('吊销失败', '撤銷失敗', 'Failed to revoke'));
         }
       });
       actions.appendChild(revokeBtn);
@@ -157,8 +181,16 @@ export function initStudioHeadlessApi(options: {
     }
     if (snippetHint) {
       snippetHint.textContent = isSkill
-        ? '适用于 Orca、Claude Code、Codex、Cursor、OpenCode、Antigravity 等所有支持 SKILL.md 与终端 curl 的 Agent。保存为 SKILL.md 并配置 MR_SONG_URL 与 MR_SONG_API_TOKEN 即可开箱使用。'
-        : '可直接用于终端脚本、iOS 快捷指令或自建 Telegram / 飞书 Bot，支持原图直传、多轮改稿与 autoPublish 单次极速发帖。';
+        ? hl(
+            '适用于 Orca、Claude Code、Codex、Cursor、OpenCode、Antigravity 等所有支持 SKILL.md 与终端 curl 的 Agent。保存为 SKILL.md 并配置 MR_SONG_URL 与 MR_SONG_API_TOKEN 即可开箱使用。',
+            '適用於 Orca、Claude Code、Codex、Cursor、OpenCode、Antigravity 等所有支援 SKILL.md 與終端 curl 的 Agent。儲存為 SKILL.md 並設定 MR_SONG_URL 與 MR_SONG_API_TOKEN 即可開箱使用。',
+            'Works with Orca, Claude Code, Codex, Cursor, OpenCode, Antigravity, and any Agent supporting SKILL.md & curl. Save as SKILL.md and set MR_SONG_URL & MR_SONG_API_TOKEN.'
+          )
+        : hl(
+            '可直接用于终端脚本、iOS 快捷指令或自建 Telegram / 飞书 Bot，支持原图直传、多轮改稿与 autoPublish 单次极速发帖。',
+            '可直接用於終端腳本、iOS 捷徑或自建 Telegram / 飛書 Bot，支援原圖直傳、多輪改稿與 autoPublish 單次極速發佈。',
+            'Ready for shell scripts, iOS Shortcuts, or custom bots with raw image upload, multi-turn drafting, and autoPublish one-shot posting.'
+          );
     }
     snippetCode.textContent = isSkill ? state.skillMarkdown : state.curlExamples;
   }
@@ -169,7 +201,7 @@ export function initStudioHeadlessApi(options: {
     if (!state.recentCalls.length) {
       const empty = document.createElement('li');
       empty.className = 'py-gutter-md font-body text-body-sm text-on-surface-variant';
-      empty.textContent = '暂无 Headless API 调用记录。';
+      empty.textContent = hl('暂无 Headless API 调用记录。', '暫無 Headless API 呼叫紀錄。', 'No Headless API calls yet.');
       logsEl.appendChild(empty);
       return;
     }
@@ -196,7 +228,7 @@ export function initStudioHeadlessApi(options: {
 
       const bottom = document.createElement('span');
       bottom.className = 'font-body text-label-md text-on-surface-variant truncate';
-      const ts = new Date(log.timestamp).toLocaleString('zh-CN', { hour12: false });
+      const ts = new Date(log.timestamp).toLocaleString(getDateLocale(), { hour12: false });
       bottom.textContent = `${ts} · ${log.summary}`;
 
       li.append(top, bottom);
@@ -222,16 +254,20 @@ export function initStudioHeadlessApi(options: {
     if (data.ok) {
       state.enabled = Boolean(data.enabled);
       renderToggle();
-      showToast(state.enabled ? 'Headless API 已启用' : 'Headless API 已暂停');
+      showToast(
+        state.enabled
+          ? hl('Headless API 已启用', 'Headless API 已啟用', 'Headless API Enabled')
+          : hl('Headless API 已暂停', 'Headless API 已暫停', 'Headless API Paused')
+      );
     } else {
-      showToast(data.error || '切换状态失败');
+      showToast(data.error || hl('切换状态失败', '切換狀態失敗', 'Failed to toggle'));
     }
   });
 
   copyUrlBtn?.addEventListener('click', async () => {
     const text = endpointCode?.textContent?.trim() || state.baseEndpoint;
     await navigator.clipboard.writeText(text);
-    showToast('已复制 Headless API 基址');
+    showToast(hl('已复制 Headless API 基址', '已複製 Headless API 位址', 'Copied Headless API base URL'));
   });
 
   newTokenForm?.addEventListener('submit', async (e) => {
@@ -255,9 +291,9 @@ export function initStudioHeadlessApi(options: {
       if (onetimeSecret) onetimeSecret.textContent = data.created.token;
       if (onetimeBanner) onetimeBanner.hidden = false;
       renderAll();
-      showToast(`已为 ${data.created.clientName} 签发独立令牌`);
+      showToast(hl(`已为 ${data.created.clientName} 签发独立令牌`, `已為 ${data.created.clientName} 簽發獨立權杖`, `Issued token for ${data.created.clientName}`));
     } else {
-      showToast(data.error || '签发令牌失败');
+      showToast(data.error || hl('签发令牌失败', '簽發權杖失敗', 'Failed to issue token'));
     }
   });
 
@@ -265,7 +301,7 @@ export function initStudioHeadlessApi(options: {
     const secret = onetimeSecret?.textContent?.trim();
     if (!secret) return;
     await navigator.clipboard.writeText(secret);
-    showToast('已复制完整令牌');
+    showToast(hl('已复制完整令牌', '已複製完整權杖', 'Copied full token'));
   });
 
   tabSkillBtn?.addEventListener('click', () => {
@@ -281,7 +317,11 @@ export function initStudioHeadlessApi(options: {
   copySnippetBtn?.addEventListener('click', async () => {
     const content = activeTab === 'skill' ? state.skillMarkdown : state.curlExamples;
     await navigator.clipboard.writeText(content);
-    showToast(activeTab === 'skill' ? '已复制通用 Agent SKILL.md 模板' : '已复制 cURL 示例');
+    showToast(
+      activeTab === 'skill'
+        ? hl('已复制通用 Agent SKILL.md 模板', '已複製通用 Agent SKILL.md 範本', 'Copied Agent SKILL.md template')
+        : hl('已复制 cURL 示例', '已複製 cURL 範例', 'Copied cURL examples')
+    );
   });
 
   renderAll();

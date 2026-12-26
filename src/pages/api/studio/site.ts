@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
+import { getDefaultFooterTagline, getDefaultPorchCopy } from '../../../lib/i18n';
 import { DEFAULT_LEGAL_TEMPLATES } from '../../../lib/legal-templates';
 import {
-  DEFAULT_SITE_PORCH_COPY,
   getSiteConfig,
   saveSiteConfig,
   type SiteConfig,
@@ -12,7 +12,8 @@ export const GET: APIRoute = async () => {
   return Response.json({
     ok: true,
     site,
-    defaultPorchCopy: DEFAULT_SITE_PORCH_COPY,
+    defaultPorchCopy: getDefaultPorchCopy(site.locale),
+    defaultFooterTagline: getDefaultFooterTagline(site.locale),
     defaultLegalTemplates: DEFAULT_LEGAL_TEMPLATES,
   });
 };

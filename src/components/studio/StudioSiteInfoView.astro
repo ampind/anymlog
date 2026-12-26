@@ -1,4 +1,8 @@
 ---
+import { L, LOCALE_LABELS, SUPPORTED_LOCALES, normalizeSiteLocale, t } from '../../lib/i18n';
+
+const site = Astro.locals.siteConfig;
+const locale = normalizeSiteLocale(site?.locale);
 ---
 
 <section
@@ -6,15 +10,52 @@
   hidden
   class="studio-view flex flex-col gap-gutter-lg"
 >
-  <!-- Page Header -->
-  <div class="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
+  <!-- Page Header + Stitch v35 Site Language Selector -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
     <div>
-      <h1 class="font-headline text-headline-md text-on-surface">站点信息</h1>
+      <h1 class="font-headline text-headline-md text-on-surface">{t(locale, 'studio.siteInfoTitle')}</h1>
       <p class="font-body text-body-sm text-on-surface-variant mt-1">
-        配置网站名称、作者署名、站点图标、SEO 元信息与访问欢迎页文案
+        {t(locale, 'studio.siteInfoSub')}
       </p>
     </div>
-    <span id="site-info-feedback" class="font-body text-body-sm text-on-surface-variant self-center"></span>
+
+    <div class="flex flex-col items-stretch md:items-end gap-1 shrink-0">
+      <div class="flex items-center justify-between md:justify-end gap-3 rounded-md border border-outline-variant md:border-transparent bg-surface-container-lowest md:bg-transparent px-3.5 py-2 md:p-0">
+        <span class="font-body text-label-md text-on-surface-variant shrink-0">
+          {t(locale, 'studio.siteLocaleLabel')}
+        </span>
+        <div
+          id="site-locale-group"
+          role="radiogroup"
+          aria-label={t(locale, 'studio.siteLocaleLabel')}
+          class="inline-grid grid-cols-3 gap-0.5 p-[3px] rounded-lg bg-[#F4F2EC] border border-outline-variant/60"
+        >
+          {SUPPORTED_LOCALES.map((loc) => {
+            const isSelected = loc === locale;
+            return (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isSelected ? 'true' : 'false'}
+                data-site-locale={loc}
+                class:list={[
+                  'site-locale-btn h-8 px-2.5 sm:px-3 rounded-[6px] font-body text-[12.5px] whitespace-nowrap transition-all',
+                  isSelected
+                    ? 'bg-surface-container-lowest border border-outline-variant text-primary font-medium shadow-[0_1px_2px_rgba(20,28,24,0.06)]'
+                    : 'border border-transparent text-on-surface-variant hover:text-on-surface',
+                ]}
+              >
+                {LOCALE_LABELS[loc]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div class="flex items-center justify-between md:justify-end gap-2">
+        <span class="font-body text-[11px] text-outline hidden md:inline">{t(locale, 'studio.siteLocaleHint')}</span>
+        <span id="site-info-feedback" class="font-body text-label-md text-primary"></span>
+      </div>
+    </div>
   </div>
 
   <!-- Full Site Identity & Porch Copy Form -->
@@ -22,13 +63,13 @@
     <!-- Card A: 站点身份与印章 -->
     <div class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
       <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <h2 class="font-headline text-title-md text-on-surface">站点身份与图标</h2>
-        <span class="font-body text-label-md text-on-surface-variant">决定顶栏、页脚、浏览器标签及管理员署名</span>
+        <h2 class="font-headline text-title-md text-on-surface">{L(locale, '站点身份与图标', '站點身分與圖示', 'Site Identity & Icon')}</h2>
+        <span class="font-body text-label-md text-on-surface-variant">{L(locale, '决定顶栏、页脚、浏览器标签及管理员署名', '決定頂欄、頁尾、瀏覽器分頁及管理員署名', 'Shown in header, footer, browser tab, and author signature')}</span>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
         <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">网站名称</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '网站名称', '網站名稱', 'Site Name')}</span>
           <input
             id="site-name-input"
             type="text"
@@ -39,8 +80,8 @@
 
         <label class="flex flex-col gap-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-body text-label-md text-on-surface-variant">作者署名</span>
-            <span class="font-body text-[11px] text-outline">用于管理员留言署名及防冒充校验</span>
+            <span class="font-body text-label-md text-on-surface-variant">{L(locale, '作者署名', '作者署名', 'Author Name')}</span>
+            <span class="font-body text-[11px] text-outline">{L(locale, '用于管理员留言署名及防冒充校验', '用於管理員留言署名及防冒充校驗', 'Used for admin comment signature')}</span>
           </div>
           <input
             id="site-owner-input"
@@ -51,7 +92,7 @@
         </label>
 
         <div class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">站点图标 / 单字徽标</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '站点图标 / 单字徽标', '站點圖示 / 單字徽標', 'Site Icon / Monogram Seal')}</span>
           <div class="flex items-center gap-gutter-sm flex-wrap">
             <input
               id="site-seal-input"
@@ -63,7 +104,7 @@
               <span
                 id="site-favicon-preview"
                 class="w-6 h-6 rounded-sm bg-accent text-on-primary flex items-center justify-center font-headline text-label-md overflow-hidden"
-              >松</span>
+              >A</span>
               <span class="font-mono text-[11px] text-on-surface-variant">32×32 Favicon</span>
             </div>
             <input id="site-seal-file-input" type="file" accept="image/*" hidden />
@@ -72,7 +113,7 @@
               type="button"
               class="h-10 px-3 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
             >
-              上传自定义图标
+              {L(locale, '上传自定义图标', '上傳自訂圖示', 'Upload Icon')}
             </button>
             <button
               id="btn-clear-seal-img"
@@ -80,13 +121,13 @@
               hidden
               class="h-10 px-2 font-body text-label-md text-outline hover:text-accent transition-colors"
             >
-              恢复单字印章
+              {L(locale, '恢复单字印章', '恢復單字印章', 'Reset to Monogram')}
             </button>
           </div>
         </div>
 
         <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">页脚副标题</span>
+          <span class="font-body text-label-md text-on-surface-variant">{L(locale, '页脚副标题', '頁尾副標題', 'Footer Tagline')}</span>
           <input
             id="site-footer-input"
             type="text"
@@ -97,8 +138,8 @@
 
         <label class="flex flex-col gap-1.5 md:col-span-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-body text-label-md text-on-surface-variant">联系邮箱（选填）</span>
-            <span class="font-body text-[11px] text-outline">自动展示在 /privacy 隐私政策与 /terms 服务条款页中，留空则省略</span>
+            <span class="font-body text-label-md text-on-surface-variant">{L(locale, '联系邮箱（选填）', '聯絡電子郵件（選填）', 'Contact Email (Optional)')}</span>
+            <span class="font-body text-[11px] text-outline">{L(locale, '自动展示在 /privacy 隐私政策与 /terms 服务条款页中，留空则省略', '自動顯示於 /privacy 隱私權政策與 /terms 服務條款頁中，留空則省略', 'Shown on /privacy and /terms pages; leave blank to omit')}</span>
           </div>
           <input
             id="site-contact-email-input"
@@ -111,28 +152,28 @@
 
         <label class="flex flex-col gap-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-body text-label-md text-on-surface-variant">首页 SEO 副标题（选填）</span>
-            <span class="font-body text-[11px] text-outline">拼在首页浏览器标签后</span>
+            <span class="font-body text-label-md text-on-surface-variant">{L(locale, '首页 SEO 副标题（选填）', '首頁 SEO 副標題（選填）', 'Home SEO Subtitle (Optional)')}</span>
+            <span class="font-body text-[11px] text-outline">{L(locale, '拼在首页浏览器标签后', '接在首頁瀏覽器分頁標題後', 'Appended to browser tab title')}</span>
           </div>
           <input
             id="site-seo-subtitle-input"
             type="text"
             maxlength="60"
-            placeholder="例如：个人随想与读书笔记"
+            placeholder={L(locale, '例如：个人随想与读书笔记', '例如：個人隨想與讀書筆記', 'e.g. Personal essays & reading notes')}
             class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
           />
         </label>
 
         <label class="flex flex-col gap-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-body text-label-md text-on-surface-variant">站点简介 / Meta Description（选填）</span>
-            <span class="font-body text-[11px] text-outline">留空默认复用首页标语</span>
+            <span class="font-body text-label-md text-on-surface-variant">{L(locale, '站点简介 / Meta Description（选填）', '站點簡介 / Meta Description（選填）', 'Meta Description (Optional)')}</span>
+            <span class="font-body text-[11px] text-outline">{L(locale, '留空默认复用首页标语', '留空預設沿用首頁標語', 'Defaults to homepage tagline')}</span>
           </div>
           <input
             id="site-seo-desc-input"
             type="text"
             maxlength="220"
-            placeholder="简述站点主题，供搜索引擎、AI 与转发卡片展示"
+            placeholder={L(locale, '简述站点主题，供搜索引擎、AI 与转发卡片展示', '簡述站點主題，供搜尋引擎、AI 與分享卡片展示', 'Short summary for search engines and link preview cards')}
             class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
           />
         </label>
@@ -143,28 +184,28 @@
     <div class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
       <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
         <div class="flex flex-wrap items-center gap-gutter-sm">
-          <h2 class="font-headline text-title-md text-on-surface">访问欢迎页文案</h2>
-          <span class="font-mono text-[11px] text-outline">可用变量：{"{siteName}"}、{"{ownerName}"}、{"{name}"}</span>
+          <h2 class="font-headline text-title-md text-on-surface">{L(locale, '访问欢迎页文案', '訪問歡迎頁文案', 'Welcome Page Copy')}</h2>
+          <span class="font-mono text-[11px] text-outline">{L(locale, '可用变量：', '可用變數：', 'Variables: ')}{"{siteName}"} / {"{ownerName}"} / {"{name}"}</span>
         </div>
         <button
           id="btn-reset-porch-copy"
           type="button"
           class="font-body text-label-md text-primary hover:underline underline-offset-4"
         >
-          恢复当前模板默认文案
+          {L(locale, '恢复当前模板默认文案', '恢復目前範本預設文案', 'Reset Default Copy')}
         </button>
       </div>
 
       <!-- 1. 首页入口 -->
       <div class="flex flex-col gap-gutter-sm">
-        <div class="font-body text-label-md text-on-surface font-medium">1. 首页入口</div>
+        <div class="font-body text-label-md text-on-surface font-medium">{L(locale, '1. 首页入口', '1. 首頁入口', '1. Landing Entry')}</div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
           <label class="md:col-span-3 flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">首页标语</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '首页标语', '首頁標語', 'Tagline')}</span>
             <input id="porch-tagline" type="text" maxlength="120" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">进入按钮</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '进入按钮', '進入按鈕', 'Enter Button')}</span>
             <input id="porch-enter-btn" type="text" maxlength="24" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
         </div>
@@ -172,18 +213,18 @@
 
       <!-- 2. 白名单验证 -->
       <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
-        <div class="font-body text-label-md text-on-surface font-medium">2. 白名单验证</div>
+        <div class="font-body text-label-md text-on-surface font-medium">{L(locale, '2. 白名单验证', '2. 白名單驗證', '2. Whitelist Verification')}</div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
           <label class="md:col-span-2 flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">引导语（支持换行）</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '引导语（支持换行）', '引導語（支援換行）', 'Prompt (multiline supported)')}</span>
             <textarea id="porch-verify-prompt" rows="2" maxlength="240" class="px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary resize-none"></textarea>
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">输入框占位符</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '输入框占位符', '輸入框佔位符', 'Input Placeholder')}</span>
             <input id="porch-verify-ph" type="text" maxlength="40" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">确认按钮</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '确认按钮', '確認按鈕', 'Confirm Button')}</span>
             <input id="porch-verify-btn" type="text" maxlength="20" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
         </div>
@@ -191,22 +232,22 @@
 
       <!-- 3. 访客申请 -->
       <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
-        <div class="font-body text-label-md text-on-surface font-medium">3. 访客申请</div>
+        <div class="font-body text-label-md text-on-surface font-medium">{L(locale, '3. 访客申请', '3. 訪客申請', '3. Access Request')}</div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
           <label class="md:col-span-2 flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">提示语</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '提示语', '提示語', 'Prompt')}</span>
             <input id="porch-knock-prompt" type="text" maxlength="200" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">申请按钮</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '申请按钮', '申請按鈕', 'Request Button')}</span>
             <input id="porch-knock-btn" type="text" maxlength="20" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">重填链接</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '重填链接', '重填連結', 'Retry Link')}</span>
             <input id="porch-knock-retry" type="text" maxlength="24" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
           <label class="md:col-span-4 flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">提交成功提示</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '提交成功提示', '提交成功提示', 'Submitted Notice')}</span>
             <input id="porch-knock-receipt" type="text" maxlength="120" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
         </div>
@@ -214,27 +255,27 @@
 
       <!-- 4. 验证通过欢迎语 -->
       <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
-        <div class="font-body text-label-md text-on-surface font-medium">4. 验证通过欢迎语</div>
+        <div class="font-body text-label-md text-on-surface font-medium">{L(locale, '4. 验证通过欢迎语', '4. 驗證通過歡迎語', '4. Welcome Back Message')}</div>
         <label class="flex flex-col gap-1">
-          <span class="font-body text-[12px] text-on-surface-variant">欢迎语（用 {"{name}"} 代表访客姓名）</span>
+          <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '欢迎语（用 {name} 代表访客姓名）', '歡迎語（用 {name} 代表訪客姓名）', 'Greeting ({name} for guest name)')}</span>
           <input id="porch-welcome-back" type="text" maxlength="120" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
         </label>
       </div>
 
       <!-- 5. 暗号验证 -->
       <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
-        <div class="font-body text-label-md text-on-surface font-medium">5. 暗号验证</div>
+        <div class="font-body text-label-md text-on-surface font-medium">{L(locale, '5. 暗号验证', '5. 暗號驗證', '5. Passcode Verification')}</div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
           <label class="md:col-span-2 flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">提示语</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '提示语', '提示語', 'Prompt')}</span>
             <input id="porch-passcode-prompt" type="text" maxlength="200" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">暗号占位符</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '暗号占位符', '暗號佔位符', 'Passcode Placeholder')}</span>
             <input id="porch-passcode-ph" type="text" maxlength="40" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
           <label class="flex flex-col gap-1">
-            <span class="font-body text-[12px] text-on-surface-variant">确认按钮</span>
+            <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '确认按钮', '確認按鈕', 'Confirm Button')}</span>
             <input id="porch-passcode-btn" type="text" maxlength="20" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
           </label>
         </div>
@@ -245,9 +286,9 @@
     <div class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
       <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
         <div>
-          <h2 class="font-headline text-title-md text-on-surface">隐私政策与服务条款</h2>
+          <h2 class="font-headline text-title-md text-on-surface">{L(locale, '隐私政策与服务条款', '隱私權政策與服務條款', 'Privacy Policy & Terms')}</h2>
           <p class="font-body text-[12px] text-on-surface-variant mt-0.5">
-            公开免登录页面（供 Google / OneDrive 等 OAuth 正式发布使用），留空即自动套用内置通用双语模板（支持 {"{siteName}"}、{"{ownerName}"}、{"{siteUrl}"} 变量）
+            {L(locale, '公开免登录页面（供 Google / OneDrive 等 OAuth 正式发布使用），留空即自动套用内置通用双语模板（支持 {siteName}、{ownerName}、{siteUrl} 变量）', '公開免登入頁面（供 Google / OneDrive 等 OAuth 正式發布使用），留空即自動套用內建通用雙語範本（支援 {siteName}、{ownerName}、{siteUrl} 變數）', 'Public no-login pages for OAuth verification. Leave blank to use built-in templates ({siteName}, {ownerName}, {siteUrl}).')}
           </p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -256,14 +297,14 @@
             target="_blank"
             class="px-2.5 py-1 rounded border border-outline-variant bg-surface font-body text-[12px] text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
           >
-            预览 /privacy ↗
+            {L(locale, '预览 /privacy ↗', '預覽 /privacy ↗', 'Preview /privacy ↗')}
           </a>
           <a
             href="/terms"
             target="_blank"
             class="px-2.5 py-1 rounded border border-outline-variant bg-surface font-body text-[12px] text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
           >
-            预览 /terms ↗
+            {L(locale, '预览 /terms ↗', '預覽 /terms ↗', 'Preview /terms ↗')}
           </a>
         </div>
       </div>
@@ -271,13 +312,13 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-2">
         <div class="flex flex-wrap items-center gap-1.5" role="tablist">
           <button type="button" data-legal-tab="privacyZh" class="legal-doc-tab px-3 py-1.5 rounded bg-secondary-container/70 text-primary font-body text-label-md font-medium">
-            隐私政策 · 中文
+            {L(locale, '隐私政策 · 中文', '隱私權政策 · 中文', 'Privacy · ZH')}
           </button>
           <button type="button" data-legal-tab="privacyEn" class="legal-doc-tab px-3 py-1.5 rounded text-on-surface-variant hover:bg-surface-container font-body text-label-md">
             Privacy · EN
           </button>
           <button type="button" data-legal-tab="termsZh" class="legal-doc-tab px-3 py-1.5 rounded text-on-surface-variant hover:bg-surface-container font-body text-label-md">
-            服务条款 · 中文
+            {L(locale, '服务条款 · 中文', '服務條款 · 中文', 'Terms · ZH')}
           </button>
           <button type="button" data-legal-tab="termsEn" class="legal-doc-tab px-3 py-1.5 rounded text-on-surface-variant hover:bg-surface-container font-body text-label-md">
             Terms · EN
@@ -289,14 +330,14 @@
             type="button"
             class="px-2.5 py-1 rounded border border-outline-variant bg-surface font-body text-[12px] text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
           >
-            载入默认模板编辑
+            {L(locale, '载入默认模板编辑', '載入預設範本編輯', 'Load Default')}
           </button>
           <button
             id="btn-legal-clear-custom"
             type="button"
             class="px-2.5 py-1 rounded border border-outline-variant bg-surface font-body text-[12px] text-outline hover:border-accent hover:text-accent transition-colors"
           >
-            恢复内置默认
+            {L(locale, '恢复内置默认', '恢復內建預設', 'Reset Built-in')}
           </button>
         </div>
       </div>
@@ -304,7 +345,7 @@
       <textarea
         id="site-legal-privacy-zh"
         rows="10"
-        placeholder="留空则自动使用内置通用中文隐私权政策模板（含 Google Drive API 有限使用合规声明）…"
+        placeholder={L(locale, '留空则自动使用内置通用中文隐私权政策模板（含 Google Drive API 有限使用合规声明）…', '留空則自動使用內建通用中文隱私權政策範本（含 Google Drive API 有限使用合規聲明）…', 'Leave blank to use built-in Chinese Privacy Policy template…')}
         class="legal-doc-textarea w-full p-3 bg-surface border border-outline-variant rounded font-mono text-[13px] leading-relaxed text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
       ></textarea>
       <textarea
@@ -318,7 +359,7 @@
         id="site-legal-terms-zh"
         rows="10"
         hidden
-        placeholder="留空则自动使用内置通用中文服务条款模板…"
+        placeholder={L(locale, '留空则自动使用内置通用中文服务条款模板…', '留空則自動使用內建通用中文服務條款範本…', 'Leave blank to use built-in Chinese Terms template…')}
         class="legal-doc-textarea w-full p-3 bg-surface border border-outline-variant rounded font-mono text-[13px] leading-relaxed text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
       ></textarea>
       <textarea
@@ -336,7 +377,7 @@
         type="submit"
         class="h-10 px-gutter-lg rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
       >
-        保存全部设置
+        {t(locale, 'studio.saveAllSettings')}
       </button>
     </div>
   </form>

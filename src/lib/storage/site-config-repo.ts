@@ -1,5 +1,12 @@
 import fs from 'node:fs/promises';
 import { DATA_PATHS, getStudioPath, setConfiguredSiteUrl } from '../env';
+import {
+  SUPPORTED_LOCALES,
+  getDefaultFooterTagline,
+  getDefaultPorchCopy,
+  normalizeSiteLocale,
+  type SiteLocale,
+} from '../i18n';
 import type { SiteLegalDocs } from '../legal-templates';
 import { normalizeProseStyle, type ProseStyleConfig } from '../markdown-prose';
 import { atomicWriteFile, fileMutex } from './atomic';
@@ -71,6 +78,7 @@ export interface SitePorchCopy {
 export interface SiteConfig {
   siteName: string;
   ownerName: string;
+  locale: SiteLocale;
   sealText: string;
   sealImage: string | null;
   footerTagline: string;
@@ -103,13 +111,14 @@ export const DEFAULT_SITE_PORCH_COPY: SitePorchCopy = {
   passcodeButton: '确认进入',
 };
 
-export function createDefaultSiteConfig(): SiteConfig {
+export function createDefaultSiteConfig(locale: SiteLocale = 'zh-CN'): SiteConfig {
   return {
     siteName: 'AnyMlog',
     ownerName: 'AnyMlog',
+    locale,
     sealText: 'A',
     sealImage: null,
-    footerTagline: '记录日常与思考',
+    footerTagline: getDefaultFooterTagline(locale),
     seoSubtitle: '',
     seoDescription: '',
     contactEmail: '',
@@ -117,7 +126,7 @@ export function createDefaultSiteConfig(): SiteConfig {
     timeZone: '',
     studioPath: getStudioPath(),
     activeThemeId: 'song-ink',
-    porch: { ...DEFAULT_SITE_PORCH_COPY },
+    porch: { ...getDefaultPorchCopy(locale) },
     legal: null,
     updatedAt: new Date().toISOString(),
   };
@@ -130,7 +139,8 @@ function cleanStr(val: unknown, fallback: string, maxLen: number): string {
 }
 
 function normalizeSiteConfig(raw: Partial<SiteConfig> | null | undefined): SiteConfig {
-  const def = createDefaultSiteConfig();
+  const locale = normalizeSiteLocale(raw?.locale);
+  const def = createDefaultSiteConfig(locale);
   const rawPorch = (raw?.porch || {}) as Partial<SitePorchCopy>;
   const sealImageRaw = typeof raw?.sealImage === 'string' ? raw.sealImage.trim() : '';
   const sealImage =
@@ -141,6 +151,7 @@ function normalizeSiteConfig(raw: Partial<SiteConfig> | null | undefined): SiteC
   return {
     siteName: cleanStr(raw?.siteName, def.siteName, 32),
     ownerName: cleanStr(raw?.ownerName, def.ownerName, 32),
+    locale,
     sealText: cleanStr(raw?.sealText, def.sealText, 4),
     sealImage,
     footerTagline: cleanStr(raw?.footerTagline, def.footerTagline, 64),
@@ -220,6 +231,33 @@ export async function getSiteConfig(): Promise<SiteConfig> {
 export async function saveSiteConfig(patch: Partial<SiteConfig>): Promise<SiteConfig> {
   const { merged, removedSeal } = await fileMutex.runExclusive(DATA_PATHS.siteConfigFile, async () => {
     const current = await getSiteConfig();
+    const nextLocale = patch.locale !== undefined ? normalizeSiteLocale(patch.locale) : current.locale;
+    const localeChanged = nextLocale !== current.locale;
+
+    let migratedFooterTagline = patch.footerTagline;
+    let migratedPorch: Partial<SitePorchCopy> = { ...(patch.porch || {}) };
+
+    if (localeChanged) {
+      // Automatically migrate untouched built-in default copy to the new locale,
+      // while strictly preserving any fields the user has customized.
+      const defaultFooters = new Set(SUPPORTED_LOCALES.map((loc) => getDefaultFooterTagline(loc).trim()));
+      if (migratedFooterTagline === undefined && defaultFooters.has((current.footerTagline || '').trim())) {
+        migratedFooterTagline = getDefaultFooterTagline(nextLocale);
+      }
+
+      const targetPorchDefaults = getDefaultPorchCopy(nextLocale);
+      const allPorchDefaults = SUPPORTED_LOCALES.map((loc) => getDefaultPorchCopy(loc));
+      const porchKeys = Object.keys(targetPorchDefaults) as Array<keyof SitePorchCopy>;
+      for (const key of porchKeys) {
+        if (migratedPorch[key] !== undefined) continue;
+        const currentVal = (current.porch[key] || '').trim();
+        const isBuiltinDefault = allPorchDefaults.some((def) => def[key].trim() === currentVal);
+        if (isBuiltinDefault) {
+          migratedPorch[key] = targetPorchDefaults[key];
+        }
+      }
+    }
+
     const nextProse =
       patch.prose === null
         ? null
@@ -235,9 +273,10 @@ export async function saveSiteConfig(patch: Partial<SiteConfig>): Promise<SiteCo
     const next: SiteConfig = normalizeSiteConfig({
       ...current,
       ...patch,
+      ...(migratedFooterTagline !== undefined ? { footerTagline: migratedFooterTagline } : {}),
       porch: {
         ...current.porch,
-        ...(patch.porch || {}),
+        ...migratedPorch,
       },
       prose: nextProse,
       legal: nextLegal,

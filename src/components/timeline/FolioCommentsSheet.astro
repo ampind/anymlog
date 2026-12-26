@@ -1,4 +1,6 @@
 ---
+import { L, normalizeSiteLocale } from '../../lib/i18n';
+
 interface Props {
   viewerName: string;
   canComment: boolean;
@@ -6,6 +8,7 @@ interface Props {
 }
 
 const { viewerName, canComment, closedNoticeText } = Astro.props;
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 ---
 
 <div
@@ -33,12 +36,12 @@ const { viewerName, canComment, closedNoticeText } = Astro.props;
       </div>
       <div class="w-full flex items-center justify-between gap-3">
         <h3 id="comments-sheet-title" class="font-headline text-[16px] font-semibold text-[#FAF9F6] leading-snug">
-          留言（0）
+          {L(locale, '留言（0）', '留言（0）', 'Comments (0)')}
         </h3>
         <button
           id="btn-close-comments-sheet"
           type="button"
-          aria-label="关闭留言抽屉"
+          aria-label={L(locale, '关闭留言抽屉', '關閉留言抽屜', 'Close comments')}
           class="w-8 h-8 -mr-1.5 rounded-full flex items-center justify-center text-[#ECEAE4]/65 hover:bg-white/[0.08] hover:text-[#FAF9F6] transition-colors"
         >
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
@@ -62,7 +65,7 @@ const { viewerName, canComment, closedNoticeText } = Astro.props;
             id="comments-sheet-input"
             type="text"
             maxlength="500"
-            placeholder="写下你的想法..."
+            placeholder={L(locale, '写下你的想法...', '寫下你的想法...', 'Write a comment...')}
             class="h-[38px] box-border flex-1 min-w-0 bg-[#121513] border border-white/[0.14] rounded-[8px] px-3 font-body text-[14px] text-[#ECEAE4] placeholder:text-[#ECEAE4]/45 focus:outline-none focus:border-[#A9CFB9] focus:ring-0 transition-colors duration-state-change"
           />
           <button
@@ -70,7 +73,7 @@ const { viewerName, canComment, closedNoticeText } = Astro.props;
             type="submit"
             class="h-[38px] box-border px-4 rounded-[8px] bg-[#244C39] text-[#E8F5EE] font-body text-[13.5px] font-medium shrink-0 hover:bg-[#2C5C45] transition-colors duration-state-change"
           >
-            留言
+            {L(locale, '留言', '留言', 'Post')}
           </button>
         </form>
       ) : (

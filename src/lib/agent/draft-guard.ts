@@ -56,12 +56,19 @@ export function composeStudioSystemPrompt(params: {
   styleMemory?: string;
   siteName?: string;
   ownerName?: string;
+  locale?: 'zh-CN' | 'zh-TW' | 'en';
   skills: Array<{ slug: string; name: string; subtitle: string; description: string; instructions: string }>;
   activeTags: Array<{ tag: string; count: number }>;
   targetVersion: string;
 }): string {
   const siteName = params.siteName || 'anymlog';
   const ownerName = params.ownerName || 'anymlog';
+  const localeDirective =
+    params.locale === 'en'
+      ? '【站点默认语言】本博客默认使用 English。请默认使用自然、克制的英文回复作者并撰写/润色博客正文与标题（若作者明确用其他语言写作，则尊重作者当次输入的语言）。'
+      : params.locale === 'zh-TW'
+        ? '【站點預設語言】本部落格預設使用繁體中文（台灣/港澳正體用字）。請預設使用自然、克制的繁體中文回覆作者並撰寫/潤飾正文與標題（若作者明確使用其他語言寫作，則尊重作者當次輸入的語言）。'
+        : '【站点默认语言】本博客默认使用简体中文。请默认使用简体中文回复作者并撰写/润色正文与标题（若作者明确用其他语言写作，则尊重作者当次输入的语言）。';
   const resolvedSystemPrompt = String(params.systemPrompt || '')
     .replace(/\{siteName\}/g, siteName)
     .replace(/\{ownerName\}/g, ownerName);
@@ -82,7 +89,9 @@ export function composeStudioSystemPrompt(params: {
     ? `\n\n---\n# 作者长期文风记忆（经作者确认，必须严格遵循）\n${params.styleMemory.trim()}`
     : '';
 
-  return `${resolvedSystemPrompt}${styleMemoryBlock}
+  return `${resolvedSystemPrompt}
+
+${localeDirective}${styleMemoryBlock}
 
 ---
 # 当前博客可用内容 Skill 完整规约库

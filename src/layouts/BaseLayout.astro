@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { getPublicSiteUrl } from '../lib/env';
+import { getClientDict, normalizeSiteLocale, type SiteLocale } from '../lib/i18n';
 import { serializeSafeInlineJson } from '../lib/markdown';
 import { DEFAULT_PROSE_STYLE, normalizeProseStyle } from '../lib/markdown-prose';
 import { createDefaultSiteConfig, interpolateSiteCopy } from '../lib/storage/site-config-repo';
@@ -16,6 +17,7 @@ interface Props {
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>> | null;
   bodyClass?: string;
   isStudio?: boolean;
+  localeOverride?: SiteLocale;
 }
 
 const site = Astro.locals.siteConfig || createDefaultSiteConfig();
@@ -41,7 +43,11 @@ const {
   jsonLd = null,
   bodyClass = 'bg-surface text-on-surface antialiased selection:bg-secondary-container selection:text-on-secondary-container',
   isStudio = autoIsStudio,
+  localeOverride,
 } = Astro.props;
+
+const siteLocale: SiteLocale = normalizeSiteLocale(localeOverride || site.locale);
+const i18nBundleSafe = serializeSafeInlineJson({ locale: siteLocale, dict: getClientDict(siteLocale) });
 
 const allowIndex = Boolean(Astro.locals.allowSearchIndexing) && !isStudio && !noindex;
 const robotsContent = allowIndex ? 'index, follow' : 'noindex, nofollow, noarchive, nosnippet';
@@ -69,7 +75,8 @@ const themeColorHex =
 
 <!DOCTYPE html>
 <html
-  lang="zh-CN"
+  lang={siteLocale}
+  data-locale={siteLocale}
   data-theme={activeTheme.id}
   data-color-scheme={activeTheme.colorScheme}
   data-prose-highlight={resolvedProse.highlightStyle}
@@ -108,6 +115,32 @@ const themeColorHex =
     {!isStudio && jsonLdSafe && <script type="application/ld+json" is:inline set:html={jsonLdSafe} />}
     <link rel="icon" type={site.sealImage ? 'image/png' : 'image/svg+xml'} href={faviconHref} />
     <style id="sanctuary-theme-vars" is:inline set:html={themeCss}></style>
+    <script id="anymlog-i18n-data" type="application/json" is:inline set:html={i18nBundleSafe}></script>
+    <script is:inline>
+      (function () {
+        try {
+          var el = document.getElementById('anymlog-i18n-data');
+          var parsed = el ? JSON.parse(el.textContent || '{}') : {};
+          window.__ANYMLOG_LOCALE__ = parsed.locale || 'zh-CN';
+          window.__ANYMLOG_I18N__ = parsed.dict || {};
+        } catch (_) {
+          window.__ANYMLOG_LOCALE__ = 'zh-CN';
+          window.__ANYMLOG_I18N__ = {};
+        }
+        window.__t = function (key, vars) {
+          var dict = window.__ANYMLOG_I18N__ || {};
+          var text = dict[key] !== undefined ? String(dict[key]) : String(key);
+          if (vars) {
+            for (var k in vars) {
+              if (Object.prototype.hasOwnProperty.call(vars, k) && vars[k] !== undefined) {
+                text = text.split('{' + k + '}').join(String(vars[k]));
+              }
+            }
+          }
+          return text;
+        };
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

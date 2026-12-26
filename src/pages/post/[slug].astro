@@ -9,17 +9,26 @@ import LinkPreviewCards from '../../components/common/LinkPreviewCards.astro';
 import SkillCardRenderer from '../../components/timeline/SkillCardRenderer.astro';
 import PostEditDrawer from '../../components/studio/PostEditDrawer.astro';
 import { groupCommentsIntoThreads } from '../../lib/comment-threads';
+import { L, normalizeSiteLocale, t } from '../../lib/i18n';
 import { indexEngine } from '../../lib/storage/index-engine';
 import { formatCommentTime, formatDurationClock, formatTimelineTimestamp, renderMarkdownSafe } from '../../lib/markdown';
 
 const slug = Astro.params.slug || '';
-const viewerName = Astro.locals.guestName || '故人';
+const viewerName = Astro.locals.guestName || 'Guest';
 const isAdmin = Astro.locals.isAdmin;
+const siteObj = Astro.locals.siteConfig;
+const locale = normalizeSiteLocale(siteObj?.locale);
 const canComment = Astro.locals.canComment ?? true;
 const closedCommentNotice =
-  Astro.locals.accessMode === 'passcode'
-    ? '共读暗号期间，仅开放共鸣，暂不接收新留言。'
-    : '敞门阅览期间，仅开放共鸣，暂不接收新留言。';
+  locale === 'en'
+    ? 'Likes are open, while new comments are currently paused.'
+    : locale === 'zh-TW'
+      ? Astro.locals.accessMode === 'passcode'
+        ? '共讀暗號期間，僅開放共鳴，暫不接收新留言。'
+        : '敞門閱覽期間，僅開放共鳴，暫不接收新留言。'
+      : Astro.locals.accessMode === 'passcode'
+        ? '共读暗号期间，仅开放共鸣，暂不接收新留言。'
+        : '敞门阅览期间，仅开放共鸣，暂不接收新留言。';
 const item = await indexEngine.getPostBySlugHydrated(slug, { includePrivate: isAdmin });
 
 if (!item) {
@@ -43,7 +52,6 @@ const viewerLiked = interaction.likes.includes(viewerName);
 const viewerDisliked = interaction.dislikes.includes(viewerName);
 const bodyHtml = renderMarkdownSafe(post.markdown);
 
-const siteObj = Astro.locals.siteConfig;
 const siteName = siteObj?.siteName || 'AnyMlog';
 const ownerName = siteObj?.ownerName || siteName;
 const fallbackTitle = post.plainText.replace(/\s+/g, ' ').trim().slice(0, 24) || skillDef.name;
@@ -60,7 +68,7 @@ const articleJsonLd = isPrivate
       description: metaDescription,
       datePublished: post.createdAt,
       dateModified: post.updatedAt || post.createdAt,
-      inLanguage: 'zh-CN',
+      inLanguage: locale,
       author: { '@type': 'Person', name: ownerName },
       ...(post.tags.length > 0 ? { keywords: post.tags.join(', ') } : {}),
       ...(coverOgImage ? { image: coverOgImage } : {}),
@@ -104,17 +112,17 @@ const audioPeaks =
           class="inline-flex items-center gap-gutter-xs font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
         >
           <span aria-hidden="true">←</span>
-          <span>返回</span>
+          <span>{t(locale, 'common.back')}</span>
         </a>
         {isAdmin && (
           <div class="inline-flex items-center gap-gutter-md">
             <button id="btn-post-admin-edit" type="button" data-post-slug={post.slug} data-display-time={formatTimelineTimestamp(post.createdAt, true)} class="inline-flex items-center gap-1 font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
               <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit_note</span>
-              <span class="edit-btn-label">编辑</span>
+              <span class="edit-btn-label">{t(locale, 'common.edit')}</span>
             </button>
             <button id="btn-post-admin-delete" type="button" data-post-slug={post.slug} data-post-title={post.title || ''} class="inline-flex items-center gap-1 font-body text-label-md text-on-surface-variant hover:text-accent transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">
               <span class="material-symbols-outlined text-[15px]" aria-hidden="true">delete</span>
-              <span class="delete-btn-label">删除</span>
+              <span class="delete-btn-label">{t(locale, 'common.delete')}</span>
             </button>
           </div>
         )}
@@ -133,7 +141,7 @@ const audioPeaks =
                   <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
                     lock
                   </span>
-                  <span>私密</span>
+                  <span>{t(locale, 'timeline.privateBadge')}</span>
                 </span>
               )
             }
@@ -143,14 +151,14 @@ const audioPeaks =
             {
               post.tags.length > 0 && (
                 <span class="font-body text-label-md text-on-surface-variant">
-                  {post.tags.map((t) => `#${t}`).join(' ')}
+                  {post.tags.map((tg) => `#${tg}`).join(' ')}
                 </span>
               )
             }
             {
               post.readTimeMinutes && post.title && (
                 <span class="font-body text-label-md text-on-surface-variant">
-                  约 {post.readTimeMinutes} 分钟阅读
+                  {t(locale, 'timeline.minRead', { n: post.readTimeMinutes })}
                 </span>
               )
             }
@@ -314,7 +322,7 @@ const audioPeaks =
                     <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
                       lock
                     </span>
-                    <span>私密 · 仅作者可见</span>
+                    <span>{L(locale, '私密 · 仅作者可见', '私密 · 僅作者可見', 'Private · Only visible to you')}</span>
                   </span>
                 )
               }
@@ -414,7 +422,7 @@ const audioPeaks =
                           {root.author}
                         </span>
                         <span class="text-on-surface-variant flex-1 break-words">
-                          {root.replyTo ? `回复 ${root.replyTo}：${root.content}` : root.content}
+                          {root.replyTo ? L(locale, `回复 ${root.replyTo}：${root.content}`, `回覆 ${root.replyTo}：${root.content}`, `Reply to ${root.replyTo}: ${root.content}`) : root.content}
                         </span>
                         {canComment && (
                           <button
@@ -423,7 +431,7 @@ const audioPeaks =
                             data-root-id={root.id}
                             data-reply-author={root.author}
                           >
-                            回复
+                            {L(locale, '回复', '回覆', 'Reply')}
                           </button>
                         )}
                         {isAdmin && (
@@ -432,7 +440,7 @@ const audioPeaks =
                             class="btn-detail-delete opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 font-body text-label-md text-on-surface-variant hover:text-accent transition-opacity shrink-0"
                             data-comment-id={root.id}
                           >
-                            删除
+                            {L(locale, '删除', '刪除', 'Delete')}
                           </button>
                         )}
                         <span class="font-mono text-label-md text-on-surface-variant tabular-nums shrink-0">
@@ -454,11 +462,11 @@ const audioPeaks =
                               {rep.replyTo ? (
                                 <>
                                   {' '}
-                                  <span class="text-on-surface-variant/80">回复</span>{' '}
-                                  <span class="font-medium text-on-surface">{rep.replyTo}</span>：
+                                  <span class="text-on-surface-variant/80">{L(locale, '回复', '回覆', 'replied to')}</span>{' '}
+                                  <span class="font-medium text-on-surface">{rep.replyTo}</span>{L(locale, '：', '：', ': ')}
                                 </>
                               ) : (
-                                '：'
+                                L(locale, '：', '：', ': ')
                               )}
                               {rep.content}
                             </span>
@@ -469,7 +477,7 @@ const audioPeaks =
                                 data-root-id={root.id}
                                 data-reply-author={rep.author}
                               >
-                                回复
+                                {L(locale, '回复', '回覆', 'Reply')}
                               </button>
                             )}
                             {isAdmin && (
@@ -478,7 +486,7 @@ const audioPeaks =
                                 class="btn-detail-delete opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 font-body text-label-md text-on-surface-variant hover:text-accent transition-opacity shrink-0"
                                 data-comment-id={rep.id}
                               >
-                                删除
+                                {L(locale, '删除', '刪除', 'Delete')}
                               </button>
                             )}
                             <span class="font-mono text-label-md text-on-surface-variant tabular-nums shrink-0">

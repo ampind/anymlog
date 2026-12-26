@@ -8,15 +8,24 @@ import FolioCardRenderer from '../components/timeline/FolioCardRenderer.astro';
 import FolioCommentsSheet from '../components/timeline/FolioCommentsSheet.astro';
 import { indexEngine } from '../lib/storage/index-engine';
 import { formatCommentTime, serializeSafeInlineJson } from '../lib/markdown';
+import { L, formatYearMonthLabel, normalizeSiteLocale, t } from '../lib/i18n';
 
-const viewerName = Astro.locals.guestName || '访客';
+const viewerName = Astro.locals.guestName || 'Guest';
 const isAdmin = Astro.locals.isAdmin;
-const siteName = Astro.locals.siteConfig?.siteName || 'AnyMlog';
+const timelineSite = Astro.locals.siteConfig;
+const locale = normalizeSiteLocale(timelineSite?.locale);
+const siteName = timelineSite?.siteName || 'AnyMlog';
 const canComment = Astro.locals.canComment ?? true;
 const closedCommentNotice =
-  Astro.locals.accessMode === 'passcode'
-    ? '共读暗号期间，仅开放共鸣，暂不接收新留言。'
-    : '敞门阅览期间，仅开放共鸣，暂不接收新留言。';
+  locale === 'en'
+    ? 'Likes are open, while new comments are currently paused.'
+    : locale === 'zh-TW'
+      ? Astro.locals.accessMode === 'passcode'
+        ? '共讀暗號期間，僅開放共鳴，暫不接收新留言。'
+        : '敞門閱覽期間，僅開放共鳴，暫不接收新留言。'
+      : Astro.locals.accessMode === 'passcode'
+        ? '共读暗号期间，仅开放共鸣，暂不接收新留言。'
+        : '敞门阅览期间，仅开放共鸣，暂不接收新留言。';
 const selectedTag = Astro.url.searchParams.get('tag') || 'all';
 const initialViewParam = Astro.url.searchParams.get('view') === 'folio' ? 'folio' : 'scroll';
 
@@ -66,15 +75,14 @@ for (const item of allPosts) {
     displayTime: formatCommentTime(cmt.createdAt),
   }));
 }
-const timelineSite = Astro.locals.siteConfig;
 const isTagFiltered = selectedTag !== 'all';
 const tagMatchCount = isTagFiltered
   ? allPosts.filter((i) => i.post.tags.includes(selectedTag)).length
   : allPosts.length;
-const timelineTitle = isTagFiltered ? `#${selectedTag} · ${siteName}` : `时间线 · ${siteName}`;
+const timelineTitle = isTagFiltered ? `#${selectedTag} · ${siteName}` : t(locale, 'timeline.pageTitle', { siteName });
 const timelineDesc = isTagFiltered
-  ? `${siteName}关于「#${selectedTag}」的全部记录与文章（共 ${tagMatchCount} 篇）。`
-  : timelineSite?.seoDescription || timelineSite?.porch.tagline || `${siteName}的时间线记录。`;
+  ? `${siteName} #${selectedTag} (${tagMatchCount})`
+  : timelineSite?.seoDescription || timelineSite?.porch.tagline || `${siteName}`;
 ---
 
 <BaseLayout title={timelineTitle} description={timelineDesc} canonicalPath="/timeline">
@@ -103,7 +111,7 @@ const timelineDesc = isTagFiltered
           id="list-top-marker-label"
           class="font-body text-[12px] text-on-surface-variant/65 tracking-wider transition-colors"
         >
-          下拉刷新
+          {L(locale, '下拉刷新', '下拉重新整理', 'Pull to refresh')}
         </span>
         <span class="w-8 h-px bg-outline-variant/70" aria-hidden="true" />
       </div>
@@ -121,7 +129,7 @@ const timelineDesc = isTagFiltered
           allPosts.length === 0 ? (
             <section class="flex-1 flex flex-col items-center justify-center text-center gap-gutter-sm">
               <p class="font-headline text-body-lg text-on-surface-variant">
-                此间尚是一页白宣，静候落墨。
+                {t(locale, 'timeline.empty')}
               </p>
             </section>
           ) : (
@@ -161,7 +169,7 @@ const timelineDesc = isTagFiltered
             >
               <span class="w-10 h-px bg-outline-variant/70" aria-hidden="true" />
               <span class="font-body text-[12px] text-on-surface-variant/65 tracking-wider">
-                没有更多内容了
+                {L(locale, '没有更多内容了', '沒有更多內容了', 'No more posts')}
               </span>
               <span class="w-10 h-px bg-outline-variant/70" aria-hidden="true" />
             </div>
@@ -183,7 +191,7 @@ const timelineDesc = isTagFiltered
         allPosts.length === 0 ? (
           <div class="folio-snap-container pt-[54px] flex items-center justify-center px-page-margin text-center">
             <p class="font-headline text-body-lg text-[#ECEAE4]/65">
-              此间尚是一页白宣，静候落墨。
+              {L(locale, '此间尚是一页白宣，静候落墨。', '此間尚是一頁白宣，靜候落墨。', 'No posts yet.')}
             </p>
           </div>
         ) : (
@@ -199,7 +207,7 @@ const timelineDesc = isTagFiltered
             >
               <span class="w-7 h-px bg-white/15" aria-hidden="true" />
               <span class="font-body text-[11px] text-[#ECEAE4]/45 tracking-wider">
-                已经是最新的内容了
+                {L(locale, '已经是最新的内容了', '已經是最新的內容了', 'Already at the latest post')}
               </span>
               <span class="w-7 h-px bg-white/15" aria-hidden="true" />
             </div>
@@ -213,7 +221,7 @@ const timelineDesc = isTagFiltered
             >
               <span class="w-7 h-px bg-white/15" aria-hidden="true" />
               <span class="font-body text-[11px] text-[#ECEAE4]/45 tracking-wider">
-                没有更多内容了
+                {L(locale, '没有更多内容了', '沒有更多內容了', 'No more posts')}
               </span>
               <span class="w-7 h-px bg-white/15" aria-hidden="true" />
             </div>
@@ -237,7 +245,7 @@ const timelineDesc = isTagFiltered
         id="folio-article-modal-title"
         class="font-headline text-title-md text-on-surface truncate"
       >
-        长文展卷
+        {L(locale, '长文展卷', '長文展卷', 'Article')}
       </span>
       <button
         id="btn-close-folio-article"
@@ -245,7 +253,7 @@ const timelineDesc = isTagFiltered
         class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded border border-outline-variant font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary shrink-0 transition-colors"
       >
         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
-        <span>合卷</span>
+        <span>{L(locale, '合卷', '合卷', 'Close')}</span>
       </button>
     </header>
     <div
@@ -334,14 +342,14 @@ const timelineDesc = isTagFiltered
                       idx === 0 ? 'w-1.5 h-1.5 bg-primary' : 'w-1 h-1 bg-outline-variant',
                     ]}
                   />
-                  <span class="tabular-nums">{m.label}</span>
+                  <span class="tabular-nums">{formatYearMonthLabel(m.yearMonth, locale)}</span>
                 </button>
                 <button
                   type="button"
                   hidden
                   class="month-jump-inline font-body text-label-md text-accent underline underline-offset-4 decoration-accent/60 hover:decoration-accent transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm shrink-0"
                 >
-                  翻阅
+                  {L(locale, '翻阅', '翻閱', 'Jump')}
                 </button>
               </div>
             ))}
@@ -402,7 +410,7 @@ const timelineDesc = isTagFiltered
                     hidden={selectedTag !== 'all'}
                     aria-hidden="true"
                   />
-                  <span>全部</span>
+                  <span>{L(locale, '全部', '全部', 'All')}</span>
                 </span>
                 <span
                   class:list={[
@@ -456,8 +464,8 @@ const timelineDesc = isTagFiltered
           <button
             id="btn-back-to-top-desktop"
             type="button"
-            aria-label="回到顶部"
-            title="回到顶部"
+            aria-label={L(locale, '回到顶部', '回到頂部', 'Back to top')}
+            title={L(locale, '回到顶部', '回到頂部', 'Back to top')}
             aria-hidden="true"
             tabindex="-1"
             data-visible="false"

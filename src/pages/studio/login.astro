@@ -1,11 +1,13 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { normalizeSiteLocale, t } from '../../lib/i18n';
 
 const studioPath = Astro.locals.studioPath || '/studio';
 const site = Astro.locals.siteConfig;
+const locale = normalizeSiteLocale(site?.locale);
 const siteName = site?.siteName || 'AnyMlog';
 const ownerName = site?.ownerName || siteName;
-const sealText = Array.from(site?.sealText || '松')[0] || '松';
+const sealText = Array.from(site?.sealText || 'A')[0] || 'A';
 const sealImage = site?.sealImage || null;
 if (Astro.locals.isAdmin) {
   return Astro.redirect(studioPath, 302);
@@ -13,8 +15,8 @@ if (Astro.locals.isAdmin) {
 ---
 
 <BaseLayout
-  title={`登录 · ${siteName}`}
-  description="站点管理后台登录"
+  title={t(locale, 'login.pageTitle', { siteName })}
+  description={t(locale, 'login.subtitle', { ownerName })}
   noindex={true}
   isStudio={true}
   bodyClass="bg-surface text-on-surface font-body antialiased selection:bg-secondary-container selection:text-on-secondary-container min-h-screen flex flex-col"
@@ -44,10 +46,10 @@ if (Astro.locals.isAdmin) {
             )
           }
           <h1 id="login-title" class="font-headline text-headline-md text-on-surface mt-gutter-md">
-            {siteName} · 后台
+            {t(locale, 'login.heading', { siteName })}
           </h1>
           <p class="font-body text-body-sm text-on-surface-variant mt-gutter-xs">
-            仅限 {ownerName} 本人管理登录
+            {t(locale, 'login.subtitle', { ownerName })}
           </p>
         </div>
 
@@ -59,20 +61,20 @@ if (Astro.locals.isAdmin) {
         >
           <div class="flex flex-col gap-gutter-xs">
             <label for="admin-secret-input" class="font-body text-label-md text-on-surface-variant">
-              管理员密码
+              {t(locale, 'login.passwordLabel')}
             </label>
             <div class="relative">
               <input
                 id="admin-secret-input"
                 type="password"
                 autocomplete="current-password"
-                placeholder="请输入后台管理密码"
+                placeholder={t(locale, 'login.passwordPlaceholder')}
                 class="h-10 w-full pl-3.5 pr-10 bg-surface-container-lowest border border-outline-variant rounded font-mono text-body-sm text-on-surface placeholder:font-body placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:border-primary transition-colors duration-state-change"
               />
               <button
                 id="btn-toggle-secret"
                 type="button"
-                aria-label="切换密钥显示状态"
+                aria-label={t(locale, 'login.togglePasswordAria')}
                 aria-pressed="false"
                 class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
@@ -85,7 +87,7 @@ if (Astro.locals.isAdmin) {
               role="alert"
               class="font-body text-label-md text-accent mt-gutter-xs"
             >
-              密钥有误，请重新核对后再试
+              {t(locale, 'login.errFailed')}
             </p>
           </div>
 
@@ -98,7 +100,7 @@ if (Astro.locals.isAdmin) {
               checked
               class="w-4 h-4 text-primary accent-primary rounded border-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             />
-            <span>在此设备保持登录（30 天）</span>
+            <span>{t(locale, 'login.rememberMe')}</span>
           </label>
 
           <button
@@ -106,7 +108,7 @@ if (Astro.locals.isAdmin) {
             type="submit"
             class="h-10 w-full rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            进入后台
+            {t(locale, 'login.submitBtn')}
           </button>
         </form>
       </section>
@@ -115,7 +117,7 @@ if (Astro.locals.isAdmin) {
         href="/timeline"
         class="mt-5 font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-gutter-xs py-gutter-xs"
       >
-        ← 返回网站主页
+        {t(locale, 'login.backHome')}
       </a>
     </div>
   </main>
@@ -149,8 +151,9 @@ if (Astro.locals.isAdmin) {
         loginForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           const password = secretInput.value;
+          const __t = (window as unknown as { __t?: (k: string) => string }).__t || ((k: string) => k);
           if (!password.trim()) {
-            errorMsg.textContent = '请输入后台管理密码';
+            errorMsg.textContent = __t('login.errEmpty');
             errorMsg.hidden = false;
             secretInput.focus();
             return;
@@ -168,7 +171,7 @@ if (Astro.locals.isAdmin) {
             });
             const data = await res.json();
             if (!res.ok || !data.ok) {
-              errorMsg.textContent = data.error || '密钥有误，请重新核对后再试';
+              errorMsg.textContent = data.error || __t('login.errFailed');
               errorMsg.hidden = false;
               secretInput.focus();
               return;
@@ -176,7 +179,7 @@ if (Astro.locals.isAdmin) {
             const target = loginForm.dataset.studioPath || '/studio';
             window.location.href = target;
           } catch {
-            errorMsg.textContent = '网络微恙，请稍后再试';
+            errorMsg.textContent = __t('login.errNetwork');
             errorMsg.hidden = false;
           } finally {
             if (submitBtn) submitBtn.disabled = false;

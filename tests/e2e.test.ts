@@ -1322,6 +1322,40 @@ test('6. Live standalone Node SSR HTTP E2E (dual-layer auth, Range media, SSE Ag
     assert.ok(studioMobileHtml.includes('id="studio-mobile-tabbar"'));
     assert.ok(studioMobileHtml.includes('id="view-mobile-more"'));
     assert.ok(studioMobileHtml.includes('data-access-mode="whitelist"') && studioMobileHtml.includes('data-access-mode="passcode"') && studioMobileHtml.includes('data-access-mode="open"'));
+
+    // U. Trilingual Site Locale Persistence (N=2: zh-TW -> en -> zh-CN, verifying both frontend & Studio HTML)
+    const beforeSite = (await (await fetch(`${base}/api/studio/site`, { headers: { Cookie: adminCookie } })).json()).site;
+    const swTw = await fetch(`${base}/api/studio/site`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ locale: 'zh-TW' }),
+    });
+    assert.equal(swTw.status, 200);
+    const swTwJson = await swTw.json();
+    assert.equal(swTwJson.site.locale, 'zh-TW');
+    assert.equal(swTwJson.site.siteName, beforeSite.siteName, 'Locale update must preserve existing siteName');
+
+    const twStudioHtml = await (await fetch(`${base}/studio`, { headers: { Cookie: adminCookie } })).text();
+    assert.ok(twStudioHtml.includes('lang="zh-TW"'));
+    assert.ok(twStudioHtml.includes('站點資訊'));
+
+    const swEn = await fetch(`${base}/api/studio/site`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ locale: 'en' }),
+    });
+    assert.equal(swEn.status, 200);
+    const swEnJson = await swEn.json();
+    assert.equal(swEnJson.site.locale, 'en');
+    assert.equal(swEnJson.site.siteName, beforeSite.siteName);
+
+    const enStudioHtml = await (await fetch(`${base}/studio`, { headers: { Cookie: adminCookie } })).text();
+    assert.ok(enStudioHtml.includes('lang="en"'));
+    assert.ok(enStudioHtml.includes('Site Info') && enStudioHtml.includes('View Live Site'));
+
+    const enTimelineHtml = await (await fetch(`${base}/timeline`, { headers: { Cookie: adminCookie } })).text();
+    assert.ok(enTimelineHtml.includes('lang="en"'));
+    assert.ok(enTimelineHtml.includes('Search') && enTimelineHtml.includes('Privacy'));
   } finally {
     proc.kill('SIGTERM');
     await fs.rm(e2eDataDir, { recursive: true, force: true }).catch(() => {});

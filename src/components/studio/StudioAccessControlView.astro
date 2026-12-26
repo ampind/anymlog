@@ -1,4 +1,5 @@
 ---
+import { L, normalizeSiteLocale } from '../../lib/i18n';
 import { toShanghaiDateParts } from '../../lib/storage/posts-repo';
 import type { AccessControlAdminView, BannedIpEntry, GuestsData } from '../../lib/storage/types';
 
@@ -8,6 +9,7 @@ interface Props {
 }
 
 const { guestsData, accessControl } = Astro.props;
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 const activeMode = accessControl.mode;
 const bannedIps = guestsData.bannedIps || [];
 
@@ -33,15 +35,15 @@ function formatBannedReason(entry: BannedIpEntry): string {
   <!-- 1. 页头 -->
   <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
     <h1 id="guests-title" class="font-headline text-[22px] leading-snug text-on-surface">
-      访问准入限制
+      {L(locale, '访问准入限制', '存取准入限制', 'Access Control')}
     </h1>
     <span class="font-body text-label-md text-on-surface-variant">
-      三种访问方式严格互斥，切换或更新暗号后旧通行证即时失效
+      {L(locale, '三种访问方式严格互斥，切换或更新暗号后旧通行证即时失效', '三種存取方式嚴格互斥，切換或更新暗號後舊通行證即時失效', 'Three mutually exclusive modes; switching or rotating passcodes immediately revokes old sessions')}
     </span>
   </div>
 
   <!-- 2. 顶部核心卡片：访问方式三选一（水平三栏单选卡片组，移动端按 Stitch v11 04e 保持 3 等分紧凑卡） -->
-  <div role="radiogroup" aria-label="访问准入方式" class="grid grid-cols-3 gap-2 md:gap-gutter-md">
+  <div role="radiogroup" aria-label={L(locale, '访问准入方式', '存取准入方式', 'Access mode')} class="grid grid-cols-3 gap-2 md:gap-gutter-md">
     <!-- ① 访客白名单 -->
     <button
       type="button"
@@ -58,13 +60,13 @@ function formatBannedReason(entry: BannedIpEntry): string {
       <div class="flex items-center justify-between gap-gutter-xs">
         <div class="flex items-center gap-gutter-xs min-w-0">
           <span class="font-headline text-[14px] md:text-title-md text-on-surface truncate">
-            <span class="hidden md:inline">① </span>访客白名单
+            <span class="hidden md:inline">① </span>{L(locale, '访客白名单', '訪客白名單', 'Whitelist')}
           </span>
           <span
             id="card-whitelist-count-pill"
             class="hidden md:inline-block px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-mono text-[11px] text-on-surface-variant tabular-nums shrink-0"
           >
-            {guestsData.whitelist.length} 位 · 需审批
+            {L(locale, `${guestsData.whitelist.length} 位 · 需审批`, `${guestsData.whitelist.length} 位 · 需審批`, `${guestsData.whitelist.length} allowed`)}
           </span>
         </div>
         <span
@@ -74,12 +76,12 @@ function formatBannedReason(entry: BannedIpEntry): string {
           ]}
         >
           <span class="w-2 h-2 md:w-1.5 md:h-1.5 rounded-full bg-primary" aria-hidden="true" />
-          <span class="hidden md:inline">当前生效</span>
+          <span class="hidden md:inline">{L(locale, '当前生效', '目前生效', 'Active')}</span>
         </span>
       </div>
-      <p class="md:hidden font-body text-[11px] text-on-surface-variant">名字验证</p>
+      <p class="md:hidden font-body text-[11px] text-on-surface-variant">{L(locale, '名字验证', '名字驗證', 'By name')}</p>
       <p class="hidden md:block font-body text-label-md text-on-surface-variant leading-relaxed">
-        凭白名单名字验证访问，未在名单内的访客可提交申请候审
+        {L(locale, '凭白名单名字验证访问，未在名单内的访客可提交申请候审', '憑白名單名字驗證存取，未在名單內的訪客可提交申請候審', 'Verify visitors by approved names; unlisted guests can request access')}
       </p>
     </button>
 
@@ -98,7 +100,7 @@ function formatBannedReason(entry: BannedIpEntry): string {
     >
       <div class="flex items-center justify-between gap-gutter-xs">
         <span class="font-headline text-[14px] md:text-title-md text-on-surface truncate">
-          <span class="hidden md:inline">② </span>通行暗号
+          <span class="hidden md:inline">② </span>{L(locale, '通行暗号', '通行暗號', 'Passcode')}
         </span>
         <span
           class:list={[
@@ -107,12 +109,12 @@ function formatBannedReason(entry: BannedIpEntry): string {
           ]}
         >
           <span class="w-2 h-2 md:w-1.5 md:h-1.5 rounded-full bg-primary" aria-hidden="true" />
-          <span class="hidden md:inline">当前生效</span>
+          <span class="hidden md:inline">{L(locale, '当前生效', '目前生效', 'Active')}</span>
         </span>
       </div>
-      <p class="md:hidden font-body text-[11px] text-on-surface-variant">周期口令</p>
+      <p class="md:hidden font-body text-[11px] text-on-surface-variant">{L(locale, '周期口令', '週期口令', 'Shared key')}</p>
       <p class="hidden md:block font-body text-label-md text-on-surface-variant leading-relaxed">
-        凭统一通行暗号访问，适合社群定期轮换，不开放访客申请
+        {L(locale, '凭统一通行暗号访问，适合社群定期轮换，不开放访客申请', '憑統一通行暗號存取，適合社群定期輪換，不開放訪客申請', 'Single shared passcode for private circles; rotate anytime')}
       </p>
     </button>
 
@@ -131,7 +133,7 @@ function formatBannedReason(entry: BannedIpEntry): string {
     >
       <div class="flex items-center justify-between gap-gutter-xs">
         <span class="font-headline text-[14px] md:text-title-md text-on-surface truncate">
-          <span class="hidden md:inline">③ </span>免密开放
+          <span class="hidden md:inline">③ </span>{L(locale, '免密开放', '免密開放', 'Public Open')}
         </span>
         <span
           class:list={[
@@ -140,12 +142,12 @@ function formatBannedReason(entry: BannedIpEntry): string {
           ]}
         >
           <span class="w-2 h-2 md:w-1.5 md:h-1.5 rounded-full bg-primary" aria-hidden="true" />
-          <span class="hidden md:inline">当前生效</span>
+          <span class="hidden md:inline">{L(locale, '当前生效', '目前生效', 'Active')}</span>
         </span>
       </div>
-      <p class="md:hidden font-body text-[11px] text-on-surface-variant">静默防爬</p>
+      <p class="md:hidden font-body text-[11px] text-on-surface-variant">{L(locale, '静默防爬', '靜默防爬', 'Anti-bot')}</p>
       <p class="hidden md:block font-body text-label-md text-on-surface-variant leading-relaxed">
-        免密直达文章阅读，开启站内静默防爬保护，允许共鸣点赞、默认关闭访客留言
+        {L(locale, '免密直达文章阅读，开启站内静默防爬保护，允许共鸣点赞、默认关闭访客留言', '免密直達文章閱讀，開啟站內靜默防爬保護，允許共鳴按讚、預設關閉訪客留言', 'Open reading with silent anti-crawler protection; likes enabled, new comments paused')}
       </p>
     </button>
   </div>
@@ -157,9 +159,9 @@ function formatBannedReason(entry: BannedIpEntry): string {
     class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
   >
     <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm">
-      <h2 class="font-headline text-[18px] leading-snug text-on-surface">当前通行暗号</h2>
+      <h2 class="font-headline text-[18px] leading-snug text-on-surface">{L(locale, '当前通行暗号', '目前通行暗號', 'Current Passcode')}</h2>
       <span id="passcode-meta-label" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
-        版本 v{accessControl.passcodeVersion} · 更新于 {formatAdminDate(accessControl.passcodeUpdatedAt)}
+        {L(locale, `版本 v${accessControl.passcodeVersion} · 更新于 ${formatAdminDate(accessControl.passcodeUpdatedAt)}`, `版本 v${accessControl.passcodeVersion} · 更新於 ${formatAdminDate(accessControl.passcodeUpdatedAt)}`, `v${accessControl.passcodeVersion} · Updated ${formatAdminDate(accessControl.passcodeUpdatedAt)}`)}
       </span>
     </div>
 
@@ -175,13 +177,13 @@ function formatBannedReason(entry: BannedIpEntry): string {
           data-bwignore="true"
           data-form-type="other"
           value={accessControl.passcode}
-          aria-label="当前通行暗号"
+          aria-label={L(locale, '当前通行暗号', '目前通行暗號', 'Current Passcode')}
           class="w-full h-10 pl-gutter-md pr-9 bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
         />
         <button
           id="btn-toggle-passcode-eye"
           type="button"
-          aria-label="切换暗号显隐"
+          aria-label={L(locale, '切换暗号显隐', '切換暗號顯示', 'Toggle passcode visibility')}
           class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors focus:outline-none"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
@@ -193,21 +195,21 @@ function formatBannedReason(entry: BannedIpEntry): string {
         class="h-10 inline-flex items-center gap-1.5 px-gutter-md rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors shrink-0 focus:outline-none"
       >
         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
-        <span>一键复制</span>
+        <span>{L(locale, '一键复制', '一鍵複製', 'Copy')}</span>
       </button>
       <button
         id="btn-update-passcode"
         type="button"
         class="h-10 inline-flex items-center px-gutter-lg rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors shrink-0 focus:outline-none"
       >
-        <span>更新暗号</span>
+        <span>{L(locale, '更新暗号', '更新暗號', 'Update Passcode')}</span>
       </button>
     </div>
 
     <div class="pt-gutter-sm border-t border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
       <p class="font-body text-label-md text-on-surface-variant leading-relaxed min-w-0">
-        修改并保存新暗号后，此前已通过旧暗号进入的所有浏览器会话将立即失效。<br class="hidden sm:inline" />
-        原有的「故人白名单（<span class="preserved-whitelist-count tabular-nums">{guestsData.whitelist.length}</span> 位）」已妥善保留，切回白名单模式即可恢复。
+        {L(locale, '修改并保存新暗号后，此前已通过旧暗号进入的所有浏览器会话将立即失效。', '修改並儲存新暗號後，此前已透過舊暗號進入的所有瀏覽器工作階段將立即失效。', 'Updating the passcode immediately revokes all previous browser sessions.')}<br class="hidden sm:inline" />
+        {L(locale, '原有的访客白名单（', '原有的訪客白名單（', 'Your whitelist (')}<span class="preserved-whitelist-count tabular-nums">{guestsData.whitelist.length}</span>{L(locale, ' 位）已妥善保留，切回白名单模式即可恢复。', ' 位）已妥善保留，切回白名單模式即可恢復。', ' entries) is preserved when switching modes.')}
       </p>
       <div class="flex items-center gap-gutter-md shrink-0 self-end sm:self-auto">
         <span id="passcode-action-feedback" class="font-body text-label-md text-primary" />
@@ -217,7 +219,7 @@ function formatBannedReason(entry: BannedIpEntry): string {
           aria-expanded="false"
           class="btn-toggle-shared-banned font-body text-label-md text-primary hover:underline underline-offset-4 transition-colors tabular-nums"
         >
-          已封禁 {bannedIps.length} 个 IP ▾
+          {L(locale, `已封禁 ${bannedIps.length} 个 IP ▾`, `已封鎖 ${bannedIps.length} 個 IP ▾`, `${bannedIps.length} banned IPs ▾`)}
         </button>
       </div>
     </div>
@@ -230,29 +232,29 @@ function formatBannedReason(entry: BannedIpEntry): string {
     class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
   >
     <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm">
-      <h2 class="font-headline text-[18px] leading-snug text-on-surface">免密开放与防爬防线</h2>
+      <h2 class="font-headline text-[18px] leading-snug text-on-surface">{L(locale, '免密开放与防爬防线', '免密開放與防爬防線', 'Public Access & Anti-Crawler Shield')}</h2>
       <span class="inline-flex items-center gap-1.5 font-body text-label-md text-primary">
         <span class="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
-        <span>静默防护运行中</span>
+        <span>{L(locale, '静默防护运行中', '靜默防護運作中', 'Silent Shield Active')}</span>
       </span>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 border border-outline-variant rounded bg-surface-container-lowest divide-y md:divide-y-0 divide-outline-variant">
       <div class="px-gutter-md py-gutter-sm md:border-b md:border-r border-outline-variant flex items-center gap-gutter-sm">
         <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">check_circle</span>
-        <span class="font-body text-body-sm text-on-surface">WebCrypto 静默算力校验（拦截脚本与抓页工具）</span>
+        <span class="font-body text-body-sm text-on-surface">{L(locale, 'WebCrypto 静默算力校验（拦截脚本与抓页工具）', 'WebCrypto 靜默算力校驗（攔截腳本與爬蟲工具）', 'WebCrypto silent proof-of-work check (blocks scrapers)')}</span>
       </div>
       <div class="px-gutter-md py-gutter-sm md:border-b border-outline-variant flex items-center gap-gutter-sm">
         <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">check_circle</span>
-        <span class="font-body text-body-sm text-on-surface">AI 爬虫与无头浏览器特征拒绝</span>
+        <span class="font-body text-body-sm text-on-surface">{L(locale, 'AI 爬虫与无头浏览器特征拒绝', 'AI 爬蟲與無頭瀏覽器特徵拒絕', 'AI bot & headless browser fingerprint rejection')}</span>
       </div>
       <div class="px-gutter-md py-gutter-sm md:border-r border-outline-variant flex items-center gap-gutter-sm">
         <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">check_circle</span>
-        <span class="font-body text-body-sm text-on-surface">隐形蜜罐链接自动封禁 IP</span>
+        <span class="font-body text-body-sm text-on-surface">{L(locale, '隐形蜜罐链接自动封禁 IP', '隱形蜜罐連結自動封鎖 IP', 'Invisible honeypot link auto-bans offending IPs')}</span>
       </div>
       <div class="px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
         <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">check_circle</span>
-        <span class="font-body text-body-sm text-on-surface">单 IP 批量翻页速率限制</span>
+        <span class="font-body text-body-sm text-on-surface">{L(locale, '单 IP 批量翻页速率限制', '單 IP 批次翻頁速率限制', 'Per-IP bulk crawling rate limiting')}</span>
       </div>
     </div>
 
@@ -265,10 +267,10 @@ function formatBannedReason(entry: BannedIpEntry): string {
       />
       <div class="flex flex-col gap-0.5 min-w-0">
         <span class="font-body text-body-sm font-medium text-on-surface">
-          访问站点根域名时直接进入列表页（跳过欢迎页）
+          {L(locale, '访问站点根域名时直接进入列表页（跳过欢迎页）', '存取站點根網域時直接進入列表頁（略過歡迎頁）', 'Open Timeline directly at root domain (skip welcome page)')}
         </span>
         <span class="font-body text-[12px] text-on-surface-variant leading-relaxed">
-          默认关闭（先展示欢迎页）。开启后，访客打开根域名将跳过欢迎页直接进入时间线列表，站内防爬保护依然正常生效。
+          {L(locale, '默认关闭（先展示欢迎页）。开启后，访客打开根域名将跳过欢迎页直接进入时间线列表，站内防爬保护依然正常生效。', '預設關閉（先顯示歡迎頁）。開啟後，訪客開啟根網域將略過歡迎頁直接進入時間線列表，站內防爬保護依然正常生效。', 'Off by default. When enabled, visiting the root URL goes straight to the timeline while keeping anti-crawler protection active.')}
         </span>
       </div>
     </label>
@@ -282,17 +284,17 @@ function formatBannedReason(entry: BannedIpEntry): string {
       />
       <div class="flex flex-col gap-0.5 min-w-0">
         <span class="font-body text-body-sm font-medium text-on-surface">
-          允许搜索引擎与 AI 引擎收录公开内容（SEO / GEO）
+          {L(locale, '允许搜索引擎与 AI 引擎收录公开内容（SEO / GEO）', '允許搜尋引擎與 AI 引擎收錄公開內容（SEO / GEO）', 'Allow Search Engines & AI Indexing for Public Posts (SEO / GEO)')}
         </span>
         <span class="font-body text-[12px] text-on-surface-variant leading-relaxed">
-          默认关闭（全站 noindex）。开启后仅在免密开放模式下对公开文章放行正规搜索与 AI 检索爬虫，并启用 /sitemap.xml 与 /llms.txt；私密帖、搜索页与后台永远保持 noindex 且不可见。
+          {L(locale, '默认关闭（全站 noindex）。开启后仅在免密开放模式下对公开文章放行正规搜索与 AI 检索爬虫，并启用 /sitemap.xml 与 /llms.txt；私密帖、搜索页与后台永远保持 noindex 且不可见。', '預設關閉（全站 noindex）。開啟後僅在免密開放模式下對公開文章放行正規搜尋與 AI 檢索爬蟲，並啟用 /sitemap.xml 與 /llms.txt；私密貼文、搜尋頁與後台永遠保持 noindex 且不可見。', 'Off by default (site-wide noindex). Enables /sitemap.xml & /llms.txt for public posts only; private posts, search, and Studio always remain noindex.')}
         </span>
       </div>
     </label>
 
     <div class="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
       <span class="font-body text-label-md text-on-surface-variant">
-        访客点开文章链接静默校验后直接阅读 · 允许共鸣点赞 · 已关闭访客新留言
+        {L(locale, '访客点开文章链接静默校验后直接阅读 · 允许共鸣点赞 · 已关闭访客新留言', '訪客點開文章連結靜默校驗後直接閱讀 · 允許共鳴按讚 · 已關閉訪客新留言', 'Direct reading after silent verification · Likes enabled · New comments disabled')}
       </span>
       <button
         type="button"
@@ -300,12 +302,12 @@ function formatBannedReason(entry: BannedIpEntry): string {
         aria-expanded="false"
         class="btn-toggle-shared-banned font-body text-label-md text-primary hover:underline underline-offset-4 transition-colors tabular-nums"
       >
-        已自动/手动封禁 {bannedIps.length} 个 IP ▾
+        {L(locale, `已自动/手动封禁 ${bannedIps.length} 个 IP ▾`, `已自動/手動封鎖 ${bannedIps.length} 個 IP ▾`, `${bannedIps.length} banned IPs ▾`)}
       </button>
     </div>
   </div>
 
-  <!-- ==================== 3C. 仅在「故人白名单」模式展示的申请与名册面板 ==================== -->
+  <!-- ==================== 3C. 仅在「访客白名单」模式展示的申请与名册面板 ==================== -->
   <div
     id="panel-whitelist-config"
     hidden={activeMode !== 'whitelist'}
@@ -313,10 +315,10 @@ function formatBannedReason(entry: BannedIpEntry): string {
   >
     <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
       <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <h2 class="font-headline text-title-lg text-on-surface">待审核 · 访客申请</h2>
+        <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '待审核 · 访客申请', '待審核 · 訪客申請', 'Pending Access Requests')}</h2>
         <div class="flex items-center gap-gutter-md">
           <span id="pending-count-label" class="font-mono text-mono-sm text-accent tabular-nums">
-            {guestsData.pendingKnocks.length} 条待审
+            {L(locale, `${guestsData.pendingKnocks.length} 条待审`, `${guestsData.pendingKnocks.length} 筆待審`, `${guestsData.pendingKnocks.length} pending`)}
           </span>
           <button
             id="btn-ignore-all"
@@ -324,7 +326,7 @@ function formatBannedReason(entry: BannedIpEntry): string {
             hidden={guestsData.pendingKnocks.length === 0}
             class="px-gutter-sm py-0.5 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors"
           >
-            全部忽略
+            {L(locale, '全部忽略', '全部忽略', 'Ignore All')}
           </button>
         </div>
       </div>
@@ -333,7 +335,7 @@ function formatBannedReason(entry: BannedIpEntry): string {
         {
           guestsData.pendingKnocks.length === 0 ? (
             <li class="py-gutter-md font-body text-body-sm text-on-surface-variant">
-              暂无待审核的访客申请。
+              {L(locale, '暂无待审核的访客申请。', '暫無待審核的訪客申請。', 'No pending access requests.')}
             </li>
           ) : (
             guestsData.pendingKnocks.map((knk) => (
@@ -349,16 +351,16 @@ function formatBannedReason(entry: BannedIpEntry): string {
                     </span>
                     {knk.count > 1 && (
                       <span class="px-1.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant font-body text-label-md text-on-surface-variant tabular-nums">
-                        申请 {knk.count} 次
+                        {L(locale, `申请 ${knk.count} 次`, `申請 ${knk.count} 次`, `${knk.count} requests`)}
                       </span>
                     )}
                   </div>
                   <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                    <span>{formatAdminDate(knk.knockedAt)} 申请</span>
+                    <span>{formatAdminDate(knk.knockedAt)}</span>
                     <span aria-hidden="true">·</span>
-                    <span class="font-body">{knk.region || '未知地域'}</span>
+                    <span class="font-body">{knk.region || L(locale, '未知地域', '未知地區', 'Unknown')}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{knk.ip || '未记录 IP'}</span>
+                    <span>{knk.ip || L(locale, '未记录 IP', '未記錄 IP', 'No IP')}</span>
                   </div>
                 </div>
                 <div class="flex items-center gap-gutter-sm shrink-0">
@@ -367,20 +369,20 @@ function formatBannedReason(entry: BannedIpEntry): string {
                       type="button"
                       class="btn-ban-ip px-gutter-xs py-gutter-xs font-body text-label-md text-on-surface-variant hover:text-accent transition-colors"
                     >
-                      封禁 IP
+                      {L(locale, '封禁 IP', '封鎖 IP', 'Ban IP')}
                     </button>
                   )}
                   <button
                     type="button"
                     class="btn-ignore-knock px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-on-surface transition-colors"
                   >
-                    忽略
+                    {L(locale, '忽略', '忽略', 'Ignore')}
                   </button>
                   <button
                     type="button"
                     class="btn-approve-knock px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
                   >
-                    放行
+                    {L(locale, '放行', '放行', 'Approve')}
                   </button>
                 </div>
               </li>
@@ -391,7 +393,7 @@ function formatBannedReason(entry: BannedIpEntry): string {
 
       <div class="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
         <p class="font-body text-label-md text-on-surface-variant opacity-80">
-          已开启防刷保护：单 IP 每小时限申请 3 次，同名或异常高频请求将自动合并拦截。
+          {L(locale, '已开启防刷保护：单 IP 每小时限申请 3 次，同名或异常高频请求将自动合并拦截。', '已開啟防刷保護：單 IP 每小時限申請 3 次，同名或異常高頻請求將自動合併攔截。', 'Anti-spam enabled: up to 3 requests/hour per IP; duplicate or rapid requests are auto-throttled.')}
         </p>
         <button
           id="btn-toggle-banned-ips"
@@ -400,16 +402,16 @@ function formatBannedReason(entry: BannedIpEntry): string {
           aria-expanded="false"
           class="btn-toggle-shared-banned font-mono text-label-md text-on-surface-variant hover:text-accent transition-colors tabular-nums"
         >
-          已封禁 {bannedIps.length} 个 IP ▾
+          {L(locale, `已封禁 ${bannedIps.length} 个 IP ▾`, `已封鎖 ${bannedIps.length} 個 IP ▾`, `${bannedIps.length} banned IPs ▾`)}
         </button>
       </div>
     </div>
 
     <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
       <div class="flex flex-wrap items-center justify-between gap-gutter-md">
-        <h2 class="font-headline text-title-lg text-on-surface">已通过 · 访客白名单</h2>
+        <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '已通过 · 访客白名单', '已通過 · 訪客白名單', 'Approved Whitelist')}</h2>
         <span id="whitelist-count-label" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
-          {guestsData.whitelist.length} 位访客
+          {L(locale, `${guestsData.whitelist.length} 位访客`, `${guestsData.whitelist.length} 位訪客`, `${guestsData.whitelist.length} guests`)}
         </span>
       </div>
 
@@ -418,20 +420,20 @@ function formatBannedReason(entry: BannedIpEntry): string {
           <input
             id="manual-guest-name"
             type="text"
-            placeholder="输入中英文名字（如：陆远 / Claire）"
+            placeholder={L(locale, '输入中英文名字（如：陆远 / Claire）', '輸入中英文名字（如：陸遠 / Claire）', 'Enter name (e.g. Alex / Claire)')}
             class="flex-1 min-w-[200px] h-9 px-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
           />
           <button
             type="submit"
             class="h-9 px-gutter-md rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors shrink-0"
           >
-            直接添入名册
+            {L(locale, '直接添入名册', '直接加入名單', 'Add to Whitelist')}
           </button>
         </form>
         <input
           id="whitelist-filter-input"
           type="text"
-          placeholder="搜索白名单名字..."
+          placeholder={L(locale, '搜索白名单名字...', '搜尋白名單名字...', 'Filter whitelist...')}
           class="w-44 h-9 px-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
         />
       </div>
@@ -446,14 +448,14 @@ function formatBannedReason(entry: BannedIpEntry): string {
               <div class="flex items-center gap-gutter-md">
                 <span class="font-body font-medium text-body-md text-on-surface">{g.name}</span>
                 <span class="font-mono text-mono-sm text-on-surface-variant">
-                  {g.addedAt.slice(0, 10)} 加入
+                  {g.addedAt.slice(0, 10)}
                 </span>
               </div>
               <button
                 type="button"
                 class="btn-remove-guest px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors"
               >
-                移除
+                {L(locale, '移除', '移除', 'Remove')}
               </button>
             </li>
           ))

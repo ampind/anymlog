@@ -4,6 +4,13 @@ interface StudioAccessPayload extends GuestsData {
   accessControl?: AccessControlAdminView;
 }
 
+function al(zhCn: string, zhTw: string, en: string): string {
+  const loc = typeof window !== 'undefined' ? (window as any).__ANYMLOG_LOCALE__ : 'zh-CN';
+  if (loc === 'en') return en;
+  if (loc === 'zh-TW') return zhTw;
+  return zhCn;
+}
+
 function formatIsoMinute(iso: string): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -98,8 +105,10 @@ export function initStudioAccessControl(): void {
       btn.hidden = count === 0;
       btn.setAttribute('aria-expanded', String(bannedDrawerOpen));
       const isOpenPanelBtn = btn.closest('#panel-anticrawl-config') !== null;
-      const prefix = isOpenPanelBtn ? '已自动/手动封禁' : '已封禁';
-      btn.textContent = `${prefix} ${count} 个 IP ${bannedDrawerOpen ? '▴' : '▾'}`;
+      const arrow = bannedDrawerOpen ? '▴' : '▾';
+      btn.textContent = isOpenPanelBtn
+        ? al(`已自动/手动封禁 ${count} 个 IP ${arrow}`, `已自動/手動封鎖 ${count} 個 IP ${arrow}`, `${count} banned IPs ${arrow}`)
+        : al(`已封禁 ${count} 个 IP ${arrow}`, `已封鎖 ${count} 個 IP ${arrow}`, `${count} banned IPs ${arrow}`);
     });
   }
 
@@ -107,7 +116,12 @@ export function initStudioAccessControl(): void {
     if (data.accessControl) {
       applyActiveModeUi(data.accessControl.mode);
       if (passcodeMetaLabel) {
-        passcodeMetaLabel.textContent = `版本 v${data.accessControl.passcodeVersion} · 更新于 ${formatIsoMinute(data.accessControl.passcodeUpdatedAt)}`;
+        const ts = formatIsoMinute(data.accessControl.passcodeUpdatedAt);
+        passcodeMetaLabel.textContent = al(
+          `版本 v${data.accessControl.passcodeVersion} · 更新于 ${ts}`,
+          `版本 v${data.accessControl.passcodeVersion} · 更新於 ${ts}`,
+          `v${data.accessControl.passcodeVersion} · Updated ${ts}`
+        );
       }
       if (passcodeInput && document.activeElement !== passcodeInput) {
         passcodeInput.value = data.accessControl.passcode;
@@ -131,9 +145,9 @@ export function initStudioAccessControl(): void {
     const dashP = document.getElementById('dash-pending-count');
     const dashW = document.getElementById('dash-whitelist-count');
 
-    if (pLabel) pLabel.textContent = `${pCount} 条待审`;
-    if (wLabel) wLabel.textContent = `${wCount} 位访客`;
-    if (cardPill) cardPill.textContent = `${wCount} 位 · 需审批`;
+    if (pLabel) pLabel.textContent = al(`${pCount} 条待审`, `${pCount} 筆待審`, `${pCount} pending`);
+    if (wLabel) wLabel.textContent = al(`${wCount} 位访客`, `${wCount} 位訪客`, `${wCount} guests`);
+    if (cardPill) cardPill.textContent = al(`${wCount} 位 · 需审批`, `${wCount} 位 · 需審核`, `${wCount} allowed`);
     sectionEl!.querySelectorAll<HTMLElement>('.preserved-whitelist-count').forEach((el) => {
       el.textContent = String(wCount);
     });
@@ -142,11 +156,16 @@ export function initStudioAccessControl(): void {
       badge.textContent = String(pCount);
       badge.hidden = currentMode !== 'whitelist' || pCount === 0;
     }
+    const unitHtml = al(
+      ' <span class="font-body text-body-sm text-on-surface-variant">位</span>',
+      ' <span class="font-body text-body-sm text-on-surface-variant">位</span>',
+      ''
+    );
     if (dashP) {
-      dashP.innerHTML = `${pCount} <span class="font-body text-body-sm text-on-surface-variant">位</span>`;
+      dashP.innerHTML = `${pCount}${unitHtml}`;
     }
     if (dashW) {
-      dashW.innerHTML = `${wCount} <span class="font-body text-body-sm text-on-surface-variant">位</span>`;
+      dashW.innerHTML = `${wCount}${unitHtml}`;
     }
 
     if (pendingListEl) {
@@ -154,7 +173,7 @@ export function initStudioAccessControl(): void {
       if (pCount === 0) {
         const emptyLi = document.createElement('li');
         emptyLi.className = 'py-gutter-md font-body text-body-sm text-on-surface-variant';
-        emptyLi.textContent = '暂无待审核的访客申请。';
+        emptyLi.textContent = al('暂无待审核的访客申请。', '暫無待審核的訪客申請。', 'No pending access requests.');
         pendingListEl.appendChild(emptyLi);
       } else {
         data.pendingKnocks.forEach((knk) => {
@@ -166,10 +185,10 @@ export function initStudioAccessControl(): void {
           const count = Number(knk.count || 1);
           const countBadgeHtml =
             count > 1
-              ? `<span class="knock-count-badge px-1.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant font-body text-label-md text-on-surface-variant tabular-nums">叩门 ${count} 次</span>`
+              ? `<span class="knock-count-badge px-1.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant font-body text-label-md text-on-surface-variant tabular-nums">${al(`叩门 ${count} 次`, `叩門 ${count} 次`, `${count} requests`)}</span>`
               : '';
           const banBtnHtml = knk.ip
-            ? `<button type="button" class="btn-ban-ip px-gutter-xs py-gutter-xs font-body text-label-md text-on-surface-variant hover:text-accent transition-colors">封禁 IP</button>`
+            ? `<button type="button" class="btn-ban-ip px-gutter-xs py-gutter-xs font-body text-label-md text-on-surface-variant hover:text-accent transition-colors">${al('封禁 IP', '封鎖 IP', 'Ban IP')}</button>`
             : '';
 
           li.innerHTML = `
@@ -188,8 +207,8 @@ export function initStudioAccessControl(): void {
             </div>
             <div class="flex items-center gap-gutter-sm shrink-0">
               ${banBtnHtml}
-              <button type="button" class="btn-ignore-knock px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-on-surface transition-colors">忽略</button>
-              <button type="button" class="btn-approve-knock px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors">放行</button>
+              <button type="button" class="btn-ignore-knock px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-on-surface transition-colors">${al('忽略', '忽略', 'Ignore')}</button>
+              <button type="button" class="btn-approve-knock px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors">${al('放行', '放行', 'Approve')}</button>
             </div>
           `;
           const nameSpan = li.querySelector('.guest-name');
@@ -197,7 +216,7 @@ export function initStudioAccessControl(): void {
           const regionSpan = li.querySelector('.knock-region');
           const ipSpan = li.querySelector('.knock-ip');
           if (nameSpan) nameSpan.textContent = knk.name;
-          if (timeSpan) timeSpan.textContent = `${formatIsoMinute(knk.knockedAt)} 叩门`;
+          if (timeSpan) timeSpan.textContent = al(`${formatIsoMinute(knk.knockedAt)} 叩门`, `${formatIsoMinute(knk.knockedAt)} 叩門`, `Requested ${formatIsoMinute(knk.knockedAt)}`);
           if (regionSpan) regionSpan.textContent = knk.region || '未知地域';
           if (ipSpan) ipSpan.textContent = knk.ip || '未记录 IP';
           pendingListEl.appendChild(li);

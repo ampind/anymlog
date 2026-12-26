@@ -1,3 +1,9 @@
+---
+import { L, normalizeSiteLocale } from '../../lib/i18n';
+
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
+---
+
 <!-- Global Attachment Full-Screen Preview Modal (展卷阅读器) -->
 <div
   id="attachment-preview-modal"
@@ -25,7 +31,7 @@
           id="attachment-preview-title"
           class="font-headline text-title-md text-on-surface truncate"
         >
-          附件预览
+          {L(locale, '附件预览', '附件預覽', 'Attachment Preview')}
         </h3>
         <span
           id="attachment-preview-meta"
@@ -41,7 +47,7 @@
           hidden
           class="px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
         >
-          复制全文
+          {L(locale, '复制全文', '複製全文', 'Copy All')}
         </button>
         <a
           id="btn-attachment-preview-download"
@@ -49,15 +55,15 @@
           download
           class="px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors"
         >
-          下载原文件
+          {L(locale, '下载原文件', '下載原始檔', 'Download')}
         </a>
         <button
           id="btn-attachment-preview-close"
           type="button"
-          aria-label="关闭附件预览"
+          aria-label={L(locale, '关闭附件预览', '關閉附件預覽', 'Close preview')}
           class="px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
         >
-          关闭<span class="hidden sm:inline"> Esc</span>
+          {L(locale, '关闭', '關閉', 'Close')}<span class="hidden sm:inline"> Esc</span>
         </button>
       </div>
     </header>

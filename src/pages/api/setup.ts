@@ -1,5 +1,10 @@
 import type { APIRoute } from 'astro';
 import { setAdminCookie } from '../../lib/auth/session';
+import {
+  getDefaultFooterTagline,
+  getDefaultPorchCopy,
+  normalizeSiteLocale,
+} from '../../lib/i18n';
 import { initializeAdminPasswordOnce, isAdminInitialized, saveLLMSettings } from '../../lib/storage/config-repo';
 import { PROVIDER_DEFAULTS } from '../../lib/storage/llm-providers';
 import { saveSiteConfig, validateStudioPath } from '../../lib/storage/site-config-repo';
@@ -20,6 +25,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   }
 
   let body: {
+    locale?: string;
     siteName?: string;
     ownerName?: string;
     siteUrl?: string;
@@ -53,6 +59,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     return Response.json({ ok: false, error: pathCheck.error || '后台路径格式不合法' }, { status: 400 });
   }
 
+  const siteLocale = normalizeSiteLocale(body.locale);
   const siteName = (body.siteName || 'AnyMlog').trim().slice(0, 32) || 'AnyMlog';
   const ownerName = (body.ownerName || siteName).trim().slice(0, 32) || siteName;
   const sealText = Array.from(siteName)[0] || 'A';
@@ -60,9 +67,12 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   try {
     const adminRec = await initializeAdminPasswordOnce(password);
     await saveSiteConfig({
+      locale: siteLocale,
       siteName,
       ownerName,
       sealText,
+      footerTagline: getDefaultFooterTagline(siteLocale),
+      porch: getDefaultPorchCopy(siteLocale),
       siteUrl: (body.siteUrl || '').trim(),
       timeZone: (body.timeZone || '').trim(),
       contactEmail: (body.contactEmail || '').trim(),

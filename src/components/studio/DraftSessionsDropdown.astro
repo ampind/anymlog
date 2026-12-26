@@ -1,4 +1,7 @@
 ---
+import { L, normalizeSiteLocale } from '../../lib/i18n';
+
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 ---
 
 <div class="relative flex items-center gap-gutter-sm shrink-0">
@@ -10,27 +13,27 @@
     class="hidden lg:inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
   >
     <span id="draft-sessions-dot" hidden class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
-    <span>草稿会话 <span id="draft-sessions-count" class="font-mono tabular-nums"></span></span>
+    <span>{L(locale, '草稿会话', '草稿對話', 'Drafts')} <span id="draft-sessions-count" class="font-mono tabular-nums"></span></span>
     <span class="text-[11px] text-on-surface-variant leading-none" aria-hidden="true">▾</span>
   </button>
   <div
     id="draft-sessions-popover"
     hidden
     role="menu"
-    aria-label="最近未发布草稿"
+    aria-label={L(locale, '最近未发布草稿', '最近未發布草稿', 'Recent unpublished drafts')}
     class="fixed top-[56px] right-3 lg:absolute lg:right-0 lg:top-full lg:mt-2 w-[360px] max-w-[calc(100vw-1.5rem)] rounded-md border border-outline-variant bg-surface-container-lowest shadow-sm z-40 overflow-hidden"
   >
     <div
       class="flex items-center justify-between px-gutter-md py-gutter-sm border-b border-outline-variant bg-surface-container-low"
     >
-      <span class="font-body text-label-md text-on-surface-variant">最近未发布草稿</span>
+      <span class="font-body text-label-md text-on-surface-variant">{L(locale, '最近未发布草稿', '最近未發布草稿', 'Recent unpublished drafts')}</span>
       <button
         id="btn-clear-draft-sessions"
         type="button"
         hidden
         class="font-body text-label-md text-on-surface-variant hover:text-accent transition-colors"
       >
-        清空全部
+        {L(locale, '清空全部', '清空全部', 'Clear all')}
       </button>
     </div>
     <div id="draft-sessions-list" class="max-h-[320px] overflow-y-auto divide-y divide-outline-variant"></div>

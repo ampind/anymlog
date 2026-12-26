@@ -1,5 +1,6 @@
 ---
 import type { PostMediaItem } from '../../lib/storage/types';
+import { L, normalizeSiteLocale } from '../../lib/i18n';
 import { formatFileSize, getAttachmentIconName } from '../../lib/media/attachments';
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 }
 
 const { files, mode = 'list' } = Astro.props;
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 
 const previewableFiles = files.filter((f) => f.previewable);
 const downloadOnlyFiles = files.filter((f) => !f.previewable);
@@ -48,7 +50,7 @@ function getDownloadHref(file: PostMediaItem): string {
                     {displayName}
                   </span>
                   <span class="font-mono text-label-md text-on-surface-variant tabular-nums truncate">
-                    {metaText} · 仅支持下载
+                    {metaText} · {L(locale, '仅支持下载', '僅支援下載', 'Download only')}
                   </span>
                 </div>
               </div>
@@ -58,7 +60,7 @@ function getDownloadHref(file: PostMediaItem): string {
                   download={displayName}
                   class="px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  下载
+                  {L(locale, '下载', '下載', 'Download')}
                 </a>
               </div>
             </div>
@@ -99,7 +101,7 @@ function getDownloadHref(file: PostMediaItem): string {
                     data-attachment-name={displayName}
                     class="btn-copy-inline-code px-2 py-0.5 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    复制
+                    {L(locale, '复制', '複製', 'Copy')}
                   </button>
                 )}
                 <button
@@ -111,14 +113,14 @@ function getDownloadHref(file: PostMediaItem): string {
                   data-attachment-kind={file.previewKind || 'text'}
                   class="btn-preview-attachment px-2 py-0.5 rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  展卷
+                  {L(locale, '展卷', '展開', 'Preview')}
                 </button>
                 <a
                   href={downloadHref}
                   download={displayName}
                   class="px-2 py-0.5 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  下载
+                  {L(locale, '下载', '下載', 'Download')}
                 </a>
               </div>
             </div>

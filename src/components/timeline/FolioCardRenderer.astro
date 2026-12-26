@@ -3,6 +3,7 @@ import type { HydratedPostView } from '../../lib/storage/index-engine';
 import FolioCarouselSlides from './FolioCarouselSlides.astro';
 import InlineAttachments from './InlineAttachments.astro';
 import LinkPreviewCards from '../common/LinkPreviewCards.astro';
+import { L, normalizeSiteLocale } from '../../lib/i18n';
 import {
   formatDurationClock,
   formatTimelineTimestamp,
@@ -16,6 +17,7 @@ interface Props {
 
 const { item, viewerName } = Astro.props;
 const { post, skillDef, interaction } = item;
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 const display = skillDef.display;
 const isPrivate = post.visibility === 'private';
 
@@ -275,7 +277,7 @@ const audioPeaks =
                 type="button"
                 class="btn-open-folio-article relative z-10 cursor-pointer w-full py-2.5 px-gutter-md rounded bg-primary folio-stage-btn-border text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary"
               >
-                展卷阅读全文 →
+                {L(locale, '展卷阅读全文 →', '展卷閱讀全文 →', 'Read full post →')}
               </button>
             </div>
           </>
@@ -298,7 +300,7 @@ const audioPeaks =
               type="button"
               class="btn-open-folio-article relative z-10 cursor-pointer w-full py-2.5 px-gutter-md rounded bg-primary folio-stage-btn-border text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary"
             >
-              展卷阅读全文 →
+              {L(locale, '展卷阅读全文 →', '展卷閱讀全文 →', 'Read full post →')}
             </button>
           </div>
         )}
@@ -312,7 +314,7 @@ const audioPeaks =
                     <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
                       lock
                     </span>
-                    <span>私密</span>
+                    <span>{L(locale, '私密', '私密', 'Private')}</span>
                   </span>
                 )}
                 <time class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
@@ -320,7 +322,7 @@ const audioPeaks =
                 </time>
                 {post.readTimeMinutes && (
                   <span class="font-body text-label-md text-on-surface-variant">
-                    约 {post.readTimeMinutes} 分钟阅读
+                    {L(locale, `约 ${post.readTimeMinutes} 分钟阅读`, `約 ${post.readTimeMinutes} 分鐘閱讀`, `~${post.readTimeMinutes} min read`)}
                   </span>
                 )}
               </div>
@@ -396,7 +398,7 @@ const audioPeaks =
             <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
               lock
             </span>
-            <span>私密</span>
+            <span>{L(locale, '私密', '私密', 'Private')}</span>
           </span>
         )
       }

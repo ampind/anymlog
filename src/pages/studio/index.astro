@@ -22,6 +22,7 @@ import { getHeadlessApiConfigForAdmin } from '../../lib/storage/headless-api-rep
 import { listAllThemes } from '../../lib/storage/themes-repo';
 import { resolveMcpPublicOrigin } from '../../lib/mcp/oauth';
 import { formatCommentTime } from '../../lib/markdown';
+import { L, normalizeSiteLocale, t } from '../../lib/i18n';
 import { getAccessControlAdminView } from '../../lib/storage/access-mode-repo';
 import { toShanghaiDateParts } from '../../lib/storage/posts-repo';
 import {
@@ -105,9 +106,10 @@ const initialPostsJson = JSON.stringify(
   }))
 );
 const site = Astro.locals.siteConfig;
+const locale = normalizeSiteLocale(site?.locale);
 const siteName = site?.siteName || 'AnyMlog';
 const ownerName = site?.ownerName || siteName;
-const sealText = Array.from(site?.sealText || '松')[0] || '松';
+const sealText = Array.from(site?.sealText || 'A')[0] || 'A';
 const sealImage = site?.sealImage || null;
 const activeThemeName = Astro.locals.activeTheme?.name || '素笺松墨';
 const headlessApiBaseEndpoint = `${siteBaseUrl}/api/v1`;
@@ -122,7 +124,7 @@ const initialHeadlessApiJson = JSON.stringify({
 });
 ---
 
-<BaseLayout title={`${siteName} · 后台`} isStudio={true}>
+<BaseLayout title={t(locale, 'studio.pageTitle', { siteName })} isStudio={true}>
   <div
     id="studio-app-root"
     data-studio-path={studioPath}
@@ -167,24 +169,24 @@ const initialHeadlessApiJson = JSON.stringify({
                 >
               )
             }
-            <span class="font-headline text-title-lg text-on-surface truncate">{siteName} · 后台</span>
+            <span class="font-headline text-title-lg text-on-surface truncate">{t(locale, 'studio.pageTitle', { siteName })}</span>
           </button>
           <a
             href="/timeline"
             target="_blank"
             class="inline-flex items-center gap-gutter-xs font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change rounded-sm mt-gutter-xs"
           >
-            <span>↗ 查看网站主页</span>
+            <span>{t(locale, 'studio.viewFrontend')}</span>
           </a>
         </div>
 
         <!-- Grouped 9-Item Navigation Menu -->
         <nav
           class="px-gutter-md py-gutter-md flex flex-col gap-gutter-lg overflow-y-auto"
-          aria-label="后台功能菜单"
+          aria-label={t(locale, 'nav.menu')}
         >
           <div class="flex flex-col gap-gutter-xs">
-            <div class="px-gutter-sm font-body text-label-md text-on-surface-variant">日常创作</div>
+            <div class="px-gutter-sm font-body text-label-md text-on-surface-variant">{t(locale, 'studio.navGroupDaily')}</div>
             <button
               type="button"
               data-view="view-dashboard"
@@ -192,7 +194,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm bg-primary text-on-primary transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">dashboard</span>
-              <span>后台首页</span>
+              <span>{t(locale, 'studio.navDashboard')}</span>
             </button>
             <button
               type="button"
@@ -200,7 +202,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">edit_note</span>
-              <span>内容发布</span>
+              <span>{t(locale, 'studio.navWrite')}</span>
             </button>
             <button
               type="button"
@@ -208,12 +210,12 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">article</span>
-              <span>内容列表</span>
+              <span>{t(locale, 'studio.navPosts')}</span>
             </button>
           </div>
 
           <div class="flex flex-col gap-gutter-xs">
-            <div class="px-gutter-sm font-body text-label-md text-on-surface-variant">访问限制</div>
+            <div class="px-gutter-sm font-body text-label-md text-on-surface-variant">{t(locale, 'studio.navGroupAccess')}</div>
             <button
               type="button"
               data-view="view-guests"
@@ -221,7 +223,7 @@ const initialHeadlessApiJson = JSON.stringify({
             >
               <span class="inline-flex items-center gap-gutter-sm">
                 <span class="material-symbols-outlined text-[18px]">group</span>
-                <span>访客与准入</span>
+                <span>{t(locale, 'studio.navAccess')}</span>
               </span>
               <span
                 id="sidebar-pending-badge"
@@ -237,7 +239,7 @@ const initialHeadlessApiJson = JSON.stringify({
 
           <div class="flex flex-col gap-gutter-xs">
             <div class="px-gutter-sm font-body text-label-md text-on-surface-variant">
-              智能与连接
+              {t(locale, 'studio.navGroupAi')}
             </div>
             <button
               type="button"
@@ -245,7 +247,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">tune</span>
-              <span>全局提示词</span>
+              <span>{t(locale, 'studio.navSystemPrompt')}</span>
             </button>
             <button
               type="button"
@@ -253,7 +255,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
-              <span>内容分类 Skill</span>
+              <span>{t(locale, 'studio.navSkills')}</span>
             </button>
             <button
               type="button"
@@ -261,7 +263,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">psychology</span>
-              <span>LLM 设置</span>
+              <span>{t(locale, 'studio.navLlm')}</span>
             </button>
             <button
               type="button"
@@ -269,7 +271,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">hub</span>
-              <span>MCP 管理</span>
+              <span>{t(locale, 'studio.navMcp')}</span>
             </button>
             <button
               type="button"
@@ -277,13 +279,13 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">api</span>
-              <span>Headless API</span>
+              <span>{t(locale, 'studio.navApi')}</span>
             </button>
           </div>
 
           <div class="flex flex-col gap-gutter-xs">
             <div class="px-gutter-sm font-body text-label-md text-on-surface-variant">
-              基础设置
+              {t(locale, 'studio.navGroupBasic')}
             </div>
             <button
               type="button"
@@ -291,7 +293,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">badge</span>
-              <span>站点信息</span>
+              <span>{t(locale, 'studio.navSiteInfo')}</span>
             </button>
             <button
               type="button"
@@ -299,7 +301,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">palette</span>
-              <span>模板设置</span>
+              <span>{t(locale, 'studio.navAppearance')}</span>
             </button>
             <button
               type="button"
@@ -307,7 +309,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">link</span>
-              <span>后台管理地址</span>
+              <span>{t(locale, 'studio.navPath')}</span>
             </button>
             <button
               type="button"
@@ -315,7 +317,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">lock</span>
-              <span>密码更新</span>
+              <span>{t(locale, 'studio.navPassword')}</span>
             </button>
             <button
               type="button"
@@ -323,7 +325,7 @@ const initialHeadlessApiJson = JSON.stringify({
               class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
             >
               <span class="material-symbols-outlined text-[18px]">cloud_sync</span>
-              <span>数据备份</span>
+              <span>{t(locale, 'studio.navBackup')}</span>
             </button>
           </div>
         </nav>
@@ -337,7 +339,7 @@ const initialHeadlessApiJson = JSON.stringify({
           class="w-full inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-accent hover:bg-surface-container transition-colors text-left"
         >
           <span class="material-symbols-outlined text-[18px]">logout</span>
-          <span>退出登录</span>
+          <span>{t(locale, 'common.logout')}</span>
         </button>
       </div>
     </aside>
@@ -351,9 +353,9 @@ const initialHeadlessApiJson = JSON.stringify({
             class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant"
           >
             <div class="flex flex-col gap-gutter-xs">
-              <h1 class="font-headline text-headline-md text-on-surface">你好，{site?.ownerName || siteName}</h1>
+              <h1 class="font-headline text-headline-md text-on-surface">{t(locale, 'studio.dashGreeting', { name: site?.ownerName || siteName })}</h1>
               <p class="font-body text-body-sm text-on-surface-variant">
-                管理内容、发布新动态，或处理访客申请。
+                {t(locale, 'studio.dashSubtitle')}
               </p>
             </div>
             <button
@@ -361,7 +363,7 @@ const initialHeadlessApiJson = JSON.stringify({
               type="button"
               class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
             >
-              <span>+ 发布新内容</span>
+              <span>{L(locale, '+ 发布新内容', '+ 發布新內容', '+ New Post')}</span>
             </button>
           </div>
 
@@ -370,14 +372,14 @@ const initialHeadlessApiJson = JSON.stringify({
               class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs"
             >
               <span class="font-body text-label-md text-on-surface-variant"
-                >总内容（本月 +{thisMonthCount}）</span
+                >{L(locale, `总内容（本月 +${thisMonthCount}）`, `總內容（本月 +${thisMonthCount}）`, `Total Posts (+${thisMonthCount} this month)`)}</span
               >
               <div
                 id="dash-posts-count"
                 class="font-headline text-headline-md text-on-surface tabular-nums"
               >
                 {allPosts.length}
-                <span class="font-body text-body-sm text-on-surface-variant">则</span>
+                <span class="font-body text-body-sm text-on-surface-variant">{L(locale, '则', '則', '')}</span>
               </div>
             </div>
 
@@ -385,27 +387,27 @@ const initialHeadlessApiJson = JSON.stringify({
               class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs"
             >
               <span class="font-body text-label-md text-on-surface-variant"
-                >内容分类 Skill · 活跃标签 {activeTags.length}</span
+                >{L(locale, `内容分类 Skill · 活跃标签 ${activeTags.length}`, `內容分類 Skill · 活躍標籤 ${activeTags.length}`, `Post Skills · ${activeTags.length} tags`)}</span
               >
               <div
                 id="dash-skill-count"
                 class="font-headline text-headline-md text-on-surface tabular-nums"
               >
                 {allSkills.length}
-                <span class="font-body text-body-sm text-on-surface-variant">个</span>
+                <span class="font-body text-body-sm text-on-surface-variant">{L(locale, '个', '個', '')}</span>
               </div>
             </div>
 
             <div
               class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs"
             >
-              <span class="font-body text-label-md text-on-surface-variant">白名单成员</span>
+              <span class="font-body text-label-md text-on-surface-variant">{L(locale, '白名单成员', '白名單成員', 'Whitelisted Guests')}</span>
               <div
                 id="dash-whitelist-count"
                 class="font-headline text-headline-md text-on-surface tabular-nums"
               >
                 {guestsData.whitelist.length}
-                <span class="font-body text-body-sm text-on-surface-variant">位</span>
+                <span class="font-body text-body-sm text-on-surface-variant">{L(locale, '位', '位', '')}</span>
               </div>
             </div>
 
@@ -413,26 +415,26 @@ const initialHeadlessApiJson = JSON.stringify({
               class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs cursor-pointer hover:border-primary transition-colors"
               data-jump-view="view-guests"
             >
-              <span class="font-body text-label-md text-on-surface-variant">待审核申请</span>
+              <span class="font-body text-label-md text-on-surface-variant">{L(locale, '待审核申请', '待審核申請', 'Pending Requests')}</span>
               <div
                 id="dash-pending-count"
                 class="font-headline text-headline-md text-accent tabular-nums"
               >
                 {guestsData.pendingKnocks.length}
-                <span class="font-body text-body-sm text-on-surface-variant">位</span>
+                <span class="font-body text-body-sm text-on-surface-variant">{L(locale, '位', '位', '')}</span>
               </div>
             </div>
           </div>
 
           <div class="flex flex-col gap-gutter-md">
             <div class="flex items-center justify-between">
-              <h2 class="font-headline text-title-lg text-on-surface">最新老友留言</h2>
+              <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '最新留言', '最新留言', 'Latest Comments')}</h2>
               <button
                 type="button"
                 data-jump-view="view-posts"
                 class="font-body text-label-md text-primary hover:underline"
               >
-                查看全部内容 →
+                {L(locale, '查看全部内容 →', '檢視全部內容 →', 'View All Posts →')}
               </button>
             </div>
             <ul
@@ -442,7 +444,7 @@ const initialHeadlessApiJson = JSON.stringify({
               {
                 latestComments.length === 0 ? (
                   <li class="p-gutter-lg text-center font-body text-body-sm text-on-surface-variant">
-                    暂无老友新留言
+                    {L(locale, '暂无新留言', '暫無新留言', 'No comments yet')}
                   </li>
                 ) : (
                   latestComments.map((item) => (
@@ -460,7 +462,7 @@ const initialHeadlessApiJson = JSON.stringify({
                             {formatCommentTime(item.comment.createdAt)}
                           </span>
                           <span class="font-body text-label-md text-on-surface-variant">
-                            · 《{item.postTitle}》
+                            · {locale === 'en' ? item.postTitle : `《${item.postTitle}》`}
                           </span>
                         </div>
                         <p class="font-body text-body-sm text-on-surface">{item.comment.content}</p>
@@ -471,13 +473,13 @@ const initialHeadlessApiJson = JSON.stringify({
                           target="_blank"
                           class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors"
                         >
-                          查看
+                          {L(locale, '查看', '檢視', 'View')}
                         </a>
                         <button
                           type="button"
                           class="btn-dash-remove-comment px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors"
                         >
-                          移除
+                          {L(locale, '移除', '移除', 'Remove')}
                         </button>
                       </div>
                     </li>
@@ -495,10 +497,10 @@ const initialHeadlessApiJson = JSON.stringify({
           >
             <div class="hidden lg:flex flex-col gap-gutter-xs">
               <h1 class="font-headline text-headline-md text-on-surface">
-                内容发布 · AI Agent 创作台
+                {L(locale, '内容发布 · AI Agent 创作台', '內容發布 · AI Agent 創作台', 'New Post · AI Studio')}
               </h1>
               <span id="publish-subtitle" class="font-body text-body-sm text-on-surface-variant">
-                像聊天一样输入想法与素材，点击草稿卡片即可在右侧预览并发布
+                {L(locale, '像聊天一样输入想法与素材，点击草稿卡片即可在右侧预览并发布', '像聊天一樣輸入想法與素材，點擊草稿卡片即可於右側預覽並發布', 'Chat with your ideas and attachments, then preview and publish on the right')}
               </span>
             </div>
             <DraftSessionsDropdown />
@@ -508,8 +510,8 @@ const initialHeadlessApiJson = JSON.stringify({
             <!-- Left / Main: Borderless Pure Color Chat Stream + Unified Bottom Input Bar -->
             <div id="publish-chat-pane" class="flex-1 min-w-0 flex flex-col justify-between gap-gutter-md">
               <div class="hidden lg:flex shrink-0 items-center gap-2">
-                <button id="btn-new-chat" type="button" class="h-7 px-2.5 rounded border border-outline-variant bg-surface-container-lowest font-body text-[13px] text-on-surface hover:border-primary hover:text-primary transition-colors">+ 新对话</button>
-                <button id="btn-discard-draft" type="button" hidden class="h-7 px-2 rounded bg-transparent font-body text-[13px] text-on-surface-variant hover:text-accent transition-colors">丢弃当前对话</button>
+                <button id="btn-new-chat" type="button" class="h-7 px-2.5 rounded border border-outline-variant bg-surface-container-lowest font-body text-[13px] text-on-surface hover:border-primary hover:text-primary transition-colors">{L(locale, '+ 新对话', '+ 新對話', '+ New Chat')}</button>
+                <button id="btn-discard-draft" type="button" hidden class="h-7 px-2 rounded bg-transparent font-body text-[13px] text-on-surface-variant hover:text-accent transition-colors">{L(locale, '丢弃当前对话', '丟棄目前對話', 'Discard Chat')}</button>
               </div>
               <div
                 id="publish-chat-stream"
@@ -517,12 +519,15 @@ const initialHeadlessApiJson = JSON.stringify({
               >
                 <!-- Initial Welcome Greeting Bubble (Borderless pure surface-container-low block) -->
                 <div class="flex flex-col items-start gap-gutter-xs">
-                  <span class="font-body text-label-md text-primary">AI 助手</span>
+                  <span class="font-body text-label-md text-primary">{L(locale, 'AI 助手', 'AI 助手', 'AI Assistant')}</span>
                   <div class="max-w-xl bg-surface-container-low rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
                     <p class="font-body text-body-md text-on-surface leading-relaxed">
-                      今天想记下些什么？直接发几句随想、拖入照片/音视频，或点下方麦克风口述一段录音皆可。我会为您自动匹配合适的
-                      <span class="text-primary font-medium">Skill</span> 与既有
-                      <span class="text-primary font-medium">#标签</span> 并生成预览卡片。
+                      {L(
+                        locale,
+                        '今天想记下些什么？直接发几句随想、拖入照片/音视频，或点下方麦克风口述一段录音皆可。我会为您自动匹配合适的 Skill 与既有 #标签 并生成预览卡片。',
+                        '今天想記下些什麼？直接發幾句隨想、拖入照片/影音，或點下方麥克風口述一段錄音皆可。我會為您自動配對合適的 Skill 與既有 #標籤 並產生預覽卡片。',
+                        'What is on your mind today? Send rough notes, drop photos/audio/video, or record a voice note — I will match the right Skill & #tags and draft a live preview card.'
+                      )}
                     </p>
                   </div>
                 </div>
@@ -671,32 +676,32 @@ const initialHeadlessApiJson = JSON.stringify({
         <section id="view-posts" hidden class="studio-view flex flex-col gap-gutter-md">
           <div class="sticky top-0 z-20 bg-surface/95 backdrop-blur-sm border-b border-outline-variant/80 -mx-[16px] px-[16px] -mt-[14px] pt-3 pb-3 lg:mx-0 lg:px-0 lg:-mt-2 lg:pt-2 flex flex-col gap-2.5 lg:gap-3">
             <div class="hidden lg:flex items-center justify-between gap-gutter-sm">
-              <h1 class="font-headline text-headline-md text-on-surface">内容列表</h1>
-              <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="按月翻页">
-                <button id="btn-posts-prev-month" type="button" aria-label="上一月" class="w-7 h-7 rounded border border-outline-variant bg-surface-container-lowest inline-flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span></button>
-                <select id="posts-month-select" aria-label="选择年月" class="studio-select h-7 py-0 pl-2.5 bg-surface-container-lowest border border-outline-variant rounded font-mono text-[12px] text-on-surface focus:outline-none focus:border-primary"></select>
-                <button id="btn-posts-next-month" type="button" aria-label="下一月" class="w-7 h-7 rounded border border-outline-variant bg-surface-container-lowest inline-flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span></button>
+              <h1 class="font-headline text-headline-md text-on-surface">{t(locale, 'studio.navPosts')}</h1>
+              <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label={L(locale, '按月翻页', '按月翻頁', 'Monthly pagination')}>
+                <button id="btn-posts-prev-month" type="button" aria-label={L(locale, '上一月', '上一月', 'Previous month')} class="w-7 h-7 rounded border border-outline-variant bg-surface-container-lowest inline-flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span></button>
+                <select id="posts-month-select" aria-label={L(locale, '选择年月', '選擇年月', 'Select month')} class="studio-select h-7 py-0 pl-2.5 bg-surface-container-lowest border border-outline-variant rounded font-mono text-[12px] text-on-surface focus:outline-none focus:border-primary"></select>
+                <button id="btn-posts-next-month" type="button" aria-label={L(locale, '下一月', '下一月', 'Next month')} class="w-7 h-7 rounded border border-outline-variant bg-surface-container-lowest inline-flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span></button>
               </div>
             </div>
 
             <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-2.5 lg:gap-gutter-md">
               <div class="relative flex-1 min-w-0 lg:min-w-[200px]">
                 <span aria-hidden="true" class="material-symbols-outlined text-[18px] lg:text-[16px] text-on-surface-variant absolute left-3 lg:left-gutter-sm top-1/2 -translate-y-1/2 pointer-events-none">search</span>
-                <input id="posts-search-input" type="text" placeholder="搜索标题、正文或 #标签..." class="w-full h-[38px] lg:h-9 pl-9 lg:pl-8 pr-gutter-md bg-surface-container-lowest border border-outline-variant rounded-[6px] lg:rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary" />
+                <input id="posts-search-input" type="text" placeholder={L(locale, '搜索标题、正文或 #标签...', '搜尋標題、內文或 #標籤...', 'Search titles, content, or #tags...')} class="w-full h-[38px] lg:h-9 pl-9 lg:pl-8 pr-gutter-md bg-surface-container-lowest border border-outline-variant rounded-[6px] lg:rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary" />
               </div>
 
-              <div id="mobile-posts-vis-pills" class="flex lg:hidden items-center gap-2 overflow-x-auto pb-0.5" role="tablist" aria-label="按可见性筛选">
-                <button type="button" data-vis-pill="all" class="posts-vis-pill h-7 px-3 rounded-full bg-primary text-on-primary font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors"><span>全部</span><span id="mobile-vis-count-all" class="font-mono tabular-nums opacity-90">{allPosts.length}</span></button>
-                <button type="button" data-vis-pill="public" class="posts-vis-pill h-7 px-3 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors"><span>公开</span><span id="mobile-vis-count-public" class="font-mono tabular-nums">{allPosts.filter((x) => x.post.visibility !== 'private').length}</span></button>
-                <button type="button" data-vis-pill="private" class="posts-vis-pill h-7 px-3 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors"><span>私密</span><span id="mobile-vis-count-private" class="font-mono tabular-nums">{allPosts.filter((x) => x.post.visibility === 'private').length}</span></button>
+              <div id="mobile-posts-vis-pills" class="flex lg:hidden items-center gap-2 overflow-x-auto pb-0.5" role="tablist" aria-label={L(locale, '按可见性筛选', '依可見性篩選', 'Filter by visibility')}>
+                <button type="button" data-vis-pill="all" class="posts-vis-pill h-7 px-3 rounded-full bg-primary text-on-primary font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors"><span>{t(locale, 'common.all')}</span><span id="mobile-vis-count-all" class="font-mono tabular-nums opacity-90">{allPosts.length}</span></button>
+                <button type="button" data-vis-pill="public" class="posts-vis-pill h-7 px-3 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors"><span>{t(locale, 'common.public')}</span><span id="mobile-vis-count-public" class="font-mono tabular-nums">{allPosts.filter((x) => x.post.visibility !== 'private').length}</span></button>
+                <button type="button" data-vis-pill="private" class="posts-vis-pill h-7 px-3 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors"><span>{t(locale, 'timeline.privateBadge')}</span><span id="mobile-vis-count-private" class="font-mono tabular-nums">{allPosts.filter((x) => x.post.visibility === 'private').length}</span></button>
               </div>
 
-              <select id="posts-skill-filter" aria-label="按内容分类筛选" class="hidden lg:block studio-select h-9 pl-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary">
-                <option value="all">全部内容</option>
+              <select id="posts-skill-filter" aria-label={L(locale, '按内容分类筛选', '依內容分類篩選', 'Filter by Skill')} class="hidden lg:block studio-select h-9 pl-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary">
+                <option value="all">{t(locale, 'timeline.allTags')}</option>
                 {allSkills.map((sk) => <option value={sk.slug}>{sk.name}</option>)}
               </select>
-              <select id="posts-visibility-filter" aria-label="按可见性筛选" class="hidden lg:block studio-select h-9 pl-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary">
-                <option value="all">全部状态</option><option value="public">公开</option><option value="private">私密</option>
+              <select id="posts-visibility-filter" aria-label={L(locale, '按可见性筛选', '依可見性篩選', 'Filter by visibility')} class="hidden lg:block studio-select h-9 pl-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary">
+                <option value="all">{L(locale, '全部状态', '全部狀態', 'All Visibility')}</option><option value="public">{t(locale, 'common.public')}</option><option value="private">{t(locale, 'timeline.privateBadge')}</option>
               </select>
             </div>
 
@@ -740,24 +745,23 @@ const initialHeadlessApiJson = JSON.stringify({
         <!-- ==================== ⑤ 全局提示词页 (data/config/SYSTEM.md) ==================== -->
         <section id="view-system-prompt" hidden class="studio-view flex flex-col gap-gutter-lg">
           <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-outline-variant">
-            <h1 class="font-headline text-headline-md text-on-surface">全局提示词</h1>
+            <h1 class="font-headline text-headline-md text-on-surface">{t(locale, 'studio.navSystemPrompt')}</h1>
             <p class="font-body text-body-sm text-on-surface-variant">
-              定义 AI 助手的全局写作风格、语言禁忌与标签规范；每次创作都会自动遵循这些规范，并同步共享给外部
-              MCP 客户端
+              {L(locale, '定义 AI 助手的全局写作风格、语言禁忌与标签规范；每次创作都会自动遵循这些规范，并同步共享给外部 MCP 客户端', '定義 AI 助手的全域寫作風格、語言禁忌與標籤規範；每次創作都會自動遵循這些規範，並同步分享給外部 MCP 用戶端', 'Define global AI writing voice, rules, and tagging guidelines shared with Studio and external MCP clients')}
             </p>
           </div>
 
           <div class="max-w-4xl bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
               <code class="font-mono text-body-sm font-medium text-primary">data/config/SYSTEM.md</code>
-              <span class="font-mono text-mono-sm text-on-surface-variant">支持变量：{"{siteName}"}、{"{ownerName}"}</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">{L(locale, '支持变量：', '支援變數：', 'Variables: ')}{"{siteName}"} / {"{ownerName}"}</span>
             </div>
             <textarea id="system-prompt-editor" rows="19" spellcheck="false" class="w-full p-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-mono text-mono-sm leading-relaxed text-on-surface focus:outline-none focus:border-primary resize-y">{systemPrompt}</textarea>
             <div class="pt-gutter-md border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
-              <button id="btn-reset-system-prompt" type="button" class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-primary hover:border-primary transition-colors">恢复默认模板</button>
+              <button id="btn-reset-system-prompt" type="button" class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-primary hover:border-primary transition-colors">{L(locale, '恢复默认模板', '恢復預設範本', 'Reset Default')}</button>
               <div class="flex items-center gap-gutter-md">
                 <span id="system-prompt-feedback" class="font-body text-label-md text-primary"></span>
-                <button id="btn-save-system-prompt" type="button" class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors">保存全局提示词</button>
+                <button id="btn-save-system-prompt" type="button" class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors">{L(locale, '保存全局提示词', '儲存全域提示詞', 'Save Prompt')}</button>
               </div>
             </div>
           </div>
@@ -771,14 +775,14 @@ const initialHeadlessApiJson = JSON.stringify({
             class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant"
           >
             <div class="flex flex-col gap-gutter-xs">
-              <h1 class="font-headline text-headline-md text-on-surface">内容分类 Skill 管理</h1>
+              <h1 class="font-headline text-headline-md text-on-surface">{t(locale, 'studio.navSkills')}</h1>
               <p class="font-body text-body-sm text-on-surface-variant">
-                本站通过 Skill 文件管理内容分类——增删一个分类 Skill 即增删一个内容分类，并同时定义该分类的 AI 写作风格与前台展示样式；保存后前后台与外部 AI 实时同步
+                {L(locale, '本站通过 Skill 文件管理内容分类——增删一个分类 Skill 即增删一个内容分类，并同时定义该分类的 AI 写作风格与前台展示样式；保存后前后台与外部 AI 实时同步', '本站透過 Skill 檔案管理內容分類——增刪一個分類 Skill 即增刪一個內容分類，並同時定義該分類的 AI 寫作風格與前台展示樣式；儲存後前後台與外部 AI 即時同步', 'Each Skill file defines a post category, its AI writing instructions, and its frontend card layout')}
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
-              <button id="btn-add-skill" type="button" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors">+ 新增分类 Skill</button>
-              <button id="btn-reset-all-skills" type="button" class="px-gutter-md py-gutter-sm rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors">重置出厂设置</button>
+              <button id="btn-add-skill" type="button" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors">{L(locale, '+ 新增分类 Skill', '+ 新增分類 Skill', '+ New Skill')}</button>
+              <button id="btn-reset-all-skills" type="button" class="px-gutter-md py-gutter-sm rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors">{L(locale, '重置出厂设置', '重設出廠設定', 'Reset Defaults')}</button>
             </div>
           </div>
 
@@ -802,8 +806,7 @@ const initialHeadlessApiJson = JSON.stringify({
                   >
                 </div>
                 <p class="font-body text-label-md text-on-surface-variant">
-                  顶部 YAML 配置分类 Skill 名称、触发场景与页面样式（container / font / media /
-                  fold），下方正文编写该分类 Skill 的 AI 写作规范
+                  {L(locale, '顶部 YAML 配置分类 Skill 名称、触发场景与页面样式（container / font / media / fold），下方正文编写该分类 Skill 的 AI 写作规范', '頂部 YAML 設定分類 Skill 名稱、觸發場景與頁面樣式（container / font / media / fold），下方正文編寫該分類 Skill 的 AI 寫作規範', 'Configure Skill name, trigger, and layout (container / font / media / fold) in YAML frontmatter, and write AI writing guidelines below')}
                 </p>
               </div>
 
@@ -816,8 +819,8 @@ const initialHeadlessApiJson = JSON.stringify({
 
               <div class="pt-gutter-md border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
                 <div class="flex items-center gap-gutter-sm">
-                  <button id="btn-delete-skill" type="button" class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors">删除此分类 Skill</button>
-                  <button id="btn-reset-one-skill" type="button" hidden class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-primary hover:border-primary transition-colors">恢复默认模板</button>
+                  <button id="btn-delete-skill" type="button" class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors">{L(locale, '删除此分类 Skill', '刪除此分類 Skill', 'Delete Skill')}</button>
+                  <button id="btn-reset-one-skill" type="button" hidden class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-primary hover:border-primary transition-colors">{L(locale, '恢复默认模板', '恢復預設範本', 'Reset Default')}</button>
                 </div>
                 <div class="flex items-center gap-gutter-md">
                   <span id="skill-save-feedback" class="font-body text-label-md text-primary"></span>
@@ -826,7 +829,7 @@ const initialHeadlessApiJson = JSON.stringify({
                     type="button"
                     class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
                   >
-                    保存分类 Skill
+                    {L(locale, '保存分类 Skill', '儲存分類 Skill', 'Save Skill')}
                   </button>
                 </div>
               </div>
@@ -839,9 +842,9 @@ const initialHeadlessApiJson = JSON.stringify({
           <div
             class="flex flex-wrap items-baseline justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant"
           >
-            <h1 class="font-headline text-headline-md text-on-surface">LLM 与联网查证设置</h1>
+            <h1 class="font-headline text-headline-md text-on-surface">{L(locale, 'LLM 与联网查证设置', 'LLM 與聯網查證設定', 'AI Model & Web Search')}</h1>
             <span class="font-body text-body-sm text-on-surface-variant">
-              配置以 AES-256-GCM 加密持久化保存在服务端，跨设备可用
+              {L(locale, '配置以 AES-256-GCM 加密持久化保存在服务端，跨设备可用', '設定以 AES-256-GCM 加密持久化儲存於伺服器端，跨裝置可用', 'Encrypted with AES-256-GCM on your server and synced across devices')}
             </span>
           </div>
 
@@ -851,7 +854,7 @@ const initialHeadlessApiJson = JSON.stringify({
             class="w-full bg-surface-container-low border border-outline-variant rounded-md overflow-hidden"
           >
             <div class="px-gutter-lg py-gutter-md border-b border-outline-variant">
-              <h2 class="font-headline text-title-lg text-on-surface">大语言模型</h2>
+              <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '大语言模型', '大語言模型', 'Language Model')}</h2>
             </div>
 
             <div class="px-gutter-lg divide-y divide-outline-variant">
@@ -859,7 +862,7 @@ const initialHeadlessApiJson = JSON.stringify({
                 class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm py-gutter-md"
               >
                 <label for="llm-provider" class="font-body text-body-sm font-medium text-on-surface"
-                  >服务商</label
+                  >{L(locale, '服务商', '服務商', 'Provider')}</label
                 >
                 <select
                   id="llm-provider"
@@ -920,7 +923,7 @@ const initialHeadlessApiJson = JSON.stringify({
               >
                 <label
                   for="llm-model-name"
-                  class="font-body text-body-sm font-medium text-on-surface">模型名</label
+                  class="font-body text-body-sm font-medium text-on-surface">{L(locale, '模型名', '模型名稱', 'Model Name')}</label
                 >
                 <input
                   id="llm-model-name"
@@ -936,10 +939,10 @@ const initialHeadlessApiJson = JSON.stringify({
                 <div class="flex flex-col gap-0.5">
                   <label
                     for="llm-context-len"
-                    class="font-body text-body-sm font-medium text-on-surface">上下文长度</label
+                    class="font-body text-body-sm font-medium text-on-surface">{L(locale, '上下文长度', '上下文長度', 'Context Window')}</label
                   >
                   <span class="font-body text-label-md text-on-surface-variant"
-                    >选不超过模型实际上下文的最大一档</span
+                    >{L(locale, '选不超过模型实际上下文的最大一档', '選不超過模型實際上下文的最大一檔', 'Choose the largest tier within your model limit')}</span
                   >
                 </div>
                 <select
@@ -961,10 +964,10 @@ const initialHeadlessApiJson = JSON.stringify({
               >
                 <div class="flex flex-col gap-0.5 max-w-md">
                   <span class="font-body text-body-sm font-medium text-on-surface"
-                    >开启模型多模态识别</span
+                    >{L(locale, '开启模型多模态识别', '開啟模型多模態識別', 'Multimodal Input')}</span
                   >
                   <span class="font-body text-label-md text-on-surface-variant">
-                    勾选后发送的图片、视频（自动抽帧）或录音会交由模型识别理解
+                    {L(locale, '勾选后发送的图片、视频（自动抽帧）或录音会交由模型识别理解', '勾選後傳送的圖片、影片（自動抽幀）或錄音會交由模型識別理解', 'Send attached images, video frames, or audio to the model for understanding')}
                   </span>
                 </div>
                 <div class="flex flex-wrap items-center gap-gutter-md shrink-0">
@@ -975,7 +978,7 @@ const initialHeadlessApiJson = JSON.stringify({
                       checked={llmSettings.multimodal.image}
                       class="w-4 h-4 accent-primary rounded border-outline-variant"
                     />
-                    <span>解析图片</span>
+                    <span>{L(locale, '解析图片', '解析圖片', 'Images')}</span>
                   </label>
                   <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface cursor-pointer">
                     <input
@@ -984,7 +987,7 @@ const initialHeadlessApiJson = JSON.stringify({
                       checked={llmSettings.multimodal.video}
                       class="w-4 h-4 accent-primary rounded border-outline-variant"
                     />
-                    <span>解析视频</span>
+                    <span>{L(locale, '解析视频', '解析影片', 'Videos')}</span>
                   </label>
                   <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface cursor-pointer">
                     <input
@@ -993,7 +996,7 @@ const initialHeadlessApiJson = JSON.stringify({
                       checked={llmSettings.multimodal.audio}
                       class="w-4 h-4 accent-primary rounded border-outline-variant"
                     />
-                    <span>解析音频</span>
+                    <span>{L(locale, '解析音频', '解析音訊', 'Audio')}</span>
                   </label>
                 </div>
               </div>
@@ -1008,7 +1011,7 @@ const initialHeadlessApiJson = JSON.stringify({
                   type="button"
                   class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
                 >
-                  测试连接
+                  {L(locale, '测试连接', '測試連線', 'Test Connection')}
                 </button>
                 <span id="llm-test-status" class="font-body text-label-md text-on-surface-variant"
                 ></span>
@@ -1019,7 +1022,7 @@ const initialHeadlessApiJson = JSON.stringify({
                   type="submit"
                   class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
                 >
-                  保存设置
+                  {L(locale, '保存设置', '儲存設定', 'Save Settings')}
                 </button>
               </div>
             </div>
@@ -1031,15 +1034,15 @@ const initialHeadlessApiJson = JSON.stringify({
             class="w-full bg-surface-container-low border border-outline-variant rounded-md overflow-hidden"
           >
             <div class="px-gutter-lg py-gutter-md border-b border-outline-variant">
-              <h2 class="font-headline text-title-lg text-on-surface">联网查证</h2>
+              <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '联网查证', '聯網查證', 'Web Search')}</h2>
             </div>
 
             <div class="px-gutter-lg divide-y divide-outline-variant">
               <div class="flex items-center justify-between gap-gutter-md py-gutter-md">
                 <div class="flex flex-col gap-0.5 max-w-md">
-                  <span class="font-body text-body-sm font-medium text-on-surface">启用联网查证</span>
+                  <span class="font-body text-body-sm font-medium text-on-surface">{L(locale, '启用联网查证', '啟用聯網查證', 'Enable Web Search')}</span>
                   <span class="font-body text-label-md text-on-surface-variant">
-                    开启后，当随想中遇到书名、典故、年代或新概念需要核实时，助手会自动联网检索求证
+                    {L(locale, '开启后，当随想中遇到书名、典故、年代或新概念需要核实时，助手会自动联网检索求证', '開啟後，當隨想中遇到書名、典故、年代或新概念需要核實時，助手會自動聯網檢索求證', 'Allow the AI assistant to search the web when fact-checking books, dates, or references')}
                   </span>
                 </div>
                 <button
@@ -1047,7 +1050,7 @@ const initialHeadlessApiJson = JSON.stringify({
                   type="button"
                   role="switch"
                   aria-checked={llmSettings.webSearch.enabled ? 'true' : 'false'}
-                  aria-label="启用联网查证"
+                  aria-label={L(locale, '启用联网查证', '啟用聯網查證', 'Enable Web Search')}
                   class:list={[
                     'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
                     llmSettings.webSearch.enabled ? 'bg-primary' : 'bg-outline-variant',
@@ -1067,7 +1070,7 @@ const initialHeadlessApiJson = JSON.stringify({
               >
                 <label
                   for="search-provider"
-                  class="font-body text-body-sm font-medium text-on-surface">服务商</label
+                  class="font-body text-body-sm font-medium text-on-surface">{L(locale, '服务商', '服務商', 'Provider')}</label
                 >
                 <div class="flex items-center gap-gutter-md w-full sm:w-80 justify-end">
                   <a
@@ -1075,7 +1078,7 @@ const initialHeadlessApiJson = JSON.stringify({
                     target="_blank"
                     rel="noopener noreferrer"
                     class="font-body text-label-md text-primary hover:underline shrink-0"
-                    >注册 Tavily ↗</a
+                    >{L(locale, '注册 Tavily ↗', '註冊 Tavily ↗', 'Get Tavily ↗')}</a
                   >
                   <select
                     id="search-provider"
@@ -1106,14 +1109,14 @@ const initialHeadlessApiJson = JSON.stringify({
                     id="search-api-key"
                     type="password"
                     value={llmSettings.webSearch.maskedApiKey}
-                    placeholder="输入搜索服务商 API Key"
+                    placeholder={L(locale, '输入搜索服务商 API Key', '輸入搜尋服務商 API Key', 'Enter search provider API Key')}
                     class="w-full h-9 pl-gutter-md pr-9 bg-surface-container-lowest border border-outline-variant rounded font-mono text-body-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                   <button
                     type="button"
                     data-toggle-target="search-api-key"
                     data-key-field="webSearchApiKey"
-                    aria-label="切换 API Key 显示状态"
+                    aria-label={L(locale, '切换 API Key 显示状态', '切換 API Key 顯示狀態', 'Toggle API Key visibility')}
                     class="btn-toggle-eye absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
                   >
                     <span class="material-symbols-outlined text-[18px]">visibility</span>
@@ -1131,7 +1134,7 @@ const initialHeadlessApiJson = JSON.stringify({
                   type="button"
                   class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
                 >
-                  测试连接
+                  {L(locale, '测试连接', '測試連線', 'Test Connection')}
                 </button>
                 <span
                   id="search-test-status"
@@ -1143,7 +1146,7 @@ const initialHeadlessApiJson = JSON.stringify({
                   type="submit"
                   class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
                 >
-                  保存设置
+                  {L(locale, '保存设置', '儲存設定', 'Save Settings')}
                 </button>
               </div>
             </div>
@@ -1156,10 +1159,10 @@ const initialHeadlessApiJson = JSON.stringify({
             class="flex flex-wrap items-baseline justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant"
           >
             <h1 class="font-headline text-headline-md text-on-surface">
-              MCP 管理 · Remote MCP Server
+              {L(locale, 'MCP 管理 · Remote MCP Server', 'MCP 管理 · Remote MCP Server', 'MCP Server · Remote MCP')}
             </h1>
             <span class="font-body text-body-sm text-on-surface-variant">
-              封装为标准 Streamable HTTP 远程 MCP 服务，供外部 AI Agent 直接读写站点内容与 Skill 规约
+              {L(locale, '封装为标准 Streamable HTTP 远程 MCP 服务，供外部 AI Agent 直接读写站点内容与 Skill 规约', '封裝為標準 Streamable HTTP 遠端 MCP 服務，供外部 AI Agent 直接讀寫站點內容與 Skill 規約', 'Standard Streamable HTTP Remote MCP Server for external AI clients')}
             </span>
           </div>
 
@@ -1180,7 +1183,7 @@ const initialHeadlessApiJson = JSON.stringify({
                     : 'bg-surface border border-outline-variant text-on-surface-variant',
                 ]}
               >
-                <span>{mcpView.enabled ? 'MCP 服务已启用' : 'MCP 服务已暂停'}</span>
+                <span>{mcpView.enabled ? L(locale, 'MCP 服务已启用', 'MCP 服務已啟用', 'MCP Server Enabled') : L(locale, 'MCP 服务已暂停', 'MCP 服務已暫停', 'MCP Server Paused')}</span>
               </button>
             </div>
             <div class="flex items-center gap-gutter-sm flex-1 min-w-0 w-full lg:w-auto lg:min-w-[260px] justify-end">
@@ -1195,7 +1198,7 @@ const initialHeadlessApiJson = JSON.stringify({
                 type="button"
                 class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors shrink-0"
               >
-                复制地址
+                {L(locale, '复制地址', '複製網址', 'Copy URL')}
               </button>
             </div>
           </div>
@@ -1206,20 +1209,20 @@ const initialHeadlessApiJson = JSON.stringify({
           >
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
               <h2 class="font-headline text-title-lg text-on-surface">
-                访问令牌 (Bearer Tokens)
+                {L(locale, '访问令牌 (Bearer Tokens)', '存取權杖 (Bearer Tokens)', 'Bearer Tokens')}
               </h2>
               <form id="mcp-new-token-form" class="flex items-center gap-gutter-xs">
                 <input
                   id="mcp-new-client-name"
                   type="text"
-                  placeholder="客户端名称 (如 Antigravity)"
+                  placeholder={L(locale, '客户端名称 (如 Antigravity)', '用戶端名稱 (例如 Antigravity)', 'Client name (e.g. Claude)')}
                   class="h-8 w-48 px-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
                 />
                 <button
                   type="submit"
                   class="h-8 px-gutter-md rounded border border-primary bg-surface font-body text-label-md text-primary hover:bg-primary hover:text-on-primary transition-colors"
                 >
-                  + 新建令牌
+                  {L(locale, '+ 新建令牌', '+ 新增權杖', '+ New Token')}
                 </button>
               </form>
             </div>
@@ -1231,7 +1234,7 @@ const initialHeadlessApiJson = JSON.stringify({
             >
               <div class="flex flex-col gap-0.5">
                 <span class="font-body text-label-md font-medium text-primary"
-                  >新令牌已签发（请妥善复制完整密钥）：</span
+                  >{L(locale, '新令牌已签发（请妥善复制完整密钥）：', '新權杖已簽發（請妥善複製完整金鑰）：', 'New token issued (copy and store safely):')}</span
                 >
                 <code id="mcp-onetime-secret" class="font-mono text-mono-sm text-on-surface break-all"
                 ></code>
@@ -1241,7 +1244,7 @@ const initialHeadlessApiJson = JSON.stringify({
                 type="button"
                 class="px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md"
               >
-                复制完整密钥
+                {L(locale, '复制完整密钥', '複製完整金鑰', 'Copy Secret')}
               </button>
             </div>
 
@@ -1254,10 +1257,10 @@ const initialHeadlessApiJson = JSON.stringify({
           >
             <div class="flex flex-wrap items-center justify-between gap-gutter-md">
               <div class="flex flex-wrap items-center gap-gutter-sm">
-                <h2 class="font-headline text-title-lg text-on-surface">客户端接入配置一键复制</h2>
+                <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '客户端接入配置一键复制', '用戶端接入設定一鍵複製', 'Quick Client Setup')}</h2>
                 <div class="inline-flex items-center gap-1">
-                  <button id="btn-mcp-mode-desktop" type="button" class="px-gutter-md py-1 rounded bg-primary text-on-primary font-body text-label-md transition-colors">桌面端 JSON</button>
-                  <button id="btn-mcp-mode-web" type="button" class="px-gutter-md py-1 rounded bg-surface border border-outline-variant text-on-surface-variant hover:border-primary font-body text-label-md transition-colors">网页版 Gemini / Claude</button>
+                  <button id="btn-mcp-mode-desktop" type="button" class="px-gutter-md py-1 rounded bg-primary text-on-primary font-body text-label-md transition-colors">{L(locale, '桌面端 JSON', '桌面端 JSON', 'Desktop JSON')}</button>
+                  <button id="btn-mcp-mode-web" type="button" class="px-gutter-md py-1 rounded bg-surface border border-outline-variant text-on-surface-variant hover:border-primary font-body text-label-md transition-colors">{L(locale, '网页版 Gemini / Claude', '網頁版 Gemini / Claude', 'Web Gemini / Claude')}</button>
                 </div>
               </div>
               <div id="mcp-client-tabs" class="flex flex-wrap items-center gap-gutter-xs"></div>
@@ -1275,7 +1278,7 @@ const initialHeadlessApiJson = JSON.stringify({
                   type="button"
                   class="px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
                 >
-                  复制配置
+                  {L(locale, '复制配置', '複製設定', 'Copy Config')}
                 </button>
               </div>
             </div>
@@ -1342,42 +1345,42 @@ const initialHeadlessApiJson = JSON.stringify({
             <div
               class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
             >
-              <h2 class="font-headline text-title-lg text-on-surface">已开放 MCP Tools 清单</h2>
+              <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '已开放 MCP Tools 清单', '已開放 MCP Tools 清單', 'Available MCP Tools')}</h2>
               <ul class="divide-y divide-outline-variant">
                 <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
                   <code class="font-mono text-mono-sm text-primary">get_system_guide</code>
                   <span class="font-body text-body-sm text-on-surface-variant"
-                    >读取 SYSTEM.md 全局文风与规约总览</span
+                    >{L(locale, '读取 SYSTEM.md 全局文风与规约总览', '讀取 SYSTEM.md 全域文風與規約總覽', 'Read SYSTEM.md global writing guidelines')}</span
                   >
                 </li>
                 <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
                   <code class="font-mono text-mono-sm text-primary">list_skills</code>
                   <span class="font-body text-body-sm text-on-surface-variant"
-                    >读取最新 Skill 规约与展示格式配置</span
+                    >{L(locale, '读取最新 Skill 规约与展示格式配置', '讀取最新 Skill 規約與展示格式設定', 'List Skills and card display formats')}</span
                   >
                 </li>
                 <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
                   <code class="font-mono text-mono-sm text-primary">list_tags</code>
                   <span class="font-body text-body-sm text-on-surface-variant"
-                    >读取既有标签库与最新活跃计数</span
+                    >{L(locale, '读取既有标签库与最新活跃计数', '讀取既有標籤庫與最新活躍計數', 'List active tags and post counts')}</span
                   >
                 </li>
                 <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
                   <code class="font-mono text-mono-sm text-primary">upload_media</code>
                   <span class="font-body text-body-sm text-on-surface-variant"
-                    >上传图/音/视频素材并自动提取封面与声波</span
+                    >{L(locale, '上传图/音/视频素材并自动提取封面与声波', '上傳圖/音/影素材並自動擷取封面與聲波', 'Upload image/audio/video with auto poster & waveform')}</span
                   >
                 </li>
                 <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
                   <code class="font-mono text-mono-sm text-primary">publish_post</code>
                   <span class="font-body text-body-sm text-on-surface-variant"
-                    >按指定 Skill 与标签向列表页发布内容</span
+                    >{L(locale, '按指定 Skill 与标签向列表页发布内容', '依指定 Skill 與標籤向列表頁發布內容', 'Publish a post with specified Skill and tags')}</span
                   >
                 </li>
                 <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
                   <code class="font-mono text-mono-sm text-primary">list_posts / update_post</code>
                   <span class="font-body text-body-sm text-on-surface-variant"
-                    >检索与修订已发布条目的正文、标签或归类</span
+                    >{L(locale, '检索与修订已发布条目的正文、标签或归类', '檢索與修訂已發布條目的正文、標籤或歸類', 'Search and edit published posts, tags, or skills')}</span
                   >
                 </li>
               </ul>
@@ -1386,12 +1389,12 @@ const initialHeadlessApiJson = JSON.stringify({
             <div
               class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
             >
-              <h2 class="font-headline text-title-lg text-on-surface">最近外部调用日志</h2>
+              <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '最近外部调用日志', '最近外部呼叫日誌', 'Recent Call Logs')}</h2>
               <ul id="mcp-logs-list" class="divide-y divide-outline-variant max-h-64 overflow-y-auto">
                 {
                   mcpView.recentCalls.length === 0 ? (
                     <li class="py-gutter-md font-body text-body-sm text-on-surface-variant">
-                      暂无外部 Agent 调用记录
+                      {L(locale, '暂无外部 Agent 调用记录', '暫無外部 Agent 呼叫紀錄', 'No external MCP calls yet')}
                     </li>
                   ) : (
                     mcpView.recentCalls.map((log) => (
@@ -1451,7 +1454,7 @@ const initialHeadlessApiJson = JSON.stringify({
         class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm shrink-0"
       >
         <div class="flex flex-col gap-0.5 min-w-0 flex-1">
-          <h2 class="font-headline text-title-lg text-on-surface">老友留言管理</h2>
+          <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '留言管理', '留言管理', 'Comments')}</h2>
           <span id="comments-drawer-subtitle" class="font-body text-label-md text-on-surface-variant truncate"
           ></span>
         </div>
@@ -1460,7 +1463,7 @@ const initialHeadlessApiJson = JSON.stringify({
           type="button"
           class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap shrink-0"
         >
-          关闭
+          {L(locale, '关闭', '關閉', 'Close')}
         </button>
       </div>
 
@@ -2466,8 +2469,10 @@ const initialHeadlessApiJson = JSON.stringify({
       function renderDrawerComments(comments: Array<any>) {
         if (!commentsDrawerList) return;
         commentsDrawerList.innerHTML = '';
+        const loc = (window as any).__ANYMLOG_LOCALE__ || 'zh-CN';
+        const sl = (cn: string, tw: string, en: string) => (loc === 'en' ? en : loc === 'zh-TW' ? tw : cn);
         if (!comments || comments.length === 0) {
-          commentsDrawerList.innerHTML = `<li class="py-gutter-lg text-center font-body text-body-sm text-on-surface-variant">该条目暂无老友留言</li>`;
+          commentsDrawerList.innerHTML = `<li class="py-gutter-lg text-center font-body text-body-sm text-on-surface-variant">${sl('该条目暂无留言', '該條目暫無留言', 'No comments on this post yet')}</li>`;
           return;
         }
         const threads = groupCommentsIntoThreads(comments);
@@ -2479,15 +2484,15 @@ const initialHeadlessApiJson = JSON.stringify({
               <div class="flex items-center justify-between gap-gutter-sm">
                 <span class="font-body font-medium text-body-sm text-primary">${root.author}</span>
                 <div class="flex items-center gap-gutter-sm shrink-0">
-                  <button type="button" class="btn-reply-root font-body text-label-md text-primary hover:underline">回复</button>
-                  <button type="button" class="btn-del-root font-body text-label-md text-on-surface-variant hover:text-accent">删除</button>
+                  <button type="button" class="btn-reply-root font-body text-label-md text-primary hover:underline">${sl('回复', '回覆', 'Reply')}</button>
+                  <button type="button" class="btn-del-root font-body text-label-md text-on-surface-variant hover:text-accent">${sl('删除', '刪除', 'Delete')}</button>
                 </div>
               </div>
               <p class="root-body font-body text-body-sm text-on-surface leading-relaxed"></p>
             </div>
           `;
           const rootBody = li.querySelector('.root-body');
-          if (rootBody) rootBody.textContent = root.replyTo ? `回复 ${root.replyTo}：${root.content}` : root.content;
+          if (rootBody) rootBody.textContent = root.replyTo ? sl(`回复 ${root.replyTo}：${root.content}`, `回覆 ${root.replyTo}：${root.content}`, `Reply to ${root.replyTo}: ${root.content}`) : root.content;
           li.querySelector('.btn-reply-root')?.addEventListener('click', () => setDrawerReplyTarget(root.id, root.author));
           li.querySelector('.btn-del-root')?.addEventListener('click', () => void deleteDrawerComment(root.id));
 
@@ -2499,10 +2504,10 @@ const initialHeadlessApiJson = JSON.stringify({
               subLi.className = 'flex flex-col gap-0.5 bg-surface-container-low/60 rounded px-2.5 py-2';
               subLi.innerHTML = `
                 <div class="flex items-center justify-between gap-gutter-sm">
-                  <span class="font-body text-label-md text-on-surface-variant"><span class="font-medium text-primary">${rep.author}</span>${rep.replyTo ? ` 回复 <span class="font-medium text-on-surface">${rep.replyTo}</span>` : ''}</span>
+                  <span class="font-body text-label-md text-on-surface-variant"><span class="font-medium text-primary">${rep.author}</span>${rep.replyTo ? ` ${sl('回复', '回覆', 'replied to')} <span class="font-medium text-on-surface">${rep.replyTo}</span>` : ''}</span>
                   <div class="flex items-center gap-gutter-sm shrink-0">
-                    <button type="button" class="btn-reply-sub font-body text-label-md text-primary hover:underline">回复</button>
-                    <button type="button" class="btn-del-sub font-body text-label-md text-on-surface-variant hover:text-accent">删除</button>
+                    <button type="button" class="btn-reply-sub font-body text-label-md text-primary hover:underline">${sl('回复', '回覆', 'Reply')}</button>
+                    <button type="button" class="btn-del-sub font-body text-label-md text-on-surface-variant hover:text-accent">${sl('删除', '刪除', 'Delete')}</button>
                   </div>
                 </div>
                 <p class="sub-body font-body text-body-sm text-on-surface leading-relaxed"></p>
@@ -2648,7 +2653,9 @@ const initialHeadlessApiJson = JSON.stringify({
         });
         const dashSkill = document.getElementById('dash-skill-count');
         if (dashSkill) {
-          dashSkill.innerHTML = `${skillsData.length} <span class="font-body text-body-sm text-on-surface-variant">个</span>`;
+          const loc = (window as any).__ANYMLOG_LOCALE__ || 'zh-CN';
+          const unit = loc === 'en' ? '' : loc === 'zh-TW' ? ' <span class="font-body text-body-sm text-on-surface-variant">個</span>' : ' <span class="font-body text-body-sm text-on-surface-variant">个</span>';
+          dashSkill.innerHTML = `${skillsData.length}${unit}`;
         }
       }
 

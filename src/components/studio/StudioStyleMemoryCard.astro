@@ -1,4 +1,7 @@
 ---
+import { L, normalizeSiteLocale } from '../../lib/i18n';
+
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 ---
 
 <div
@@ -8,11 +11,11 @@
   <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
     <div class="flex flex-col gap-0.5">
       <div class="flex items-center gap-2">
-        <h2 class="font-headline text-title-md text-on-surface">个人文风记忆</h2>
+        <h2 class="font-headline text-title-md text-on-surface">{L(locale, '个人文风记忆', '個人文風記憶', 'Personal Style Memory')}</h2>
         <code class="font-mono text-mono-sm text-primary">data/config/STYLE_MEMORY.md</code>
       </div>
       <p class="font-body text-body-sm text-on-surface-variant">
-        发布文章时若人工修改过 AI 初稿，后台会自动提炼待确认的文风偏好；经你采纳后自动注入每次起草与划词改写
+        {L(locale, '发布文章时若人工修改过 AI 初稿，后台会自动提炼待确认的文风偏好；经你采纳后自动注入每次起草与划词改写', '發布文章時若人工修改過 AI 初稿，後台會自動提煉待確認的文風偏好；經你採納後自動注入每次起草與劃詞改寫', 'When you edit an AI draft before publishing, style preferences are extracted for approval and automatically applied to future drafts')}
       </p>
     </div>
   </div>
@@ -21,7 +24,7 @@
   <div id="style-suggestions-wrap" hidden class="flex flex-col gap-2">
     <div class="font-body text-label-md text-primary flex items-center gap-1.5">
       <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
-      <span>待确认文风建议（点击采纳后写入下方记忆）</span>
+      <span>{L(locale, '待确认文风建议（点击采纳后写入下方记忆）', '待確認文風建議（點擊採納後寫入下方記憶）', 'Pending style suggestions (click to approve)')}</span>
     </div>
     <ul id="style-suggestions-list" class="flex flex-col gap-2"></ul>
   </div>
@@ -30,7 +33,7 @@
     id="style-memory-editor"
     rows="7"
     spellcheck="false"
-    placeholder="每行一条文风偏好，例如：&#10;- 句式尽量克制短促，避免“综上所述”“值得注意的是”等过渡套话&#10;- 标题不超过 12 字，不用感叹号"
+    placeholder={L(locale, '每行一条文风偏好，例如：\n- 句式尽量克制短促，避免“综上所述”“值得注意的是”等过渡套话\n- 标题不超过 12 字，不用感叹号', '每行一條文風偏好，例如：\n- 句式盡量克制短促，避免「綜上所述」「值得注意的是」等過渡套話\n- 標題不超過 12 字，不用驚嘆號', 'One preference per line, e.g.:\n- Keep sentences crisp and restrained; avoid AI clichés\n- Keep titles concise without exclamation marks')}
     class="w-full p-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-mono text-mono-sm leading-relaxed text-on-surface focus:outline-none focus:border-primary resize-y"
   ></textarea>
 
@@ -41,7 +44,7 @@
       type="button"
       class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:opacity-90 transition-opacity disabled:opacity-45"
     >
-      保存文风记忆
+      {L(locale, '保存文风记忆', '儲存文風記憶', 'Save Style Memory')}
     </button>
   </div>
 </div>

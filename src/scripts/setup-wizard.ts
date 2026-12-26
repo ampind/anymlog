@@ -10,9 +10,45 @@ export function initSetupWizard(): void {
   if (!form) return;
 
   const providers: ProviderPresetItem[] = JSON.parse(form.dataset.providers || '[]');
+  const i18nAll: Record<string, Record<string, string>> = JSON.parse(form.dataset.i18nAll || '{}');
+  let selectedLocale = form.dataset.initialLocale || 'zh-CN';
   const errorBanner = document.getElementById('setup-error-banner');
   const siteUrlInput = document.getElementById('setup-site-url') as HTMLInputElement | null;
   const tzSelect = document.getElementById('setup-timezone') as HTMLSelectElement | null;
+
+  function st(key: string): string {
+    return i18nAll[selectedLocale]?.[key] || i18nAll['zh-CN']?.[key] || key;
+  }
+
+  function applySetupLocale(loc: string): void {
+    if (!i18nAll[loc]) return;
+    selectedLocale = loc;
+    document.documentElement.lang = loc;
+    document.documentElement.dataset.locale = loc;
+    document.title = st('setup.pageTitle');
+    document.querySelectorAll<HTMLElement>('[data-setup-i18n]').forEach((el) => {
+      const k = el.dataset.setupI18n;
+      if (k) el.textContent = st(k);
+    });
+    document.querySelectorAll<HTMLInputElement>('[data-setup-placeholder]').forEach((el) => {
+      const k = el.dataset.setupPlaceholder;
+      if (k) el.placeholder = st(k);
+    });
+    document.querySelectorAll<HTMLButtonElement>('.setup-locale-btn').forEach((btn) => {
+      const isSelected = btn.dataset.setupLocale === loc;
+      btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+      btn.className = isSelected
+        ? 'setup-locale-btn h-10 sm:h-9 rounded-[6px] font-body text-[13px] whitespace-nowrap transition-all bg-surface-container-lowest border border-outline-variant text-primary font-medium shadow-[0_1px_2px_rgba(20,28,24,0.06)]'
+        : 'setup-locale-btn h-10 sm:h-9 rounded-[6px] font-body text-[13px] whitespace-nowrap transition-all border border-transparent text-on-surface-variant hover:text-on-surface';
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.setup-locale-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const loc = btn.dataset.setupLocale;
+      if (loc) applySetupLocale(loc);
+    });
+  });
 
   // Prefer the real browser origin (handles reverse-proxy Host/HTTPS headers accurately)
   if (siteUrlInput && (!siteUrlInput.value || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(siteUrlInput.value))) {
@@ -98,18 +134,18 @@ export function initSetupWizard(): void {
     const pwd = pwdInput?.value || '';
     const confirm = pwdConfirmInput?.value || '';
     if (pwd.length < 8) {
-      showError('管理员密码至少需要 8 位字符');
+      showError(st('setup.errPasswordShort'));
       pwdInput?.focus();
       return false;
     }
     if (pwd !== confirm) {
-      showError('两次输入的管理员密码不一致');
+      showError(st('setup.errPasswordMismatch'));
       pwdConfirmInput?.focus();
       return false;
     }
     const seg = (studioPathInput?.value || 'studio').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
     if (!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(seg)) {
-      showError('后台管理路径须为 2–32 位小写字母、数字、- 或 _');
+      showError(st('setup.errPathInvalid'));
       studioPathInput?.focus();
       return false;
     }
@@ -151,6 +187,7 @@ export function initSetupWizard(): void {
     try {
       const rawSeg = (studioPathInput?.value || 'studio').trim().replace(/^\/+|\/+$/g, '');
       const payload = {
+        locale: selectedLocale,
         siteName: (document.getElementById('setup-site-name') as HTMLInputElement | null)?.value.trim() || 'AnyMlog',
         ownerName: (document.getElementById('setup-owner-name') as HTMLInputElement | null)?.value.trim() || 'AnyMlog',
         siteUrl: (document.getElementById('setup-site-url') as HTMLInputElement | null)?.value.trim() || '',
@@ -176,12 +213,12 @@ export function initSetupWizard(): void {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        showError(data.error || '初始化失败，请检查填写内容');
+        showError(data.error || st('setup.errFailed'));
         return;
       }
       window.location.href = data.studioPath || '/studio';
     } catch {
-      showError('网络异常，请稍后重试');
+      showError(st('setup.errNetwork'));
     } finally {
       if (btnFinish) btnFinish.disabled = false;
       if (btnSkip) btnSkip.disabled = false;

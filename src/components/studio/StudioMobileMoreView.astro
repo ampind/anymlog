@@ -1,10 +1,13 @@
 ---
+import { L, normalizeSiteLocale, t } from '../../lib/i18n';
+
 interface Props {
   totalPostsCount: number;
   activeThemeName: string;
 }
 
 const { totalPostsCount, activeThemeName } = Astro.props;
+const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 ---
 
 <section
@@ -14,7 +17,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
 >
   <!-- Group 1: 站点概览 -->
   <div class="flex flex-col gap-gutter-xs">
-    <h2 class="px-1 font-body text-label-md text-on-surface-variant">站点概览</h2>
+    <h2 class="px-1 font-body text-label-md text-on-surface-variant">{L(locale, '站点概览', '站點概覽', 'Overview')}</h2>
     <div class="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant/70 overflow-hidden">
       <button
         type="button"
@@ -23,10 +26,10 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">bar_chart</span>
-          <span>数据概览</span>
+          <span>{L(locale, '数据概览', '數據概覽', 'Dashboard')}</span>
         </span>
         <span class="inline-flex items-center gap-1 font-mono text-label-md text-on-surface-variant tabular-nums">
-          <span>{totalPostsCount} 篇</span>
+          <span>{L(locale, `${totalPostsCount} 篇`, `${totalPostsCount} 篇`, `${totalPostsCount} posts`)}</span>
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
         </span>
       </button>
@@ -38,7 +41,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">menu_book</span>
-          <span>查看网站主页 ↗</span>
+          <span>{L(locale, '查看网站主页 ↗', '檢視網站主頁 ↗', 'View Live Site ↗')}</span>
         </span>
       </a>
     </div>
@@ -46,7 +49,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
 
   <!-- Group 2: 智能与连接 -->
   <div class="flex flex-col gap-gutter-xs">
-    <h2 class="px-1 font-body text-label-md text-on-surface-variant">智能与连接</h2>
+    <h2 class="px-1 font-body text-label-md text-on-surface-variant">{t(locale, 'studio.navGroupAi')}</h2>
     <div class="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant/70 overflow-hidden">
       <button
         type="button"
@@ -55,7 +58,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">tune</span>
-          <span>全局提示词</span>
+          <span>{t(locale, 'studio.navSystemPrompt')}</span>
         </span>
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
       </button>
@@ -67,7 +70,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">auto_awesome</span>
-          <span>内容分类 Skill</span>
+          <span>{t(locale, 'studio.navSkills')}</span>
         </span>
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
       </button>
@@ -79,7 +82,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">psychology</span>
-          <span>LLM 设置</span>
+          <span>{t(locale, 'studio.navLlm')}</span>
         </span>
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
       </button>
@@ -91,7 +94,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">hub</span>
-          <span>MCP 管理</span>
+          <span>{t(locale, 'studio.navMcp')}</span>
         </span>
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
       </button>
@@ -103,7 +106,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">api</span>
-          <span>Headless API</span>
+          <span>{t(locale, 'studio.navApi')}</span>
         </span>
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
       </button>
@@ -112,7 +115,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
 
   <!-- Group 3: 基础设置 -->
   <div class="flex flex-col gap-gutter-xs">
-    <h2 class="px-1 font-body text-label-md text-on-surface-variant">基础设置</h2>
+    <h2 class="px-1 font-body text-label-md text-on-surface-variant">{t(locale, 'studio.navGroupBasic')}</h2>
     <div class="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant/70 overflow-hidden">
       <button
         type="button"
@@ -121,7 +124,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">badge</span>
-          <span>站点信息</span>
+          <span>{t(locale, 'studio.navSiteInfo')}</span>
         </span>
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
       </button>
@@ -133,7 +136,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">palette</span>
-          <span>模板设置</span>
+          <span>{t(locale, 'studio.navAppearance')}</span>
         </span>
         <span class="inline-flex items-center gap-1 font-body text-label-md text-on-surface-variant">
           <span>{activeThemeName}</span>
@@ -148,7 +151,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">link</span>
-          <span>后台管理地址</span>
+          <span>{t(locale, 'studio.navPath')}</span>
         </span>
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
       </button>
@@ -160,7 +163,7 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">lock</span>
-          <span>密码更新</span>
+          <span>{t(locale, 'studio.navPassword')}</span>
         </span>
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
       </button>
@@ -172,10 +175,10 @@ const { totalPostsCount, activeThemeName } = Astro.props;
       >
         <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
           <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">cloud_sync</span>
-          <span>数据备份与恢复</span>
+          <span>{t(locale, 'studio.navBackup')}</span>
         </span>
         <span class="inline-flex items-center gap-1 font-body text-label-md text-primary">
-          <span id="mobile-more-backup-subtitle">未配置</span>
+          <span id="mobile-more-backup-subtitle">{L(locale, '未配置', '未設定', 'Not set')}</span>
           <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
         </span>
       </button>
@@ -188,6 +191,6 @@ const { totalPostsCount, activeThemeName } = Astro.props;
     type="button"
     class="w-full py-3 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-md text-accent active:bg-surface-container-low transition-colors"
   >
-    退出登录
+    {t(locale, 'common.logout')}
   </button>
 </section>

@@ -1,4 +1,5 @@
 ---
+import { L, normalizeSiteLocale } from '../../lib/i18n';
 import type { SiteConfig } from '../../lib/storage/site-config-repo';
 import type { ThemeDefinition } from '../../lib/storage/themes-repo';
 import StudioProseTab from './StudioProseTab.astro';
@@ -9,6 +10,7 @@ interface Props {
 }
 
 const { initialSite, initialThemes } = Astro.props;
+const locale = normalizeSiteLocale(initialSite?.locale);
 const initialDataJson = JSON.stringify({
   site: initialSite,
   themes: initialThemes,
@@ -24,9 +26,9 @@ const initialDataJson = JSON.stringify({
   <!-- Page Header -->
   <div class="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
     <div>
-      <h1 class="font-headline text-headline-md text-on-surface">模板设置</h1>
+      <h1 class="font-headline text-headline-md text-on-surface">{L(locale, '模板设置', '範本設定', 'Appearance & Themes')}</h1>
       <p class="font-body text-body-sm text-on-surface-variant mt-1">
-        切换博客主题模板，统一配置主题视觉、正文 Markdown 全标签样式与自定义 CSS
+        {L(locale, '切换博客主题模板，统一配置主题视觉、正文 Markdown 全标签样式与自定义 CSS', '切換部落格主題範本，統一設定主題視覺、內文 Markdown 樣式與自訂 CSS', 'Switch themes and customize visual tokens, Markdown prose styles, and custom CSS')}
       </p>
     </div>
     <div class="flex items-center gap-gutter-sm shrink-0">
@@ -36,14 +38,14 @@ const initialDataJson = JSON.stringify({
         type="button"
         class="h-9 px-gutter-md rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
       >
-        导入主题包
+        {L(locale, '导入主题包', '匯入主題包', 'Import Theme')}
       </button>
       <button
         id="btn-clone-theme"
         type="button"
         class="h-9 px-gutter-md rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
       >
-        克隆当前主题
+        {L(locale, '克隆当前主题', '複製目前主題', 'Clone Theme')}
       </button>
     </div>
   </div>
@@ -58,7 +60,7 @@ const initialDataJson = JSON.stringify({
         type="checkbox"
         class="w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-0"
       />
-      <span>切换模板时同时套用该模板的推荐欢迎语（默认保留您当前的自定义文案）</span>
+      <span>{L(locale, '切换模板时同时套用该模板的推荐欢迎语（默认保留您当前的自定义文案）', '切換範本時同時套用該範本的推薦歡迎語（預設保留您目前的自訂文案）', 'Also apply recommended welcome copy when switching themes')}</span>
     </label>
   </div>
 
@@ -70,21 +72,21 @@ const initialDataJson = JSON.stringify({
         type="button"
         class="px-gutter-md py-1.5 bg-transparent text-on-surface-variant hover:text-primary font-body text-label-md transition-colors"
       >
-        主题视觉与门廊骨架
+        {L(locale, '主题视觉与门廊骨架', '主題視覺與門廊骨架', 'Theme Visuals')}
       </button>
       <button
         id="btn-app-tab-prose"
         type="button"
         class="px-gutter-md py-1.5 bg-primary text-surface font-body text-label-md font-medium transition-colors"
       >
-        正文标签样式
+        {L(locale, '正文标签样式', '內文標籤樣式', 'Prose Styles')}
       </button>
       <button
         id="btn-app-tab-css"
         type="button"
         class="px-gutter-md py-1.5 bg-transparent text-on-surface-variant hover:text-primary font-body text-label-md transition-colors"
       >
-        自定义 CSS
+        {L(locale, '自定义 CSS', '自訂 CSS', 'Custom CSS')}
       </button>
     </div>
     <span id="appearance-feedback" class="font-body text-body-sm text-on-surface-variant"></span>
