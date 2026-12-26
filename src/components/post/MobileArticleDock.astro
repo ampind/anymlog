@@ -1,0 +1,157 @@
+---
+interface Props {
+  canComment: boolean;
+  hasLiked: boolean;
+  hasDisliked: boolean;
+  likesCount: number;
+  dislikesCount: number;
+  commentsCount: number;
+}
+
+const { canComment, hasLiked, hasDisliked, likesCount, dislikesCount, commentsCount } = Astro.props;
+---
+
+<div
+  id="mobile-article-dock"
+  class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-outline-variant mobile-article-dock"
+>
+  <div class="max-w-2xl mx-auto px-page-margin h-[52px] flex items-center justify-between gap-3">
+    {
+      canComment ? (
+        <button
+          id="btn-mobile-dock-comment-input"
+          type="button"
+          class="flex-1 h-9 px-3.5 rounded-full bg-surface-container-low border border-outline-variant/60 text-left font-body text-[14px] text-on-surface-variant/80 active:bg-surface-container transition-colors truncate"
+        >
+          写句闲话…
+        </button>
+      ) : (
+        <span class="flex-1 font-body text-[12px] text-on-surface-variant/75 truncate">
+          共鸣点亮心意
+        </span>
+      )
+    }
+    <div class="flex items-center gap-4 shrink-0">
+      <button
+        id="btn-mobile-dock-like"
+        type="button"
+        aria-label="共鸣"
+        class:list={[
+          'inline-flex items-center gap-1 font-mono text-[13px] tabular-nums transition-colors',
+          hasLiked ? 'text-accent' : 'text-on-surface-variant',
+        ]}
+      >
+        <span
+          class="material-symbols-outlined text-[19px]"
+          style={hasLiked ? "font-variation-settings:'FILL' 1" : undefined}
+          aria-hidden="true"
+        >
+          favorite
+        </span>
+        <span id="mobile-dock-like-count">{likesCount}</span>
+      </button>
+
+      <button
+        id="btn-mobile-dock-dislike"
+        type="button"
+        aria-label="反对"
+        class:list={[
+          'inline-flex items-center gap-1 font-mono text-[13px] tabular-nums transition-colors',
+          hasDisliked ? 'text-primary' : 'text-on-surface-variant',
+        ]}
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">thumb_down</span>
+        <span id="mobile-dock-dislike-count">{dislikesCount}</span>
+      </button>
+
+      <button
+        id="btn-mobile-dock-comments"
+        type="button"
+        aria-label="前往留言区"
+        class="inline-flex items-center gap-1 font-mono text-[13px] text-on-surface-variant tabular-nums transition-colors"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat_bubble_outline</span>
+        <span id="mobile-dock-comment-count">{commentsCount}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const mobileBack = document.getElementById('btn-mobile-header-back') as HTMLAnchorElement | null;
+    const desktopBack = document.getElementById('btn-post-smart-back') as HTMLAnchorElement | null;
+    if (mobileBack) {
+      mobileBack.addEventListener('click', (e) => {
+        if (desktopBack) {
+          e.preventDefault();
+          desktopBack.click();
+        }
+      });
+    }
+
+    const mobileEdit = document.getElementById('btn-mobile-header-edit');
+    const desktopEdit = document.getElementById('btn-post-admin-edit');
+    mobileEdit?.addEventListener('click', () => desktopEdit?.click());
+
+    const mobileDelete = document.getElementById('btn-mobile-header-delete');
+    const desktopDelete = document.getElementById('btn-post-admin-delete');
+    mobileDelete?.addEventListener('click', () => desktopDelete?.click());
+
+    const dockInputBtn = document.getElementById('btn-mobile-dock-comment-input');
+    const dockCommentsBtn = document.getElementById('btn-mobile-dock-comments');
+    const commentInput = document.getElementById('detail-comment-input') as HTMLInputElement | null;
+    const commentsSection = document.getElementById('detail-comments-list') || commentInput;
+
+    dockInputBtn?.addEventListener('click', () => {
+      if (commentInput) {
+        commentInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        window.setTimeout(() => commentInput.focus(), 220);
+      }
+    });
+    dockCommentsBtn?.addEventListener('click', () => {
+      commentsSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    const article = document.querySelector<HTMLElement>('article.post-card-root');
+    const mainLikeBtn = article?.querySelector<HTMLButtonElement>('.react-like');
+    const mainDislikeBtn = article?.querySelector<HTMLButtonElement>('.react-dislike');
+    const dockLikeBtn = document.getElementById('btn-mobile-dock-like');
+    const dockDislikeBtn = document.getElementById('btn-mobile-dock-dislike');
+    const dockLikeCount = document.getElementById('mobile-dock-like-count');
+    const dockDislikeCount = document.getElementById('mobile-dock-dislike-count');
+    const dockCommentCount = document.getElementById('mobile-dock-comment-count');
+
+    function syncDockReactions() {
+      if (mainLikeBtn && dockLikeBtn && dockLikeCount) {
+        const active = mainLikeBtn.getAttribute('aria-pressed') === 'true';
+        dockLikeBtn.classList.toggle('text-accent', active);
+        dockLikeBtn.classList.toggle('text-on-surface-variant', !active);
+        const icon = dockLikeBtn.querySelector<HTMLElement>('.material-symbols-outlined');
+        if (icon) icon.style.fontVariationSettings = active ? "'FILL' 1" : "'FILL' 0";
+        const cnt = mainLikeBtn.querySelector('.count')?.textContent?.trim();
+        if (cnt !== undefined) dockLikeCount.textContent = cnt;
+      }
+      if (mainDislikeBtn && dockDislikeBtn && dockDislikeCount) {
+        const active = mainDislikeBtn.getAttribute('aria-pressed') === 'true';
+        dockDislikeBtn.classList.toggle('text-primary', active);
+        dockDislikeBtn.classList.toggle('text-on-surface-variant', !active);
+        const cnt = mainDislikeBtn.querySelector('.count')?.textContent?.trim();
+        if (cnt !== undefined) dockDislikeCount.textContent = cnt;
+      }
+      const detailCnt = article?.querySelector('.comment-count')?.textContent?.trim();
+      if (detailCnt !== undefined && dockCommentCount) {
+        dockCommentCount.textContent = detailCnt;
+      }
+    }
+
+    dockLikeBtn?.addEventListener('click', () => mainLikeBtn?.click());
+    dockDislikeBtn?.addEventListener('click', () => mainDislikeBtn?.click());
+
+    if (article) {
+      const obs = new MutationObserver(syncDockReactions);
+      obs.observe(article, { attributes: true, childList: true, characterData: true, subtree: true });
+      syncDockReactions();
+    }
+  })();
+</script>

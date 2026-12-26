@@ -1,0 +1,177 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublicSiteUrl } from '../../lib/env';
+import { resolveLegalMarkdown, type LegalDocKind } from '../../lib/legal-templates';
+import { renderMarkdownSafe } from '../../lib/markdown';
+import { createDefaultSiteConfig } from '../../lib/storage/site-config-repo';
+
+interface Props {
+  kind: LegalDocKind;
+}
+
+const { kind } = Astro.props;
+const site = Astro.locals.siteConfig || createDefaultSiteConfig();
+const siteUrl = getPublicSiteUrl(Astro.url);
+const initialLangParam = (Astro.url.searchParams.get('lang') || '').toLowerCase();
+const initialView: 'both' | 'zh' | 'en' =
+  initialLangParam === 'zh' || initialLangParam === 'en' ? initialLangParam : 'both';
+
+const zhMarkdown = resolveLegalMarkdown(kind, 'zh', site, siteUrl);
+const enMarkdown = resolveLegalMarkdown(kind, 'en', site, siteUrl);
+const zhHtml = renderMarkdownSafe(zhMarkdown);
+const enHtml = renderMarkdownSafe(enMarkdown);
+
+const pageTitle =
+  kind === 'privacy'
+    ? `隐私权政策 · Privacy Policy — ${site.siteName}`
+    : `服务条款 · Terms of Service — ${site.siteName}`;
+const headingZh = kind === 'privacy' ? '隐私权政策' : '服务条款';
+const headingEn = kind === 'privacy' ? 'Privacy Policy' : 'Terms of Service';
+const updatedDate = (site.updatedAt || new Date().toISOString()).slice(0, 10);
+---
+
+<BaseLayout title={pageTitle} canonicalPath={kind === 'privacy' ? '/privacy' : '/terms'}>
+  <div class="min-h-screen bg-surface text-on-surface flex flex-col">
+    <!-- Minimal Top Navigation -->
+    <header class="sticky top-0 z-20 bg-surface/90 backdrop-blur-md border-b border-outline-variant/80">
+      <div class="max-w-[760px] mx-auto px-5 h-14 flex items-center justify-between gap-3">
+        <a href="/" class="inline-flex items-center gap-2.5 text-on-surface hover:text-primary transition-colors min-w-0">
+          <span class="w-6 h-6 rounded-sm bg-accent text-on-primary flex items-center justify-center font-headline text-[13px] shrink-0 overflow-hidden">
+            {site.sealImage ? <img src={site.sealImage} alt="" class="w-full h-full object-cover" /> : site.sealText || 'A'}
+          </span>
+          <span class="font-headline text-title-sm truncate">{site.siteName}</span>
+        </a>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <nav class="hidden sm:flex items-center gap-3 mr-2 font-body text-label-md">
+            <a
+              href="/privacy"
+              class:list={[
+                'transition-colors',
+                kind === 'privacy' ? 'text-primary font-medium' : 'text-on-surface-variant hover:text-primary',
+              ]}
+            >
+              隐私政策
+            </a>
+            <span class="text-outline-variant">/</span>
+            <a
+              href="/terms"
+              class:list={[
+                'transition-colors',
+                kind === 'terms' ? 'text-primary font-medium' : 'text-on-surface-variant hover:text-primary',
+              ]}
+            >
+              服务条款
+            </a>
+          </nav>
+
+          <div class="inline-flex items-center rounded-md border border-outline-variant bg-surface-container-lowest p-0.5 font-body text-[12px]">
+            <button
+              type="button"
+              data-legal-lang="both"
+              class:list={[
+                'legal-lang-btn px-2 py-0.5 rounded transition-colors',
+                initialView === 'both' ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface',
+              ]}
+            >
+              双语
+            </button>
+            <button
+              type="button"
+              data-legal-lang="zh"
+              class:list={[
+                'legal-lang-btn px-2 py-0.5 rounded transition-colors',
+                initialView === 'zh' ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface',
+              ]}
+            >
+              中文
+            </button>
+            <button
+              type="button"
+              data-legal-lang="en"
+              class:list={[
+                'legal-lang-btn px-2 py-0.5 rounded transition-colors',
+                initialView === 'en' ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface',
+              ]}
+            >
+              EN
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Document Body -->
+    <main class="flex-1 w-full max-w-[760px] mx-auto px-5 py-8 sm:py-12">
+      <article class="bg-surface-container-lowest border border-outline-variant rounded-lg px-6 py-7 sm:px-10 sm:py-10 flex flex-col gap-8">
+        <header class="pb-5 border-b border-outline-variant/80 flex flex-col gap-1.5">
+          <h1 class="font-headline text-headline-md sm:text-headline-lg text-on-surface">
+            {headingZh}
+            <span class="font-body text-title-sm sm:text-title-md font-normal text-on-surface-variant ml-2">
+              {headingEn}
+            </span>
+          </h1>
+          <p class="font-mono text-[12px] text-on-surface-variant">
+            {site.siteName} · {siteUrl} · Updated {updatedDate}
+          </p>
+        </header>
+
+        <section
+          id="legal-section-zh"
+          hidden={initialView === 'en'}
+          class="prose-sanctuary"
+          set:html={zhHtml}
+        />
+
+        <hr id="legal-section-divider" hidden={initialView !== 'both'} class="border-outline-variant/70 my-1" />
+
+        <section
+          id="legal-section-en"
+          hidden={initialView === 'zh'}
+          class="prose-sanctuary"
+          lang="en"
+          set:html={enHtml}
+        />
+      </article>
+
+      <footer class="mt-8 flex flex-wrap items-center justify-between gap-3 font-body text-label-md text-on-surface-variant">
+        <span>© {new Date().getFullYear()} {site.siteName}</span>
+        <div class="flex items-center gap-3">
+          <a href="/privacy" class="hover:text-primary transition-colors">隐私政策 · Privacy</a>
+          <span class="text-outline-variant">·</span>
+          <a href="/terms" class="hover:text-primary transition-colors">服务条款 · Terms</a>
+          <span class="text-outline-variant">·</span>
+          <a href="/" class="hover:text-primary transition-colors">返回首页</a>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const zhSec = document.getElementById('legal-section-zh');
+      const enSec = document.getElementById('legal-section-en');
+      const divider = document.getElementById('legal-section-divider');
+      const btns = Array.from(document.querySelectorAll<HTMLButtonElement>('.legal-lang-btn'));
+
+      function applyLang(mode: string) {
+        if (zhSec) zhSec.hidden = mode === 'en';
+        if (enSec) enSec.hidden = mode === 'zh';
+        if (divider) divider.hidden = mode !== 'both';
+        btns.forEach((b) => {
+          const active = b.dataset.legalLang === mode;
+          b.classList.toggle('bg-primary', active);
+          b.classList.toggle('text-on-primary', active);
+          b.classList.toggle('text-on-surface-variant', !active);
+        });
+      }
+
+      btns.forEach((b) => {
+        b.addEventListener('click', () => {
+          const mode = b.dataset.legalLang || 'both';
+          applyLang(mode);
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,1435 @@
+@import "./prose.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 严格对齐 Stitch 设计稿：所有文本输入框聚焦仅保留 1px 细腻松青实线，禁止任何粗重外扩 focus-ring */
+input:not([type='checkbox']):not([type='radio']):focus,
+input:not([type='checkbox']):not([type='radio']):focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* 后台下拉选择框统一样式：自定义松墨细箭头，右侧固定留白 12px，避免原生箭头紧贴边框 */
+.studio-select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.25rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23414844' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+}
+
+html.dark .studio-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* 移动端类 iPhone 5 行双列滚轮选择器（Drum Picker） */
+.drum-picker-col {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 24%,
+    #000 42%,
+    #000 58%,
+    rgba(0, 0, 0, 0.45) 76%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 24%,
+    #000 42%,
+    #000 58%,
+    rgba(0, 0, 0, 0.45) 76%,
+    transparent 100%
+  );
+}
+
+.drum-picker-col::-webkit-scrollbar {
+  display: none;
+}
+
+.opacity-55 {
+  opacity: 0.55;
+}
+
+/* 移动端顶栏「列表 · 单屏」抖音风纯文字透明导航（对齐 Stitch v13 02c） */
+.mobile-view-mode-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  background-color: transparent !important;
+  color: rgb(var(--theme-on-surface-variant) / 0.72) !important;
+  font-weight: 400;
+  position: relative;
+}
+
+#mobile-view-mode-group[data-active-mode='scroll'] .mobile-view-mode-btn[data-view-mode='scroll'],
+#mobile-view-mode-group[data-active-mode='folio'] .mobile-view-mode-btn[data-view-mode='folio'],
+.mobile-view-mode-btn[aria-pressed='true'] {
+  color: rgb(var(--theme-on-surface)) !important;
+  font-weight: 600;
+}
+
+.mobile-view-mode-btn .mobile-nav-indicator {
+  opacity: 0;
+  transform: scaleX(0.5);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+#mobile-view-mode-group[data-active-mode='scroll'] .mobile-view-mode-btn[data-view-mode='scroll'] .mobile-nav-indicator,
+#mobile-view-mode-group[data-active-mode='folio'] .mobile-view-mode-btn[data-view-mode='folio'] .mobile-nav-indicator,
+.mobile-view-mode-btn[aria-pressed='true'] .mobile-nav-indicator {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+@media (max-width: 1023px) {
+  /* 仅在浏览器标签页保持紧凑 54px 顶栏（浏览器自身已占状态栏，避免 Chrome 收起地址栏后出现多余顶部空隙） */
+  .sanctuary-safe-top {
+    padding-top: 0;
+    height: 54px !important;
+  }
+
+  #sanctuary-header-spacer {
+    height: 54px !important;
+  }
+
+  #mobile-retrieval-sheet {
+    top: 54px !important;
+  }
+
+  #folio-view-wrapper {
+    top: 0 !important;
+  }
+
+  .folio-page {
+    padding-top: 54px;
+    box-sizing: border-box;
+  }
+
+  .folio-footer-bar {
+    padding-bottom: calc(8px + min(env(safe-area-inset-bottom, 0px), 10px));
+  }
+
+  /* PWA 独立全屏模式（无浏览器地址栏/底栏）才完整避让刘海与 Home Indicator */
+  @media (display-mode: standalone) {
+    .sanctuary-safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+      height: calc(54px + env(safe-area-inset-top, 0px)) !important;
+    }
+
+    #sanctuary-header-spacer {
+      height: calc(54px + env(safe-area-inset-top, 0px)) !important;
+    }
+
+    #mobile-retrieval-sheet {
+      top: calc(54px + env(safe-area-inset-top, 0px)) !important;
+    }
+
+    .folio-page {
+      padding-top: calc(54px + env(safe-area-inset-top, 0px));
+    }
+
+    .folio-footer-bar {
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  .mobile-transparent-header {
+    background: var(--theme-header-glass-bg, rgba(250, 249, 246, 0.72)) !important;
+    backdrop-filter: blur(20px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+    border-bottom: 1px solid rgb(var(--theme-outline-variant) / 0.25) !important;
+    box-shadow: none !important;
+  }
+
+  html.is-folio-mode,
+  html.is-folio-mode body {
+    background-color: #141715 !important;
+  }
+
+  html.is-folio-mode .mobile-transparent-header {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-bottom: none !important;
+  }
+
+  html.is-folio-mode .mobile-view-mode-btn {
+    color: rgba(255, 255, 255, 0.72) !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  }
+
+  html.is-folio-mode #mobile-view-mode-group[data-active-mode='folio'] .mobile-view-mode-btn[data-view-mode='folio'],
+  html.is-folio-mode .mobile-view-mode-btn[aria-pressed='true'] {
+    color: #FFFFFF !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  }
+
+  html.is-folio-mode .mobile-view-mode-btn .mobile-nav-indicator {
+    background-color: #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+
+  html.is-folio-mode #btn-mobile-search-sheet {
+    color: #FFFFFF !important;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+  }
+
+  /* 单屏模式展开检索下拉面板时，顶栏平滑衔接 #1B201D 暗墨面板（对齐 Stitch 02e） */
+  html.is-folio-mode.is-mobile-filter-open #sanctuary-top-header {
+    background: #1B201D !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  /* 移动端紧凑四段式检索筛选下拉面板（02f 亮色列表 / 02e 暗黑单屏） */
+  .mobile-filter-scrim {
+    background-color: rgba(26, 28, 26, 0.28);
+  }
+  .mobile-filter-panel {
+    background-color: #FAF9F6;
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+    border-bottom: 1px solid #E2E6E2;
+    box-shadow: 0 12px 28px rgba(26, 28, 26, 0.1);
+  }
+  .mobile-search-shell {
+    height: 38px;
+    background-color: #FFFFFF;
+    border: 1px solid #C1C8C2;
+    border-radius: 8px;
+    transition: border-color 120ms ease;
+  }
+  .mobile-search-shell:focus-within {
+    border-color: #163828;
+  }
+  .mobile-search-icon {
+    color: #5A615D;
+  }
+  .mobile-search-input {
+    background: transparent;
+    border: none;
+    color: #1A1C1A;
+  }
+  .mobile-search-input::placeholder {
+    color: rgba(90, 97, 93, 0.65);
+  }
+  .mobile-search-submit {
+    color: #163828;
+  }
+  .mobile-filter-label {
+    color: #5A615D;
+  }
+  .mobile-filter-pill {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    background-color: #F1F0EC;
+    border: 1px solid #E2E5E2;
+    color: #414844;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+  .mobile-filter-pill.is-selected {
+    background-color: #163828;
+    border-color: #163828;
+    color: #FAF9F6;
+    font-weight: 500;
+  }
+  .mobile-time-scroll-fade {
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+  }
+  .mobile-filter-footer {
+    height: 40px;
+    border-top: 1px solid #E6E8E5;
+  }
+  .mobile-filter-guest,
+  .mobile-filter-reset {
+    color: #686E6A;
+  }
+  .mobile-filter-reset.is-active {
+    color: #163828;
+    font-weight: 500;
+  }
+
+  /* 02e 深色单屏 / 暗色主题配色 */
+  html.is-folio-mode .mobile-filter-scrim,
+  html[data-color-scheme='dark'] .mobile-filter-scrim {
+    background-color: rgba(0, 0, 0, 0.52);
+  }
+  html.is-folio-mode .mobile-filter-panel,
+  html[data-color-scheme='dark'] .mobile-filter-panel {
+    background-color: #1B201D;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  }
+  html.is-folio-mode .mobile-search-shell,
+  html[data-color-scheme='dark'] .mobile-search-shell {
+    background-color: #121513;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  html.is-folio-mode .mobile-search-shell:focus-within,
+  html[data-color-scheme='dark'] .mobile-search-shell:focus-within {
+    border-color: #A9CFB9;
+  }
+  html.is-folio-mode .mobile-search-icon,
+  html[data-color-scheme='dark'] .mobile-search-icon {
+    color: rgba(236, 234, 228, 0.55);
+  }
+  html.is-folio-mode .mobile-search-input,
+  html[data-color-scheme='dark'] .mobile-search-input {
+    color: #ECEAE4;
+  }
+  html.is-folio-mode .mobile-search-input::placeholder,
+  html[data-color-scheme='dark'] .mobile-search-input::placeholder {
+    color: rgba(236, 234, 228, 0.45);
+  }
+  html.is-folio-mode .mobile-search-submit,
+  html[data-color-scheme='dark'] .mobile-search-submit {
+    color: #A9CFB9;
+  }
+  html.is-folio-mode .mobile-filter-label,
+  html[data-color-scheme='dark'] .mobile-filter-label {
+    color: rgba(236, 234, 228, 0.55);
+  }
+  html.is-folio-mode .mobile-filter-pill,
+  html[data-color-scheme='dark'] .mobile-filter-pill {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #ECEAE4;
+  }
+  html.is-folio-mode .mobile-filter-pill.is-selected,
+  html[data-color-scheme='dark'] .mobile-filter-pill.is-selected {
+    background-color: rgba(36, 76, 57, 0.78);
+    border-color: rgba(169, 207, 185, 0.38);
+    color: #A9CFB9;
+    font-weight: 500;
+  }
+  html.is-folio-mode .mobile-filter-footer,
+  html[data-color-scheme='dark'] .mobile-filter-footer {
+    border-top-color: rgba(255, 255, 255, 0.08);
+  }
+  html.is-folio-mode .mobile-filter-guest,
+  html[data-color-scheme='dark'] .mobile-filter-guest {
+    color: rgba(236, 234, 228, 0.6);
+  }
+  html.is-folio-mode .mobile-filter-reset,
+  html[data-color-scheme='dark'] .mobile-filter-reset {
+    color: rgba(236, 234, 228, 0.55);
+  }
+  html.is-folio-mode .mobile-filter-reset.is-active,
+  html[data-color-scheme='dark'] .mobile-filter-reset.is-active {
+    color: #A9CFB9;
+    font-weight: 500;
+  }
+
+  /* ==================== 类 App 过渡动画体系（6 大浮层 / 抽屉 / 展开面板） ==================== */
+  /* 1. 移动端检索筛选下拉面板：遮罩淡入 + 面板从顶栏下方顺滑抽出 */
+  #mobile-retrieval-sheet {
+    overflow: hidden;
+  }
+  #mobile-retrieval-sheet .mobile-filter-scrim {
+    opacity: 0;
+    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #mobile-retrieval-sheet .mobile-filter-panel {
+    transform: translate3d(0, -100%, 0);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  #mobile-retrieval-sheet.is-open .mobile-filter-scrim {
+    opacity: 1;
+  }
+  #mobile-retrieval-sheet.is-open .mobile-filter-panel {
+    transform: translate3d(0, 0, 0);
+  }
+
+  /* 2. 单屏深色留言抽屉：遮罩淡入 + 半屏抽屉从底部升起 */
+  #folio-comments-sheet #comments-sheet-backdrop {
+    opacity: 0;
+    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #folio-comments-sheet > div.relative {
+    transform: translate3d(0, 100%, 0);
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  #folio-comments-sheet.is-open #comments-sheet-backdrop {
+    opacity: 1;
+  }
+  #folio-comments-sheet.is-open > div.relative {
+    transform: translate3d(0, 0, 0);
+  }
+
+  /* 3. 单屏长文全屏阅读层：底部轻上浮 + 淡入 */
+  #folio-article-modal {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+    transition: opacity 220ms ease-out, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+  #folio-article-modal.is-open {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* 4. 列表页留言展开面板（桌面 + 移动通用） */
+.comments-panel {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0);
+  transition: opacity 200ms ease-out, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.comments-panel.is-open {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* 5. 原图灯箱：遮罩淡入 + 图片轻缩放微弹 */
+#sanctuary-lightbox {
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+#sanctuary-lightbox #lightbox-stage {
+  transform: scale(0.96);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#sanctuary-lightbox.is-open {
+  opacity: 1;
+}
+#sanctuary-lightbox.is-open #lightbox-stage {
+  transform: scale(1);
+}
+
+/* 6. 附件预览弹窗：遮罩淡入 + 卡片轻缩放上浮 */
+#attachment-preview-modal #attachment-preview-backdrop {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+#attachment-preview-modal > div.relative {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.97);
+  transition: opacity 200ms ease-out, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#attachment-preview-modal.is-open #attachment-preview-backdrop {
+  opacity: 1;
+}
+#attachment-preview-modal.is-open > div.relative {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #mobile-retrieval-sheet .mobile-filter-scrim,
+  #mobile-retrieval-sheet .mobile-filter-panel,
+  #folio-comments-sheet #comments-sheet-backdrop,
+  #folio-comments-sheet > div.relative,
+  #folio-article-modal,
+  .comments-panel,
+  #sanctuary-lightbox,
+  #sanctuary-lightbox #lightbox-stage,
+  #attachment-preview-modal #attachment-preview-backdrop,
+  #attachment-preview-modal > div.relative {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 1023px) {
+
+  .mobile-article-dock {
+    background-color: var(--theme-header-glass-bg, rgba(250, 249, 246, 0.92));
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* 移动端「单屏」沉浸翻页模式（固定锚定真实浏览器视口 top:60px -> bottom:0，彻底隔离列表滚动偏移） */
+html.is-folio-mode,
+html.is-folio-mode body {
+  overflow: hidden !important;
+  height: 100% !important;
+  overscroll-behavior: none;
+}
+
+.folio-snap-container {
+  position: relative;
+  height: 100%;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.folio-page {
+  height: 100%;
+  min-height: 100%;
+}
+
+.folio-stage-bg {
+  background-color: #141715;
+}
+
+.folio-stage-prose {
+  color: #E6E5E0;
+}
+
+.folio-stage-subtext {
+  color: #D8DBD8;
+}
+
+.folio-stage-excerpt {
+  color: #B8BEB9;
+}
+
+.folio-stage-muted {
+  color: #9AA29C;
+}
+
+.folio-stage-card {
+  background-color: #1C201E;
+  border-color: #2A302C;
+}
+
+.folio-stage-track {
+  background-color: #2A302C;
+}
+
+.folio-stage-dot-inactive {
+  background-color: #3A423D;
+}
+
+.folio-wave-unplayed {
+  background-color: #3A423D;
+}
+
+.folio-stage-pill {
+  background-color: rgba(0, 0, 0, 0.45);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #FAF9F6;
+}
+
+.folio-stage-btn-border {
+  border: 1px solid rgba(169, 207, 185, 0.35);
+}
+
+.folio-stage-feather {
+  background: linear-gradient(to bottom, rgba(20, 23, 21, 0) 35%, #141715 100%);
+}
+
+.folio-stage-card-border {
+  border-color: #2A302C;
+}
+
+.folio-stage-card-hover:hover {
+  background-color: #232825;
+}
+
+.folio-stage-card-feather {
+  background: linear-gradient(to top, #1C201E 0%, rgba(28, 32, 30, 0.9) 45%, rgba(28, 32, 30, 0) 100%);
+}
+
+.folio-stage-dashed-card {
+  background-color: #1C201E;
+  border-color: #3A423D;
+}
+
+.folio-stage-dashed-btn {
+  background-color: #252A27;
+  border-color: #3A423D;
+}
+
+/* 流内附件预览：CSV 表格与文档正文样式 */
+.attachment-csv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.attachment-csv-table th,
+.attachment-csv-table td {
+  border: 1px solid #E1E0DC;
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.attachment-csv-table th {
+  background-color: #F4F3F1;
+  font-weight: 500;
+  color: #1B1C1A;
+}
+
+/* 深墨黑单屏舞台下的 Markdown 正文反色适配 */
+.folio-dark-prose h2,
+.folio-dark-prose h3 {
+  color: #FAF9F6;
+}
+
+.folio-dark-prose blockquote {
+  border-left-color: #A9CFB9;
+  background-color: rgba(255, 255, 255, 0.04);
+  color: #D8DBD8;
+}
+
+.folio-dark-prose a {
+  color: #A9CFB9;
+}
+
+.folio-dark-prose figcaption {
+  color: #9AA29C;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+/* ==================== 门廊环境光影、折枝微风与四幕转场系统 ==================== */
+@view-transition {
+  navigation: auto;
+}
+
+@keyframes vtPorchPushOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.075);
+    filter: blur(14px);
+  }
+}
+
+@keyframes vtSanctuaryRevealIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.984);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html.vt-porch-door::view-transition-group(root) {
+  animation-duration: 680ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.vt-porch-door::view-transition-old(root) {
+  animation: vtPorchPushOut 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 46%;
+  z-index: 2;
+}
+
+html.vt-porch-door::view-transition-new(root) {
+  animation: vtSanctuaryRevealIn 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 38%;
+  z-index: 1;
+}
+
+/* 持久屏蔽二次入场动画：避免 View Transition 结束移除临时类后 .sanctuary-page-enter 从 opacity:0 重新播放造成页面闪烁 */
+html.vt-porch-door .sanctuary-page-enter,
+html.vt-porch-handled .sanctuary-page-enter {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* 推门入室后门内首屏条目轻盈错落落位 */
+@keyframes cardCascadeSettle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+html.from-porch-cascade #timeline-stream .post-card-root {
+  animation: cardCascadeSettle 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+html.from-porch-cascade #timeline-stream .month-group-section:first-child .post-card-root:nth-of-type(1) {
+  animation-delay: 90ms;
+}
+
+html.from-porch-cascade #timeline-stream .month-group-section:first-child .post-card-root:nth-of-type(2) {
+  animation-delay: 160ms;
+}
+
+html.from-porch-cascade #timeline-stream .month-group-section:first-child .post-card-root:nth-of-type(3) {
+  animation-delay: 230ms;
+}
+
+/* 右上角折枝花果多相位微风呼吸 */
+@keyframes canopyMainBreeze {
+  0%, 100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  45% {
+    transform: rotate(1.15deg) translate3d(-2.5px, 2px, 0);
+  }
+  75% {
+    transform: rotate(-0.45deg) translate3d(1px, -1px, 0);
+  }
+}
+
+@keyframes subTwigSwayA {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(1.35deg);
+  }
+}
+
+@keyframes subTwigSwayB {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-1.25deg);
+  }
+}
+
+@keyframes branchMaskDraw {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 1.1;
+  }
+  2% {
+    opacity: 1;
+    stroke-dashoffset: 1.07;
+  }
+  100% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+.branch-grow-mask.is-drawing {
+  animation-name: branchMaskDraw;
+  animation-timing-function: cubic-bezier(0.25, 0.9, 0.32, 1);
+  animation-fill-mode: forwards;
+}
+
+.living-canopy-breeze {
+  animation: canopyMainBreeze 14.8s ease-in-out infinite;
+}
+
+.sub-twig-breeze-a {
+  animation: subTwigSwayA 11.2s ease-in-out infinite;
+}
+
+.sub-twig-breeze-b {
+  animation: subTwigSwayB 13.4s ease-in-out -3.2s infinite;
+}
+
+/* 门廊共享锚点与层叠虚化舞台（上下错向呼吸：旧态上浮雾散，新态下承凝墨） */
+.porch-anchor {
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
+}
+
+.porch-anchor.is-compact {
+  transform: scale(0.86) translateY(-6px);
+}
+
+.porch-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  width: 100%;
+  transition: height 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.porch-panel {
+  grid-column: 1;
+  grid-row: 1;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translate3d(0, 11px, 0);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 320ms cubic-bezier(0.32, 0, 0.67, 0),
+    filter 320ms cubic-bezier(0.32, 0, 0.67, 0),
+    transform 320ms cubic-bezier(0.32, 0, 0.67, 0),
+    visibility 0s linear 320ms;
+}
+
+.porch-panel.is-exiting {
+  opacity: 0;
+  filter: blur(7px);
+  transform: translate3d(0, -9px, 0);
+}
+
+.porch-panel.is-active {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1) 90ms,
+    filter 480ms cubic-bezier(0.22, 1, 0.36, 1) 90ms,
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1) 90ms,
+    visibility 0s linear 0s;
+}
+
+/* 逐字凝墨 BlurText 单字容器 */
+.ink-char {
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+
+.porch-push-through {
+  transition:
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 580ms ease;
+  transform-origin: 50% 46%;
+}
+
+.porch-push-through.is-entering-door {
+  transform: scale(1.072);
+  filter: blur(13px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes sanctuaryEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sanctuary-page-enter {
+  animation: sanctuaryEnter 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* 按钮微磁吸：transform 完全交由 60fps 阻尼弹簧驱动，零 CSS transition 粘滞冲突 */
+.magnetic-btn {
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out,
+    color 140ms ease-out;
+  will-change: transform;
+}
+
+.magnetic-btn > span {
+  display: inline-block;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* 右侧固定双层书签目录：1px 渐隐竖线轨道 + 可拖拽松青滑块 */
+.wheel-hairline {
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(var(--theme-outline-variant)) 18%,
+    rgb(var(--theme-outline-variant)) 82%,
+    transparent
+  );
+}
+
+.month-wheel-viewport {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.month-wheel-viewport.is-scrollable {
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 1) 24%, rgba(0, 0, 0, 1) 76%, rgba(0, 0, 0, 0.35) 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 1) 24%, rgba(0, 0, 0, 1) 76%, rgba(0, 0, 0, 0.35) 100%);
+}
+
+.month-wheel-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.month-wheel-item {
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease, transform 220ms ease;
+}
+
+.tag-scroll-viewport {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tag-scroll-viewport.has-overflow {
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) calc(100% - 24px), transparent 100%);
+}
+
+.tag-scroll-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.ink-rail-thumb {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 32px;
+  border-radius: 9999px;
+  background-color: rgb(var(--theme-primary));
+  transition: width 150ms ease, top 120ms ease-out;
+  pointer-events: none;
+}
+
+.ink-rail-hit:hover .ink-rail-thumb,
+.ink-rail-hit.is-dragging .ink-rail-thumb {
+  width: 3px;
+}
+
+.ink-rail-hit.is-dragging .ink-rail-thumb {
+  transition: width 150ms ease;
+}
+
+.tag-active-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+}
+
+/* Markdown 正文沉浸排版（中文排版严禁使用 text-wrap: pretty，避免 iOS WebKit 强行均分折行导致右侧大片空白） */
+.prose-sanctuary {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  overflow-wrap: break-word;
+  line-break: strict;
+}
+
+.prose-sanctuary p {
+  margin: 0;
+  width: 100%;
+  text-wrap: wrap;
+}
+
+.prose-sanctuary h2 {
+  font-family: var(--theme-font-display, "Noto Serif SC", "Songti SC", serif);
+  font-size: 20px;
+  line-height: 30px;
+  font-weight: 600;
+  color: rgb(var(--theme-on-surface));
+  margin-top: 8px;
+}
+
+.prose-sanctuary h3 {
+  font-family: var(--theme-font-display, "Noto Serif SC", "Songti SC", serif);
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 600;
+  color: rgb(var(--theme-on-surface));
+  margin-top: 4px;
+}
+
+.prose-sanctuary blockquote {
+  padding: 8px 16px;
+  border-left: 2px solid rgb(var(--theme-primary));
+  background-color: rgb(var(--theme-surface-container-low));
+  border-radius: 0 4px 4px 0;
+  font-family: var(--theme-font-display, "Noto Serif SC", "Songti SC", serif);
+  color: rgb(var(--theme-on-surface-variant));
+}
+
+.btn-open-folio-article,
+.open-comments-sheet {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.prose-sanctuary figure {
+  margin: 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prose-sanctuary figure img {
+  width: auto;
+  max-width: 100%;
+  max-height: 380px;
+  margin: 0 auto;
+  display: block;
+  border-radius: 6px;
+  border: 1px solid rgb(var(--theme-outline-variant));
+  background-color: rgb(var(--theme-surface));
+  cursor: zoom-in;
+}
+
+.prose-sanctuary figcaption {
+  font-size: 13px;
+  line-height: 20px;
+  color: rgb(var(--theme-on-surface-variant));
+  text-align: center;
+}
+
+.prose-sanctuary ul,
+.prose-sanctuary ol {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prose-sanctuary ul {
+  list-style-type: disc;
+}
+
+.prose-sanctuary ol {
+  list-style-type: decimal;
+}
+
+.prose-sanctuary a {
+  color: rgb(var(--theme-primary));
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.agent-markdown {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  overflow-wrap: break-word;
+  line-break: strict;
+}
+
+.agent-markdown p {
+  margin: 0;
+}
+
+.agent-markdown strong {
+  font-weight: 600;
+  color: rgb(var(--theme-on-surface));
+}
+
+.agent-markdown em {
+  font-style: italic;
+}
+
+.agent-markdown code {
+  font-family: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875em;
+  color: rgb(var(--theme-primary));
+  background-color: rgb(var(--theme-primary) / 0.08);
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+}
+
+.agent-markdown pre {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 6px;
+  background-color: rgb(var(--theme-surface-container));
+  border: 1px solid rgb(var(--theme-outline-variant) / 0.6);
+  overflow-x: auto;
+}
+
+.agent-markdown pre code {
+  background: transparent;
+  padding: 0;
+  color: rgb(var(--theme-on-surface));
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.agent-markdown ul,
+.agent-markdown ol {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.agent-markdown ul {
+  list-style-type: disc;
+}
+
+.agent-markdown ol {
+  list-style-type: decimal;
+}
+
+.agent-markdown h2,
+.agent-markdown h3,
+.agent-markdown h4 {
+  margin: 0.2rem 0 0;
+  font-family: var(--theme-font-display, "Noto Serif SC", "Songti SC", serif);
+  font-weight: 600;
+  color: rgb(var(--theme-on-surface));
+}
+
+.agent-markdown h2 {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.agent-markdown h3,
+.agent-markdown h4 {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.agent-markdown blockquote {
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border-left: 2px solid rgb(var(--theme-primary));
+  background-color: rgb(var(--theme-primary) / 0.05);
+  border-radius: 0 4px 4px 0;
+  color: rgb(var(--theme-on-surface-variant));
+}
+
+.agent-markdown hr {
+  border: 0;
+  border-top: 1px solid rgb(var(--theme-outline-variant) / 0.7);
+  margin: 0.25rem 0;
+}
+
+.agent-markdown a {
+  color: rgb(var(--theme-primary));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.liquid-glass-header {
+  background-color: var(--theme-header-glass-bg, rgba(250, 249, 246, 0.72));
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgb(var(--theme-outline-variant) / 0.35);
+  box-shadow: inset 0 -1px 0 rgb(var(--theme-surface-container-lowest) / 0.35);
+}
+
+.guest-logout-inline {
+  margin-left: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-4px);
+  transition: opacity 150ms ease, transform 150ms ease, color 150ms ease;
+}
+
+.guest-greeting-group:hover .guest-logout-inline,
+.guest-greeting-group:focus-within .guest-logout-inline {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .living-canopy-breeze,
+  .sub-twig-breeze-a,
+  .sub-twig-breeze-b,
+  .sanctuary-page-enter,
+  html.from-porch-cascade #timeline-stream .post-card-root {
+    animation: none !important;
+  }
+  .porch-anchor,
+  .porch-stage,
+  .porch-panel,
+  .ink-char,
+  .magnetic-btn,
+  .porch-push-through {
+    transition: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
+
+/* ==================== Mobile Studio App Shell & Global Anti-Zoom (< lg, Stitch v12) ==================== */
+@media (max-width: 1023px) {
+  /* Disable double-tap zoom while keeping 100% native vertical scrolling & sticky headers */
+  html,
+  body {
+    touch-action: manipulation;
+    overflow-x: clip;
+  }
+
+  html.studio-mobile-shell-lock,
+  html.studio-mobile-shell-lock body {
+    overflow: hidden;
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  /* Prevent iOS WebKit auto-zoom on focus site-wide (< 16px triggers viewport zoom & layout shift) */
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
+  textarea,
+  select,
+  [contenteditable='true'] {
+    font-size: 16px !important;
+  }
+
+  #studio-app-root {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--app-vv-top, 0px);
+    height: var(--app-vvh, 100dvh);
+    bottom: auto;
+    min-height: 0 !important;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #studio-main-workspace {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #studio-main-workspace > .studio-workspace-inner {
+    padding: 14px 16px 20px;
+  }
+
+  /* Hide redundant desktop page H1 headers on mobile since the 52px App header already displays the title */
+  #studio-main-workspace .studio-view:not(#view-dashboard):not(#view-publish) > div:first-child:has(> h1) {
+    display: none;
+  }
+
+  #studio-main-workspace[data-active-view='view-publish'] {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #studio-main-workspace[data-active-view='view-publish'] > .studio-workspace-inner {
+    flex: 1 1 0%;
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+    gap: 0;
+  }
+
+  #view-publish:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+    gap: 0;
+  }
+
+  #publish-workspace-split {
+    flex: 1 1 0%;
+    min-height: 0 !important;
+    gap: 0;
+  }
+
+  #publish-chat-pane {
+    flex: 1 1 0%;
+    min-height: 0;
+    gap: 0;
+  }
+
+  #publish-chat-stream {
+    flex: 1 1 0%;
+    min-height: 0;
+    max-height: none !important;
+    padding: 14px 16px;
+  }
+
+  #publish-input-dock {
+    padding: 8px 12px;
+    border-top: 1px solid rgb(var(--theme-outline-variant) / 0.75);
+    background: rgb(var(--theme-surface));
+  }
+
+  #publish-chat-form {
+    border-radius: 9999px;
+    background: rgb(var(--theme-surface-container-lowest));
+    padding: 4px 6px;
+  }
+
+  #publish-chat-input {
+    border-color: transparent !important;
+    background: transparent !important;
+  }
+
+  #btn-send-chat {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .studio-mobile-tabbar {
+    padding-bottom: min(env(safe-area-inset-bottom, 0px), 10px);
+  }
+
+  @media (display-mode: standalone) {
+    .studio-mobile-tabbar {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+  }
+
+  /* High-contrast inactive ink (#686E6A, wght 350) vs active deep pine (#163828, FILL 1 wght 600, no top anchor bar) */
+  .studio-mobile-tabbar .mobile-tab-btn .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 24;
+  }
+
+  .studio-mobile-tabbar .mobile-tab-btn[aria-current='page'] .material-symbols-outlined {
+    font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+  }
+
+  html[data-keyboard-open='true'] #studio-mobile-tabbar {
+    display: none !important;
+  }
+
+  /* Backdrop behind #publish-preview-drawer on mobile (smooth fade synced with .is-open) */
+  #publish-preview-backdrop {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--app-vv-top, 0px);
+    height: var(--app-vvh, 100dvh);
+    bottom: auto;
+    z-index: 44;
+    background: rgb(var(--theme-on-surface) / 0.4);
+    opacity: 0;
+    transition: opacity 0.22s ease;
+  }
+
+  #publish-workspace-split:has(#publish-preview-drawer:not([hidden])) #publish-preview-backdrop {
+    display: block !important;
+  }
+
+  #publish-workspace-split:has(#publish-preview-drawer.is-open) #publish-preview-backdrop {
+    opacity: 1;
+  }
+
+  /* Anchor Bottom Sheet strictly by visualViewport top + height (NEVER bottom: 0 on iOS!) */
+  #publish-preview-drawer:not([hidden]) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: calc(var(--app-vv-top, 0px) + var(--app-vvh, 100dvh) * 0.12);
+    height: calc(var(--app-vvh, 100dvh) * 0.88);
+    bottom: auto;
+    z-index: 45;
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+    transform: translateY(100%);
+    opacity: 0.96;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    will-change: transform;
+  }
+
+  #publish-preview-drawer.is-open:not([hidden]) {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* When soft keyboard opens inside preview sheet, expand to 100% of visible viewport above keyboard */
+  html[data-keyboard-open='true'] #publish-preview-drawer:not([hidden]) {
+    top: var(--app-vv-top, 0px);
+    height: var(--app-vvh, 100dvh);
+    border-radius: 0;
+  }
+
+  #publish-preview-drawer #drawer-visual-pane {
+    max-height: none !important;
+  }
+
+  #publish-preview-drawer #drawer-source-editor {
+    min-height: 180px !important;
+  }
+
+  #publish-preview-drawer .publish-drawer-footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-keyboard-open='true'] #publish-preview-drawer .publish-drawer-footer {
+    padding-bottom: 10px;
+  }
+
+  /* PostEditDrawer & Comments Drawer: anchor full backdrop to visualViewport above keyboard */
+  #post-edit-modal:not([hidden]),
+  #comments-drawer-modal:not([hidden]) {
+    top: var(--app-vv-top, 0px);
+    height: var(--app-vvh, 100dvh);
+    bottom: auto;
+  }
+
+  #post-edit-modal:not([hidden]) > aside,
+  #comments-drawer-modal:not([hidden]) > div {
+    height: 88%;
+    max-height: 100%;
+    border-radius: 16px 16px 0 0;
+  }
+
+  html[data-keyboard-open='true'] #post-edit-modal:not([hidden]) > aside,
+  html[data-keyboard-open='true'] #comments-drawer-modal:not([hidden]) > div {
+    height: 100%;
+    border-radius: 0;
+  }
+}
+
+/* Persistent pine-tint highlight while inline AI rewrite popover holds focus */
+::highlight(studio-ai-pending) {
+  background-color: rgba(22, 56, 40, 0.16);
+  color: inherit;
+}
+
+/* Ensure text selection inside pale-pine user bubbles & containers has crisp contrast */
+.bg-secondary-container::selection,
+.bg-secondary-container ::selection {
+  background-color: rgb(var(--theme-primary));
+  color: rgb(var(--theme-on-primary));
+}

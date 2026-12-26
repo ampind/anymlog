@@ -1,0 +1,343 @@
+---
+---
+
+<section
+  id="view-site-info"
+  hidden
+  class="studio-view flex flex-col gap-gutter-lg"
+>
+  <!-- Page Header -->
+  <div class="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
+    <div>
+      <h1 class="font-headline text-headline-md text-on-surface">站点信息</h1>
+      <p class="font-body text-body-sm text-on-surface-variant mt-1">
+        配置网站名称、作者署名、站点图标、SEO 元信息与访问欢迎页文案
+      </p>
+    </div>
+    <span id="site-info-feedback" class="font-body text-body-sm text-on-surface-variant self-center"></span>
+  </div>
+
+  <!-- Full Site Identity & Porch Copy Form -->
+  <form id="app-panel-site" class="flex flex-col gap-gutter-lg">
+    <!-- Card A: 站点身份与印章 -->
+    <div class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <h2 class="font-headline text-title-md text-on-surface">站点身份与图标</h2>
+        <span class="font-body text-label-md text-on-surface-variant">决定顶栏、页脚、浏览器标签及管理员署名</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">网站名称</span>
+          <input
+            id="site-name-input"
+            type="text"
+            maxlength="32"
+            class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-body text-label-md text-on-surface-variant">作者署名</span>
+            <span class="font-body text-[11px] text-outline">用于管理员留言署名及防冒充校验</span>
+          </div>
+          <input
+            id="site-owner-input"
+            type="text"
+            maxlength="32"
+            class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+          />
+        </label>
+
+        <div class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">站点图标 / 单字徽标</span>
+          <div class="flex items-center gap-gutter-sm flex-wrap">
+            <input
+              id="site-seal-input"
+              type="text"
+              maxlength="4"
+              class="w-16 h-10 px-2 text-center bg-surface border border-outline-variant rounded font-headline text-title-md text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+            />
+            <div class="inline-flex items-center gap-2 h-10 px-3 rounded border border-outline-variant bg-surface-container-low">
+              <span
+                id="site-favicon-preview"
+                class="w-6 h-6 rounded-sm bg-accent text-on-primary flex items-center justify-center font-headline text-label-md overflow-hidden"
+              >松</span>
+              <span class="font-mono text-[11px] text-on-surface-variant">32×32 Favicon</span>
+            </div>
+            <input id="site-seal-file-input" type="file" accept="image/*" hidden />
+            <button
+              id="btn-upload-seal"
+              type="button"
+              class="h-10 px-3 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
+            >
+              上传自定义图标
+            </button>
+            <button
+              id="btn-clear-seal-img"
+              type="button"
+              hidden
+              class="h-10 px-2 font-body text-label-md text-outline hover:text-accent transition-colors"
+            >
+              恢复单字印章
+            </button>
+          </div>
+        </div>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">页脚副标题</span>
+          <input
+            id="site-footer-input"
+            type="text"
+            maxlength="64"
+            class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1.5 md:col-span-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-body text-label-md text-on-surface-variant">联系邮箱（选填）</span>
+            <span class="font-body text-[11px] text-outline">自动展示在 /privacy 隐私政策与 /terms 服务条款页中，留空则省略</span>
+          </div>
+          <input
+            id="site-contact-email-input"
+            type="email"
+            maxlength="120"
+            placeholder="you@example.com"
+            class="h-10 px-3 bg-surface border border-outline-variant rounded font-mono text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-body text-label-md text-on-surface-variant">首页 SEO 副标题（选填）</span>
+            <span class="font-body text-[11px] text-outline">拼在首页浏览器标签后</span>
+          </div>
+          <input
+            id="site-seo-subtitle-input"
+            type="text"
+            maxlength="60"
+            placeholder="例如：个人随想与读书笔记"
+            class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-body text-label-md text-on-surface-variant">站点简介 / Meta Description（选填）</span>
+            <span class="font-body text-[11px] text-outline">留空默认复用首页标语</span>
+          </div>
+          <input
+            id="site-seo-desc-input"
+            type="text"
+            maxlength="220"
+            placeholder="简述站点主题，供搜索引擎、AI 与转发卡片展示"
+            class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+          />
+        </label>
+      </div>
+    </div>
+
+    <!-- Card B: 门廊欢迎语与按钮文案 -->
+    <div class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-lg">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <h2 class="font-headline text-title-md text-on-surface">访问欢迎页文案</h2>
+          <span class="font-mono text-[11px] text-outline">可用变量：{"{siteName}"}、{"{ownerName}"}、{"{name}"}</span>
+        </div>
+        <button
+          id="btn-reset-porch-copy"
+          type="button"
+          class="font-body text-label-md text-primary hover:underline underline-offset-4"
+        >
+          恢复当前模板默认文案
+        </button>
+      </div>
+
+      <!-- 1. 首页入口 -->
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="font-body text-label-md text-on-surface font-medium">1. 首页入口</div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
+          <label class="md:col-span-3 flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">首页标语</span>
+            <input id="porch-tagline" type="text" maxlength="120" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">进入按钮</span>
+            <input id="porch-enter-btn" type="text" maxlength="24" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 2. 白名单验证 -->
+      <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
+        <div class="font-body text-label-md text-on-surface font-medium">2. 白名单验证</div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
+          <label class="md:col-span-2 flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">引导语（支持换行）</span>
+            <textarea id="porch-verify-prompt" rows="2" maxlength="240" class="px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary resize-none"></textarea>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">输入框占位符</span>
+            <input id="porch-verify-ph" type="text" maxlength="40" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">确认按钮</span>
+            <input id="porch-verify-btn" type="text" maxlength="20" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. 访客申请 -->
+      <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
+        <div class="font-body text-label-md text-on-surface font-medium">3. 访客申请</div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
+          <label class="md:col-span-2 flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">提示语</span>
+            <input id="porch-knock-prompt" type="text" maxlength="200" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">申请按钮</span>
+            <input id="porch-knock-btn" type="text" maxlength="20" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">重填链接</span>
+            <input id="porch-knock-retry" type="text" maxlength="24" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+          <label class="md:col-span-4 flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">提交成功提示</span>
+            <input id="porch-knock-receipt" type="text" maxlength="120" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 4. 验证通过欢迎语 -->
+      <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
+        <div class="font-body text-label-md text-on-surface font-medium">4. 验证通过欢迎语</div>
+        <label class="flex flex-col gap-1">
+          <span class="font-body text-[12px] text-on-surface-variant">欢迎语（用 {"{name}"} 代表访客姓名）</span>
+          <input id="porch-welcome-back" type="text" maxlength="120" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+        </label>
+      </div>
+
+      <!-- 5. 暗号验证 -->
+      <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
+        <div class="font-body text-label-md text-on-surface font-medium">5. 暗号验证</div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
+          <label class="md:col-span-2 flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">提示语</span>
+            <input id="porch-passcode-prompt" type="text" maxlength="200" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">暗号占位符</span>
+            <input id="porch-passcode-ph" type="text" maxlength="40" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-body text-[12px] text-on-surface-variant">确认按钮</span>
+            <input id="porch-passcode-btn" type="text" maxlength="20" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card C: 法律声明（隐私权政策 & 服务条款，默认中英双语且支持自定义 Markdown） -->
+    <div class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div>
+          <h2 class="font-headline text-title-md text-on-surface">隐私政策与服务条款</h2>
+          <p class="font-body text-[12px] text-on-surface-variant mt-0.5">
+            公开免登录页面（供 Google / OneDrive 等 OAuth 正式发布使用），留空即自动套用内置通用双语模板（支持 {"{siteName}"}、{"{ownerName}"}、{"{siteUrl}"} 变量）
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            href="/privacy"
+            target="_blank"
+            class="px-2.5 py-1 rounded border border-outline-variant bg-surface font-body text-[12px] text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
+          >
+            预览 /privacy ↗
+          </a>
+          <a
+            href="/terms"
+            target="_blank"
+            class="px-2.5 py-1 rounded border border-outline-variant bg-surface font-body text-[12px] text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
+          >
+            预览 /terms ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-2">
+        <div class="flex flex-wrap items-center gap-1.5" role="tablist">
+          <button type="button" data-legal-tab="privacyZh" class="legal-doc-tab px-3 py-1.5 rounded bg-secondary-container/70 text-primary font-body text-label-md font-medium">
+            隐私政策 · 中文
+          </button>
+          <button type="button" data-legal-tab="privacyEn" class="legal-doc-tab px-3 py-1.5 rounded text-on-surface-variant hover:bg-surface-container font-body text-label-md">
+            Privacy · EN
+          </button>
+          <button type="button" data-legal-tab="termsZh" class="legal-doc-tab px-3 py-1.5 rounded text-on-surface-variant hover:bg-surface-container font-body text-label-md">
+            服务条款 · 中文
+          </button>
+          <button type="button" data-legal-tab="termsEn" class="legal-doc-tab px-3 py-1.5 rounded text-on-surface-variant hover:bg-surface-container font-body text-label-md">
+            Terms · EN
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-legal-load-default"
+            type="button"
+            class="px-2.5 py-1 rounded border border-outline-variant bg-surface font-body text-[12px] text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
+          >
+            载入默认模板编辑
+          </button>
+          <button
+            id="btn-legal-clear-custom"
+            type="button"
+            class="px-2.5 py-1 rounded border border-outline-variant bg-surface font-body text-[12px] text-outline hover:border-accent hover:text-accent transition-colors"
+          >
+            恢复内置默认
+          </button>
+        </div>
+      </div>
+
+      <textarea
+        id="site-legal-privacy-zh"
+        rows="10"
+        placeholder="留空则自动使用内置通用中文隐私权政策模板（含 Google Drive API 有限使用合规声明）…"
+        class="legal-doc-textarea w-full p-3 bg-surface border border-outline-variant rounded font-mono text-[13px] leading-relaxed text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+      ></textarea>
+      <textarea
+        id="site-legal-privacy-en"
+        rows="10"
+        hidden
+        placeholder="Leave blank to use the built-in English Privacy Policy template (including Google API Limited Use disclosure)…"
+        class="legal-doc-textarea w-full p-3 bg-surface border border-outline-variant rounded font-mono text-[13px] leading-relaxed text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+      ></textarea>
+      <textarea
+        id="site-legal-terms-zh"
+        rows="10"
+        hidden
+        placeholder="留空则自动使用内置通用中文服务条款模板…"
+        class="legal-doc-textarea w-full p-3 bg-surface border border-outline-variant rounded font-mono text-[13px] leading-relaxed text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+      ></textarea>
+      <textarea
+        id="site-legal-terms-en"
+        rows="10"
+        hidden
+        placeholder="Leave blank to use the built-in English Terms of Service template…"
+        class="legal-doc-textarea w-full p-3 bg-surface border border-outline-variant rounded font-mono text-[13px] leading-relaxed text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+      ></textarea>
+    </div>
+
+    <div class="flex items-center justify-end gap-gutter-sm">
+      <button
+        id="btn-save-site-config"
+        type="submit"
+        class="h-10 px-gutter-lg rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+      >
+        保存全部设置
+      </button>
+    </div>
+  </form>
+</section>

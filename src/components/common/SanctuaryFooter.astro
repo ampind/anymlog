@@ -1,0 +1,138 @@
+---
+interface Props {
+  guestName: string;
+  hasDesktopSidebar?: boolean;
+}
+
+const { guestName: _guestName, hasDesktopSidebar = false } = Astro.props;
+const currentYear = new Date().getFullYear();
+const displayGuestName = Astro.locals.displayGuestName || '';
+const showLogout = Boolean(Astro.locals.showLogout);
+const showMobileGuestGreeting = Boolean(displayGuestName) && showLogout;
+const site = Astro.locals.siteConfig;
+const siteName = site?.siteName || 'AnyMlog';
+const footerTagline = site?.footerTagline || '记录日常与思考';
+---
+
+<footer class="hidden lg:block w-full border-t border-outline-variant mt-auto bg-surface">
+  <div
+    class="max-w-2xl mx-auto px-page-margin pt-gutter-lg pb-20 lg:pb-gutter-lg flex flex-nowrap items-center justify-between gap-gutter-sm font-body text-label-md text-on-surface-variant"
+  >
+    <span class="shrink-0">© {currentYear} {siteName}{footerTagline ? ` · ${footerTagline}` : ''}</span>
+    <span class="inline-flex items-center gap-gutter-sm shrink-0">
+      <a href="/privacy" class="text-on-surface-variant/80 hover:text-primary transition-colors">隐私政策</a>
+      <span class="text-outline-variant" aria-hidden="true">·</span>
+      <a href="/terms" class="text-on-surface-variant/80 hover:text-primary transition-colors">服务条款</a>
+      {
+        showLogout && (
+          <>
+            <span class="text-outline-variant" aria-hidden="true">·</span>
+            {showMobileGuestGreeting && <span class="lg:hidden">欢迎，{displayGuestName} ·</span>}
+            <button
+              id="btn-close-door"
+              type="button"
+              class="btn-sanctuary-logout text-on-surface-variant hover:text-accent transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+              >退出</button
+            >
+          </>
+        )
+      }
+    </span>
+  </div>
+</footer>
+
+<!-- 移动端 (< lg) 右下角固定回到顶部圆形图标（处于单屏模式时随 scroll-view-wrapper 自动隐藏，不遮挡单屏底栏） -->
+<button
+  id="btn-back-to-top-mobile"
+  type="button"
+  aria-label="回到顶部"
+  title="回到顶部"
+  aria-hidden="true"
+  tabindex="-1"
+  data-visible="false"
+  class="btn-back-to-top lg:hidden fixed right-5 bottom-6 z-20 w-9 h-9 rounded-full bg-surface/95 border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary flex items-center justify-center opacity-0 pointer-events-none transition-[opacity,color,border-color,background-color] duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+>
+  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span>
+</button>
+
+{
+  !hasDesktopSidebar && (
+    <button
+      id="btn-back-to-top-subpage-desktop"
+      type="button"
+      aria-label="回到顶部"
+      title="回到顶部"
+      aria-hidden="true"
+      tabindex="-1"
+      data-visible="false"
+      class="btn-back-to-top hidden lg:flex fixed bottom-8 left-[calc(50%+368px)] z-20 w-9 h-9 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary hover:bg-surface-container-low items-center justify-center opacity-0 pointer-events-none transition-[opacity,color,border-color,background-color] duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span>
+    </button>
+  )
+}
+
+<script>
+  (function () {
+    document.querySelectorAll<HTMLButtonElement>('.btn-sanctuary-logout').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await fetch('/api/porch/leave', { method: 'POST' });
+        } finally {
+          window.location.href = '/';
+        }
+      });
+    });
+
+    const backToTopButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('.btn-back-to-top')
+    );
+    if (backToTopButtons.length === 0) return;
+
+    const SHOW_THRESHOLD_PX = 80;
+    let isBackToTopVisible = false;
+    let scrollRafId = 0;
+
+    function applyBackToTopState(visible: boolean) {
+      isBackToTopVisible = visible;
+      backToTopButtons.forEach((btn) => {
+        btn.dataset.visible = visible ? 'true' : 'false';
+        btn.setAttribute('aria-hidden', visible ? 'false' : 'true');
+        btn.tabIndex = visible ? 0 : -1;
+        btn.classList.toggle('opacity-100', visible);
+        btn.classList.toggle('pointer-events-auto', visible);
+        btn.classList.toggle('opacity-0', !visible);
+        btn.classList.toggle('pointer-events-none', !visible);
+      });
+    }
+
+    function syncBackToTopVisibility() {
+      scrollRafId = 0;
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      const shouldShow = maxScroll > 20 && scrollY > SHOW_THRESHOLD_PX;
+      if (shouldShow !== isBackToTopVisible) {
+        applyBackToTopState(shouldShow);
+      }
+    }
+
+    function scheduleBackToTopSync() {
+      if (scrollRafId) return;
+      scrollRafId = window.requestAnimationFrame(syncBackToTopVisibility);
+    }
+
+    backToTopButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        btn.blur();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    syncBackToTopVisibility();
+    window.addEventListener('scroll', scheduleBackToTopSync, { passive: true });
+    window.addEventListener('resize', scheduleBackToTopSync, { passive: true });
+  })();
+</script>

@@ -1,0 +1,188 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const studioPath = Astro.locals.studioPath || '/studio';
+const site = Astro.locals.siteConfig;
+const siteName = site?.siteName || 'AnyMlog';
+const ownerName = site?.ownerName || siteName;
+const sealText = Array.from(site?.sealText || '松')[0] || '松';
+const sealImage = site?.sealImage || null;
+if (Astro.locals.isAdmin) {
+  return Astro.redirect(studioPath, 302);
+}
+---
+
+<BaseLayout
+  title={`登录 · ${siteName}`}
+  description="站点管理后台登录"
+  noindex={true}
+  isStudio={true}
+  bodyClass="bg-surface text-on-surface font-body antialiased selection:bg-secondary-container selection:text-on-secondary-container min-h-screen flex flex-col"
+>
+  <main class="flex-1 flex flex-col items-center justify-center px-page-margin py-gutter-xl">
+    <div class="w-full max-w-sm flex flex-col items-center">
+      <!-- 居中窄版登录卡片 -->
+      <section
+        aria-labelledby="login-title"
+        class="w-full bg-surface-container-low border border-outline-variant rounded-md p-gutter-xl"
+      >
+        <div class="flex flex-col items-center text-center">
+          {
+            sealImage ? (
+              <img
+                src={sealImage}
+                alt={siteName}
+                class="w-8 h-8 rounded-sm object-cover select-none"
+              />
+            ) : (
+              <div
+                class="w-8 h-8 rounded-sm bg-accent text-on-primary flex items-center justify-center font-headline text-title-md leading-none select-none"
+                aria-hidden="true"
+              >
+                {sealText}
+              </div>
+            )
+          }
+          <h1 id="login-title" class="font-headline text-headline-md text-on-surface mt-gutter-md">
+            {siteName} · 后台
+          </h1>
+          <p class="font-body text-body-sm text-on-surface-variant mt-gutter-xs">
+            仅限 {ownerName} 本人管理登录
+          </p>
+        </div>
+
+        <form
+          id="studio-login-form"
+          data-studio-path={studioPath}
+          class="mt-gutter-lg flex flex-col gap-gutter-md"
+          novalidate
+        >
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="admin-secret-input" class="font-body text-label-md text-on-surface-variant">
+              管理员密码
+            </label>
+            <div class="relative">
+              <input
+                id="admin-secret-input"
+                type="password"
+                autocomplete="current-password"
+                placeholder="请输入后台管理密码"
+                class="h-10 w-full pl-3.5 pr-10 bg-surface-container-lowest border border-outline-variant rounded font-mono text-body-sm text-on-surface placeholder:font-body placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:border-primary transition-colors duration-state-change"
+              />
+              <button
+                id="btn-toggle-secret"
+                type="button"
+                aria-label="切换密钥显示状态"
+                aria-pressed="false"
+                class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <p
+              id="login-error-msg"
+              hidden
+              role="alert"
+              class="font-body text-label-md text-accent mt-gutter-xs"
+            >
+              密钥有误，请重新核对后再试
+            </p>
+          </div>
+
+          <label
+            class="inline-flex items-center gap-gutter-sm font-body text-label-md text-on-surface-variant cursor-pointer select-none"
+          >
+            <input
+              id="remember-device"
+              type="checkbox"
+              checked
+              class="w-4 h-4 text-primary accent-primary rounded border-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            />
+            <span>在此设备保持登录（30 天）</span>
+          </label>
+
+          <button
+            id="btn-login-submit"
+            type="submit"
+            class="h-10 w-full rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            进入后台
+          </button>
+        </form>
+      </section>
+
+      <a
+        href="/timeline"
+        class="mt-5 font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-gutter-xs py-gutter-xs"
+      >
+        ← 返回网站主页
+      </a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const secretInput = document.getElementById('admin-secret-input') as HTMLInputElement | null;
+      const toggleBtn = document.getElementById('btn-toggle-secret');
+      const loginForm = document.getElementById('studio-login-form');
+      const rememberCheck = document.getElementById('remember-device') as HTMLInputElement | null;
+      const errorMsg = document.getElementById('login-error-msg');
+      const submitBtn = document.getElementById('btn-login-submit') as HTMLButtonElement | null;
+
+      if (toggleBtn && secretInput) {
+        toggleBtn.addEventListener('click', () => {
+          const isPwd = secretInput.type === 'password';
+          secretInput.type = isPwd ? 'text' : 'password';
+          toggleBtn.setAttribute('aria-pressed', String(isPwd));
+          const span = toggleBtn.querySelector('span');
+          if (span) span.textContent = isPwd ? 'visibility_off' : 'visibility';
+        });
+      }
+
+      if (secretInput && errorMsg) {
+        secretInput.addEventListener('input', () => {
+          errorMsg.hidden = true;
+        });
+      }
+
+      if (loginForm && secretInput && errorMsg) {
+        loginForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const password = secretInput.value;
+          if (!password.trim()) {
+            errorMsg.textContent = '请输入后台管理密码';
+            errorMsg.hidden = false;
+            secretInput.focus();
+            return;
+          }
+
+          if (submitBtn) submitBtn.disabled = true;
+          try {
+            const res = await fetch('/api/studio/auth/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                password,
+                remember: rememberCheck ? rememberCheck.checked : true,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              errorMsg.textContent = data.error || '密钥有误，请重新核对后再试';
+              errorMsg.hidden = false;
+              secretInput.focus();
+              return;
+            }
+            const target = loginForm.dataset.studioPath || '/studio';
+            window.location.href = target;
+          } catch {
+            errorMsg.textContent = '网络微恙，请稍后再试';
+            errorMsg.hidden = false;
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        });
+      }
+    })();
+  </script>
+</BaseLayout>

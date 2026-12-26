@@ -1,0 +1,2840 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AttachmentPreviewModal from '../../components/common/AttachmentPreviewModal.astro';
+import DraftSessionsDropdown from '../../components/studio/DraftSessionsDropdown.astro';
+import PostEditDrawer from '../../components/studio/PostEditDrawer.astro';
+import StudioAccessControlView from '../../components/studio/StudioAccessControlView.astro';
+import StudioAppearanceView from '../../components/studio/StudioAppearanceView.astro';
+import StudioSiteInfoView from '../../components/studio/StudioSiteInfoView.astro';
+import StudioHeadlessApiView from '../../components/studio/StudioHeadlessApiView.astro';
+import StudioMobileAppHeader from '../../components/studio/StudioMobileAppHeader.astro';
+import StudioMobileMoreView from '../../components/studio/StudioMobileMoreView.astro';
+import StudioMobileTabBar from '../../components/studio/StudioMobileTabBar.astro';
+import StudioStyleMemoryCard from '../../components/studio/StudioStyleMemoryCard.astro';
+import StudioPathView from '../../components/studio/StudioPathView.astro';
+import StudioPasswordView from '../../components/studio/StudioPasswordView.astro';
+import StudioBackupView from '../../components/studio/StudioBackupView.astro';
+import {
+  buildHeadlessCurlExamples,
+  buildUniversalAgentSkillMarkdown,
+} from '../../lib/api/skill-template';
+import { getHeadlessApiConfigForAdmin } from '../../lib/storage/headless-api-repo';
+import { listAllThemes } from '../../lib/storage/themes-repo';
+import { resolveMcpPublicOrigin } from '../../lib/mcp/oauth';
+import { formatCommentTime } from '../../lib/markdown';
+import { getAccessControlAdminView } from '../../lib/storage/access-mode-repo';
+import { toShanghaiDateParts } from '../../lib/storage/posts-repo';
+import {
+  DEFAULT_SYSTEM_PROMPT,
+  getGuestsData,
+  getLLMSettingsPublic,
+  getMcpAdminView,
+  getSystemPrompt,
+  LLM_PROVIDER_LIST,
+  PROVIDER_DEFAULTS,
+} from '../../lib/storage/config-repo';
+import { indexEngine } from '../../lib/storage/index-engine';
+
+const studioPath = Astro.locals.studioPath || '/studio';
+const siteBaseUrl = resolveMcpPublicOrigin(Astro.request, Astro.url);
+const mcpEndpointUrl = `${siteBaseUrl}/api/mcp`;
+const explicitTab = Astro.url.searchParams.get('tab') || '';
+const initialTab = explicitTab || 'view-dashboard';
+
+const [
+  allPosts,
+  allSkills,
+  activeTags,
+  latestComments,
+  guestsData,
+  accessControl,
+  systemPrompt,
+  llmSettings,
+  mcpView,
+  headlessApiView,
+  allThemes,
+] = await Promise.all([
+  indexEngine.getAllPostsHydrated({ includePrivate: true }),
+  indexEngine.getSkills(),
+  indexEngine.getActiveTags({ includePrivate: true }),
+  indexEngine.getLatestComments(8),
+  getGuestsData(),
+  getAccessControlAdminView(),
+  getSystemPrompt(),
+  getLLMSettingsPublic(),
+  getMcpAdminView(),
+  getHeadlessApiConfigForAdmin(),
+  listAllThemes(),
+]);
+
+const nowMonth = toShanghaiDateParts(new Date().toISOString()).yearMonth;
+const thisMonthCount = allPosts.filter((p) => p.post.yearMonth === nowMonth).length;
+
+function formatAdminDate(iso: string): string {
+  const { year, month, day, hour, minute } = toShanghaiDateParts(iso);
+  return `${year}-${month}-${day} ${hour}:${minute}`;
+}
+
+const initialSkillsJson = JSON.stringify(allSkills);
+const initialMcpJson = JSON.stringify(mcpView);
+const providerDefaultsJson = JSON.stringify(PROVIDER_DEFAULTS);
+const providerProfilesJson = JSON.stringify(llmSettings.providerProfiles);
+const activeTagStatsJson = JSON.stringify(activeTags.map((t) => ({ tag: t.tag, count: t.count })));
+const initialPostsJson = JSON.stringify(
+  allPosts.map(({ post, skillDef, interaction }) => ({
+    slug: post.slug,
+    skill: post.skill,
+    skillName: skillDef.name,
+    visibility: post.visibility,
+    createdAt: post.createdAt,
+    displayTime: formatAdminDate(post.createdAt),
+    tags: post.tags,
+    related: post.related || [],
+    title: post.title || '',
+    summary:
+      post.title ||
+      post.plainText.slice(0, 64) + (post.plainText.length > 64 ? '……' : '') ||
+      post.slug,
+    media: post.media,
+    markdown: post.markdown,
+    rawFileContent: post.rawFileContent,
+    likesCount: interaction.likes.length,
+    dislikesCount: interaction.dislikes.length,
+    comments: interaction.comments,
+  }))
+);
+const site = Astro.locals.siteConfig;
+const siteName = site?.siteName || 'AnyMlog';
+const ownerName = site?.ownerName || siteName;
+const sealText = Array.from(site?.sealText || '松')[0] || '松';
+const sealImage = site?.sealImage || null;
+const activeThemeName = Astro.locals.activeTheme?.name || '素笺松墨';
+const headlessApiBaseEndpoint = `${siteBaseUrl}/api/v1`;
+const initialHeadlessApiJson = JSON.stringify({
+  ...headlessApiView,
+  baseEndpoint: headlessApiBaseEndpoint,
+  skillMarkdown: buildUniversalAgentSkillMarkdown({ siteName, siteUrl: siteBaseUrl }),
+  curlExamples: buildHeadlessCurlExamples({
+    siteUrl: siteBaseUrl,
+    tokenPlaceholder: headlessApiView.tokens[0]?.tokenValue || 'msapi_你的独立令牌',
+  }),
+});
+---
+
+<BaseLayout title={`${siteName} · 后台`} isStudio={true}>
+  <div
+    id="studio-app-root"
+    data-studio-path={studioPath}
+    data-site-name={siteName}
+    data-owner-name={ownerName}
+    data-mcp-url={mcpEndpointUrl}
+    data-initial-tab={initialTab}
+    data-has-explicit-tab={explicitTab ? 'true' : 'false'}
+    data-default-system-prompt={DEFAULT_SYSTEM_PROMPT}
+    data-provider-defaults={providerDefaultsJson}
+    data-provider-profiles={providerProfilesJson}
+    data-active-tags={activeTagStatsJson}
+    data-initial-skills={initialSkillsJson}
+    data-initial-mcp={initialMcpJson}
+    data-initial-headless-api={initialHeadlessApiJson}
+    data-initial-posts={initialPostsJson}
+    class="max-w-[1400px] mx-auto w-full min-h-screen flex flex-col lg:flex-row 2xl:border-x 2xl:border-outline-variant bg-surface"
+  >
+    <!-- Mobile App Top Bar (visible below lg, Stitch v10 04b) -->
+    <StudioMobileAppHeader siteName={siteName} sealText={sealText} sealImage={sealImage} />
+
+    <!-- Left Fixed Sidebar (w-56, min-h-screen) -->
+    <aside
+      id="studio-sidebar"
+      aria-label="后台导航"
+      class="hidden lg:flex w-full lg:w-56 shrink-0 lg:min-h-screen lg:sticky lg:top-0 lg:h-screen bg-surface-container-low border-b lg:border-b-0 lg:border-r border-outline-variant flex-col justify-between"
+    >
+      <div class="flex flex-col min-h-0">
+        <!-- Brand Header -->
+        <div
+          class="px-gutter-lg pt-gutter-lg pb-gutter-md border-b border-outline-variant hidden lg:flex flex-col gap-gutter-xs"
+        >
+          <button type="button" data-jump-view="view-publish" title="前往内容发布" class="flex items-center gap-gutter-sm text-left rounded-sm hover:opacity-80 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary">
+            {
+              sealImage ? (
+                <img src={sealImage} alt={siteName} class="w-6 h-6 rounded-sm object-cover select-none" />
+              ) : (
+                <span
+                  class="w-6 h-6 rounded-sm bg-accent text-on-primary flex items-center justify-center font-headline text-label-md select-none"
+                  aria-hidden="true"
+                  >{sealText}</span
+                >
+              )
+            }
+            <span class="font-headline text-title-lg text-on-surface truncate">{siteName} · 后台</span>
+          </button>
+          <a
+            href="/timeline"
+            target="_blank"
+            class="inline-flex items-center gap-gutter-xs font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change rounded-sm mt-gutter-xs"
+          >
+            <span>↗ 查看网站主页</span>
+          </a>
+        </div>
+
+        <!-- Grouped 9-Item Navigation Menu -->
+        <nav
+          class="px-gutter-md py-gutter-md flex flex-col gap-gutter-lg overflow-y-auto"
+          aria-label="后台功能菜单"
+        >
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="px-gutter-sm font-body text-label-md text-on-surface-variant">日常创作</div>
+            <button
+              type="button"
+              data-view="view-dashboard"
+              aria-current="page"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm bg-primary text-on-primary transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">dashboard</span>
+              <span>后台首页</span>
+            </button>
+            <button
+              type="button"
+              data-view="view-publish"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">edit_note</span>
+              <span>内容发布</span>
+            </button>
+            <button
+              type="button"
+              data-view="view-posts"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">article</span>
+              <span>内容列表</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="px-gutter-sm font-body text-label-md text-on-surface-variant">访问限制</div>
+            <button
+              type="button"
+              data-view="view-guests"
+              class="nav-item w-full flex items-center justify-between px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="inline-flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px]">group</span>
+                <span>访客与准入</span>
+              </span>
+              <span
+                id="sidebar-pending-badge"
+                hidden={
+                  accessControl.mode !== 'whitelist' || guestsData.pendingKnocks.length === 0
+                }
+                class="px-1.5 py-0.5 rounded-full bg-accent text-on-primary font-mono text-label-md leading-none tabular-nums"
+              >
+                {guestsData.pendingKnocks.length}
+              </span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="px-gutter-sm font-body text-label-md text-on-surface-variant">
+              智能与连接
+            </div>
+            <button
+              type="button"
+              data-view="view-system-prompt"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">tune</span>
+              <span>全局提示词</span>
+            </button>
+            <button
+              type="button"
+              data-view="view-skills"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+              <span>内容分类 Skill</span>
+            </button>
+            <button
+              type="button"
+              data-view="view-llm"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">psychology</span>
+              <span>LLM 设置</span>
+            </button>
+            <button
+              type="button"
+              data-view="view-mcp"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">hub</span>
+              <span>MCP 管理</span>
+            </button>
+            <button
+              type="button"
+              data-view="view-headless-api"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">api</span>
+              <span>Headless API</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="px-gutter-sm font-body text-label-md text-on-surface-variant">
+              基础设置
+            </div>
+            <button
+              type="button"
+              data-view="view-site-info"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">badge</span>
+              <span>站点信息</span>
+            </button>
+            <button
+              type="button"
+              data-view="view-appearance"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">palette</span>
+              <span>模板设置</span>
+            </button>
+            <button
+              type="button"
+              data-view="view-studio-path"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">link</span>
+              <span>后台管理地址</span>
+            </button>
+            <button
+              type="button"
+              data-view="view-password"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">lock</span>
+              <span>密码更新</span>
+            </button>
+            <button
+              type="button"
+              data-view="view-backup"
+              class="nav-item w-full flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors text-left"
+            >
+              <span class="material-symbols-outlined text-[18px]">cloud_sync</span>
+              <span>数据备份</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Bottom Logout (Strictly returns to /studio/login per spec) -->
+      <div class="px-gutter-md py-gutter-md border-t border-outline-variant">
+        <button
+          id="btn-studio-logout"
+          type="button"
+          class="w-full inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-on-surface-variant hover:text-accent hover:bg-surface-container transition-colors text-left"
+        >
+          <span class="material-symbols-outlined text-[18px]">logout</span>
+          <span>退出登录</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Main Workspace -->
+    <main id="studio-main-workspace" class="flex-1 min-w-0">
+      <div class="studio-workspace-inner w-full max-w-5xl mx-auto px-page-margin py-gutter-lg lg:px-10 lg:py-8 flex flex-col gap-gutter-lg">
+        <!-- ==================== ① 后台管理首页 (Dashboard) ==================== -->
+        <section id="view-dashboard" class="studio-view flex flex-col gap-gutter-xl">
+          <div
+            class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant"
+          >
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 class="font-headline text-headline-md text-on-surface">你好，{site?.ownerName || siteName}</h1>
+              <p class="font-body text-body-sm text-on-surface-variant">
+                管理内容、发布新动态，或处理访客申请。
+              </p>
+            </div>
+            <button
+              id="btn-dash-new-post"
+              type="button"
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+            >
+              <span>+ 发布新内容</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <div
+              class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs"
+            >
+              <span class="font-body text-label-md text-on-surface-variant"
+                >总内容（本月 +{thisMonthCount}）</span
+              >
+              <div
+                id="dash-posts-count"
+                class="font-headline text-headline-md text-on-surface tabular-nums"
+              >
+                {allPosts.length}
+                <span class="font-body text-body-sm text-on-surface-variant">则</span>
+              </div>
+            </div>
+
+            <div
+              class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs"
+            >
+              <span class="font-body text-label-md text-on-surface-variant"
+                >内容分类 Skill · 活跃标签 {activeTags.length}</span
+              >
+              <div
+                id="dash-skill-count"
+                class="font-headline text-headline-md text-on-surface tabular-nums"
+              >
+                {allSkills.length}
+                <span class="font-body text-body-sm text-on-surface-variant">个</span>
+              </div>
+            </div>
+
+            <div
+              class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs"
+            >
+              <span class="font-body text-label-md text-on-surface-variant">白名单成员</span>
+              <div
+                id="dash-whitelist-count"
+                class="font-headline text-headline-md text-on-surface tabular-nums"
+              >
+                {guestsData.whitelist.length}
+                <span class="font-body text-body-sm text-on-surface-variant">位</span>
+              </div>
+            </div>
+
+            <div
+              class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs cursor-pointer hover:border-primary transition-colors"
+              data-jump-view="view-guests"
+            >
+              <span class="font-body text-label-md text-on-surface-variant">待审核申请</span>
+              <div
+                id="dash-pending-count"
+                class="font-headline text-headline-md text-accent tabular-nums"
+              >
+                {guestsData.pendingKnocks.length}
+                <span class="font-body text-body-sm text-on-surface-variant">位</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-lg text-on-surface">最新老友留言</h2>
+              <button
+                type="button"
+                data-jump-view="view-posts"
+                class="font-body text-label-md text-primary hover:underline"
+              >
+                查看全部内容 →
+              </button>
+            </div>
+            <ul
+              id="dash-comments-list"
+              class="rounded-md bg-surface-container-low border border-outline-variant divide-y divide-outline-variant"
+            >
+              {
+                latestComments.length === 0 ? (
+                  <li class="p-gutter-lg text-center font-body text-body-sm text-on-surface-variant">
+                    暂无老友新留言
+                  </li>
+                ) : (
+                  latestComments.map((item) => (
+                    <li
+                      class="p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
+                      data-slug={item.postSlug}
+                      data-comment-id={item.comment.id}
+                    >
+                      <div class="flex flex-col gap-gutter-xs flex-1 min-w-[240px]">
+                        <div class="flex items-center gap-gutter-sm">
+                          <span class="font-body font-medium text-body-sm text-primary">
+                            {item.comment.author}
+                          </span>
+                          <span class="font-mono text-mono-sm text-on-surface-variant">
+                            {formatCommentTime(item.comment.createdAt)}
+                          </span>
+                          <span class="font-body text-label-md text-on-surface-variant">
+                            · 《{item.postTitle}》
+                          </span>
+                        </div>
+                        <p class="font-body text-body-sm text-on-surface">{item.comment.content}</p>
+                      </div>
+                      <div class="flex items-center gap-gutter-sm shrink-0">
+                        <a
+                          href={`/post/${item.postSlug}#comments`}
+                          target="_blank"
+                          class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors"
+                        >
+                          查看
+                        </a>
+                        <button
+                          type="button"
+                          class="btn-dash-remove-comment px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors"
+                        >
+                          移除
+                        </button>
+                      </div>
+                    </li>
+                  ))
+                )
+              }
+            </ul>
+          </div>
+        </section>
+
+        <!-- ==================== ② 内容发布页 (纯对话式 Pi Agent + 右侧 45% 预览抽屉) ==================== -->
+        <section id="view-publish" hidden class="studio-view flex flex-col gap-gutter-lg">
+          <div
+            class="flex flex-wrap items-center justify-between gap-gutter-sm lg:pb-gutter-md lg:border-b lg:border-outline-variant"
+          >
+            <div class="hidden lg:flex flex-col gap-gutter-xs">
+              <h1 class="font-headline text-headline-md text-on-surface">
+                内容发布 · AI Agent 创作台
+              </h1>
+              <span id="publish-subtitle" class="font-body text-body-sm text-on-surface-variant">
+                像聊天一样输入想法与素材，点击草稿卡片即可在右侧预览并发布
+              </span>
+            </div>
+            <DraftSessionsDropdown />
+          </div>
+
+          <div id="publish-workspace-split" class="flex flex-col lg:flex-row gap-gutter-lg items-stretch min-h-[620px]">
+            <!-- Left / Main: Borderless Pure Color Chat Stream + Unified Bottom Input Bar -->
+            <div id="publish-chat-pane" class="flex-1 min-w-0 flex flex-col justify-between gap-gutter-md">
+              <div class="hidden lg:flex shrink-0 items-center gap-2">
+                <button id="btn-new-chat" type="button" class="h-7 px-2.5 rounded border border-outline-variant bg-surface-container-lowest font-body text-[13px] text-on-surface hover:border-primary hover:text-primary transition-colors">+ 新对话</button>
+                <button id="btn-discard-draft" type="button" hidden class="h-7 px-2 rounded bg-transparent font-body text-[13px] text-on-surface-variant hover:text-accent transition-colors">丢弃当前对话</button>
+              </div>
+              <div
+                id="publish-chat-stream"
+                class="flex-1 min-h-0 flex flex-col gap-gutter-md max-h-[64vh] overflow-y-auto pr-1"
+              >
+                <!-- Initial Welcome Greeting Bubble (Borderless pure surface-container-low block) -->
+                <div class="flex flex-col items-start gap-gutter-xs">
+                  <span class="font-body text-label-md text-primary">AI 助手</span>
+                  <div class="max-w-xl bg-surface-container-low rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+                    <p class="font-body text-body-md text-on-surface leading-relaxed">
+                      今天想记下些什么？直接发几句随想、拖入照片/音视频，或点下方麦克风口述一段录音皆可。我会为您自动匹配合适的
+                      <span class="text-primary font-medium">Skill</span> 与既有
+                      <span class="text-primary font-medium">#标签</span> 并生成预览卡片。
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Staged Attachments Preview Strip + Unified Input Bar -->
+              <div id="publish-input-dock" class="flex flex-col gap-gutter-xs shrink-0">
+                <div
+                  id="staged-media-strip"
+                  hidden
+                  class="flex flex-wrap items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-surface-container-low"
+                >
+                </div>
+
+                <form
+                  id="publish-chat-form"
+                  class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-sm flex items-center gap-gutter-xs"
+                >
+                  <input id="media-file-input" type="file" multiple hidden />
+                  <button
+                    id="btn-upload-media"
+                    type="button"
+                    title="上传图片、音视频或文档/代码附件（最大 20MB）"
+                    aria-label="上传图片、音视频或文档/代码附件"
+                    class="w-9 h-9 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors shrink-0"
+                  >
+                    <span class="material-symbols-outlined text-[20px]">attach_file</span>
+                  </button>
+                  <button
+                    id="btn-mic-record"
+                    type="button"
+                    aria-pressed="false"
+                    title="麦克风直接口述录音"
+                    aria-label="麦克风直接口述录音"
+                    class="w-9 h-9 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors shrink-0"
+                  >
+                    <span class="material-symbols-outlined text-[20px]">mic</span>
+                  </button>
+                  <input
+                    id="publish-chat-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="和助手聊聊想法、直接粘贴截图，或拖入附件（最大 20MB）..."
+                    class="flex-1 min-w-0 h-9 px-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:border-primary transition-colors duration-state-change"
+                  />
+                  <button
+                    id="btn-send-chat"
+                    type="submit"
+                    aria-label="发送"
+                    class="h-9 px-gutter-md rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors shrink-0"
+                  >
+                    <span class="hidden lg:inline">发送</span>
+                    <span class="material-symbols-outlined text-[18px] lg:hidden" aria-hidden="true">arrow_upward</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Mobile Backdrop for Preview Bottom Sheet -->
+            <div id="publish-preview-backdrop" hidden class="lg:hidden" aria-hidden="true"></div>
+
+            <!-- Right: On-Demand Slide-Out Artifact Preview Drawer (45% width on desktop, Bottom Sheet on mobile) -->
+            <aside
+              id="publish-preview-drawer"
+              hidden
+              class="w-full lg:w-[45%] shrink-0 bg-surface-container-lowest border border-outline-variant rounded-md flex flex-col justify-between"
+            >
+              <!-- Mobile Bottom Sheet Grab Handle (Stitch v10 04c) -->
+              <div class="lg:hidden flex justify-center pt-2.5 pb-1 bg-surface-container-lowest shrink-0" aria-hidden="true">
+                <span class="w-9 h-1 rounded-full bg-outline-variant"></span>
+              </div>
+              <div class="flex flex-col shrink-0">
+                <div class="px-gutter-md lg:px-gutter-lg py-2.5 flex items-center justify-between gap-2">
+                  <span id="drawer-version-title" class="font-headline text-title-md text-on-surface whitespace-nowrap">临时预览</span>
+                  <button id="btn-close-drawer" type="button" class="px-2 py-0.5 font-body text-body-sm text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors shrink-0">关闭</button>
+                </div>
+                <div class="px-gutter-md lg:px-gutter-lg py-2 bg-surface-container-low flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="font-body text-[12px] text-on-surface-variant whitespace-nowrap shrink-0">草稿版本：</span>
+                    <span id="drawer-single-ver" class="font-mono text-[12px] text-on-surface whitespace-nowrap">v1</span>
+                    <select id="drawer-version-select" hidden aria-label="切换草稿历史版本" class="h-7 px-2 rounded border border-outline-variant bg-surface-container-lowest font-mono text-[12px] text-on-surface focus:outline-none focus:border-primary"></select>
+                  </div>
+                  <div class="inline-grid grid-cols-2 shrink-0 rounded-[6px] border border-outline-variant overflow-hidden bg-surface-container-lowest divide-x divide-outline-variant/60">
+                    <button id="btn-tab-visual" type="button" class="px-3 py-1.5 rounded-none bg-primary text-surface font-body text-label-md font-medium whitespace-nowrap text-center transition-colors">视觉预览</button>
+                    <button id="btn-tab-source" type="button" class="px-3 py-1.5 rounded-none bg-surface-container-lowest text-on-surface-variant hover:text-primary font-body text-label-md whitespace-nowrap text-center transition-colors">.md 源码</button>
+                  </div>
+                </div>
+              </div>
+              <div id="drawer-history-banner" hidden class="px-gutter-md lg:px-gutter-lg py-2 bg-primary/[0.05] border-b border-outline-variant/80 flex items-center justify-between gap-2 shrink-0">
+                <span class="inline-flex items-center gap-1.5 font-body text-[12px] text-primary min-w-0">
+                  <span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">history</span>
+                  <span id="drawer-history-label" class="truncate">正在预览历史版本</span>
+                </span>
+                <button id="btn-restore-draft-ver" type="button" class="h-[26px] px-2.5 rounded border border-primary/40 bg-surface-container-lowest hover:bg-primary/5 font-body text-[11px] font-medium text-primary whitespace-nowrap shrink-0 transition-colors">恢复为此版本</button>
+              </div>
+
+              <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+                <!-- 1:1 Visual Card Preview (WYSIWYG click-to-edit) -->
+                <div
+                  id="drawer-visual-pane"
+                  class="flex-1 min-h-0 p-gutter-lg flex flex-col gap-gutter-md overflow-y-auto max-h-[64vh]"
+                ></div>
+
+                <!-- Full-Bleed Editable .md Source Pane -->
+                <div id="drawer-source-pane" hidden class="flex-1 min-h-0 flex flex-col">
+                  <textarea
+                    id="drawer-source-editor"
+                    spellcheck="false"
+                    aria-label="Markdown 源码编辑器"
+                    class="w-full flex-1 min-h-[460px] p-gutter-lg bg-surface-container-low border-0 font-mono text-mono-sm text-on-surface leading-relaxed focus:outline-none focus:ring-0 resize-none"
+                  ></textarea>
+                </div>
+              </div>
+
+              <div
+                class="publish-drawer-footer px-gutter-md lg:px-gutter-lg py-3 border-t border-outline-variant flex items-center justify-between gap-gutter-md bg-surface-container-low shrink-0"
+              >
+                <span id="publish-feedback" class="hidden lg:inline font-body text-body-sm text-on-surface-variant"
+                  >草稿已就绪</span
+                >
+                <div class="flex items-center gap-gutter-md w-full lg:w-auto">
+                  <label
+                    class="inline-flex items-center gap-2 cursor-pointer select-none font-body text-body-sm lg:text-label-md text-on-surface-variant hover:text-on-surface transition-colors shrink-0"
+                  >
+                    <input
+                      id="chk-draft-private"
+                      type="checkbox"
+                      class="w-4 h-4 lg:w-3.5 lg:h-3.5 accent-accent cursor-pointer"
+                    />
+                    <span>设为私密</span>
+                  </label>
+                  <button
+                    id="btn-publish-now"
+                    type="button"
+                    class="flex-1 lg:flex-none h-[42px] lg:h-auto px-gutter-lg py-gutter-sm rounded-[6px] bg-primary text-on-primary font-body text-body-sm lg:text-label-md font-medium hover:bg-primary-container transition-colors"
+                  >
+                    确认发布
+                  </button>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ==================== ③ 内容列表页 (Posts & Comment Drawer Management) ==================== -->
+        <section id="view-posts" hidden class="studio-view flex flex-col gap-gutter-md">
+          <div class="sticky top-0 z-20 bg-surface/95 backdrop-blur-sm border-b border-outline-variant/80 -mx-[16px] px-[16px] -mt-[14px] pt-3 pb-3 lg:mx-0 lg:px-0 lg:-mt-2 lg:pt-2 flex flex-col gap-2.5 lg:gap-3">
+            <div class="hidden lg:flex items-center justify-between gap-gutter-sm">
+              <h1 class="font-headline text-headline-md text-on-surface">内容列表</h1>
+              <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="按月翻页">
+                <button id="btn-posts-prev-month" type="button" aria-label="上一月" class="w-7 h-7 rounded border border-outline-variant bg-surface-container-lowest inline-flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span></button>
+                <select id="posts-month-select" aria-label="选择年月" class="studio-select h-7 py-0 pl-2.5 bg-surface-container-lowest border border-outline-variant rounded font-mono text-[12px] text-on-surface focus:outline-none focus:border-primary"></select>
+                <button id="btn-posts-next-month" type="button" aria-label="下一月" class="w-7 h-7 rounded border border-outline-variant bg-surface-container-lowest inline-flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span></button>
+              </div>
+            </div>
+
+            <div class="flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-2.5 lg:gap-gutter-md">
+              <div class="relative flex-1 min-w-0 lg:min-w-[200px]">
+                <span aria-hidden="true" class="material-symbols-outlined text-[18px] lg:text-[16px] text-on-surface-variant absolute left-3 lg:left-gutter-sm top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                <input id="posts-search-input" type="text" placeholder="搜索标题、正文或 #标签..." class="w-full h-[38px] lg:h-9 pl-9 lg:pl-8 pr-gutter-md bg-surface-container-lowest border border-outline-variant rounded-[6px] lg:rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary" />
+              </div>
+
+              <div id="mobile-posts-vis-pills" class="flex lg:hidden items-center gap-2 overflow-x-auto pb-0.5" role="tablist" aria-label="按可见性筛选">
+                <button type="button" data-vis-pill="all" class="posts-vis-pill h-7 px-3 rounded-full bg-primary text-on-primary font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors"><span>全部</span><span id="mobile-vis-count-all" class="font-mono tabular-nums opacity-90">{allPosts.length}</span></button>
+                <button type="button" data-vis-pill="public" class="posts-vis-pill h-7 px-3 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors"><span>公开</span><span id="mobile-vis-count-public" class="font-mono tabular-nums">{allPosts.filter((x) => x.post.visibility !== 'private').length}</span></button>
+                <button type="button" data-vis-pill="private" class="posts-vis-pill h-7 px-3 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors"><span>私密</span><span id="mobile-vis-count-private" class="font-mono tabular-nums">{allPosts.filter((x) => x.post.visibility === 'private').length}</span></button>
+              </div>
+
+              <select id="posts-skill-filter" aria-label="按内容分类筛选" class="hidden lg:block studio-select h-9 pl-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary">
+                <option value="all">全部内容</option>
+                {allSkills.map((sk) => <option value={sk.slug}>{sk.name}</option>)}
+              </select>
+              <select id="posts-visibility-filter" aria-label="按可见性筛选" class="hidden lg:block studio-select h-9 pl-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary">
+                <option value="all">全部状态</option><option value="public">公开</option><option value="private">私密</option>
+              </select>
+            </div>
+
+            <div id="posts-material-bar" hidden class="rounded-md border border-primary/25 bg-secondary-container/40 px-3 lg:px-3.5 py-2 lg:py-2.5 flex flex-col gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-body text-[12px] lg:text-[13px] text-on-surface">已选 <strong id="posts-material-count" class="font-mono font-semibold text-primary tabular-nums">0</strong> 篇素材</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button id="btn-material-clear" type="button" class="px-2.5 lg:px-3 py-1 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary hover:text-primary font-body text-[12px] transition-colors">清空</button>
+                  <button id="btn-material-compose" type="button" class="px-3 lg:px-3.5 py-1 rounded bg-primary text-on-primary hover:bg-primary-container font-body text-[12px] font-medium transition-colors"><span class="lg:hidden">汇入起草</span><span class="hidden lg:inline">汇入发布台起草</span></button>
+                </div>
+              </div>
+              <div id="posts-material-chips" class="flex items-center gap-1.5 lg:gap-2 overflow-x-auto no-scrollbar"></div>
+            </div>
+          </div>
+
+          <div class="flex lg:hidden items-center justify-between gap-2 pt-0.5">
+            <span class="font-body text-[12px] text-on-surface-variant">按月归档</span>
+            <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="按月翻页">
+              <button id="btn-mobile-posts-prev-month" type="button" aria-label="上一月" class="w-7 h-7 rounded border border-outline-variant bg-surface-container-lowest inline-flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span></button>
+              <select id="mobile-posts-month-select" aria-label="选择年月" class="studio-select h-7 py-0 pl-2.5 bg-surface-container-lowest border border-outline-variant rounded font-mono text-[12px] text-on-surface focus:outline-none focus:border-primary"></select>
+              <button id="btn-mobile-posts-next-month" type="button" aria-label="下一月" class="w-7 h-7 rounded border border-outline-variant bg-surface-container-lowest inline-flex items-center justify-center text-on-surface-variant hover:border-primary hover:text-primary transition-colors"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span></button>
+            </div>
+          </div>
+
+          <ul id="admin-posts-list" class="flex flex-col gap-2.5 lg:block lg:rounded-md lg:bg-surface-container-low lg:border lg:border-outline-variant lg:divide-y lg:divide-outline-variant"></ul>
+          <div id="posts-bottom-pagination" hidden class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline-variant/80"></div>
+        </section>
+
+        <!-- ==================== ④ 访问限制与门廊准入页 (Whitelist / Passcode / Open) ==================== -->
+        <StudioAccessControlView guestsData={guestsData} accessControl={accessControl} />
+
+        <!-- ==================== ④-a 站点信息页 (Site Identity & Porch Copy) ==================== -->
+        <StudioSiteInfoView />
+
+        <!-- ==================== ④-b 模板设置页 (Themes, Prose Styles & Custom CSS) ==================== -->
+        <StudioAppearanceView initialSite={site} initialThemes={allThemes} />
+
+        <!-- ==================== ④-c 后台管理地址设置页 (Dynamic studioPath) ==================== -->
+        <StudioPathView currentPath={studioPath} siteOrigin={siteBaseUrl} />
+
+        <!-- ==================== ⑤ 全局提示词页 (data/config/SYSTEM.md) ==================== -->
+        <section id="view-system-prompt" hidden class="studio-view flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-outline-variant">
+            <h1 class="font-headline text-headline-md text-on-surface">全局提示词</h1>
+            <p class="font-body text-body-sm text-on-surface-variant">
+              定义 AI 助手的全局写作风格、语言禁忌与标签规范；每次创作都会自动遵循这些规范，并同步共享给外部
+              MCP 客户端
+            </p>
+          </div>
+
+          <div class="max-w-4xl bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+              <code class="font-mono text-body-sm font-medium text-primary">data/config/SYSTEM.md</code>
+              <span class="font-mono text-mono-sm text-on-surface-variant">支持变量：{"{siteName}"}、{"{ownerName}"}</span>
+            </div>
+            <textarea id="system-prompt-editor" rows="19" spellcheck="false" class="w-full p-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-mono text-mono-sm leading-relaxed text-on-surface focus:outline-none focus:border-primary resize-y">{systemPrompt}</textarea>
+            <div class="pt-gutter-md border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+              <button id="btn-reset-system-prompt" type="button" class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-primary hover:border-primary transition-colors">恢复默认模板</button>
+              <div class="flex items-center gap-gutter-md">
+                <span id="system-prompt-feedback" class="font-body text-label-md text-primary"></span>
+                <button id="btn-save-system-prompt" type="button" class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors">保存全局提示词</button>
+              </div>
+            </div>
+          </div>
+
+          <StudioStyleMemoryCard />
+        </section>
+
+        <!-- ==================== ⑥ Skill 管理页 (Left List + Right SKILL.md Full Editor) ==================== -->
+        <section id="view-skills" hidden class="studio-view flex flex-col gap-gutter-lg">
+          <div
+            class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant"
+          >
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 class="font-headline text-headline-md text-on-surface">内容分类 Skill 管理</h1>
+              <p class="font-body text-body-sm text-on-surface-variant">
+                本站通过 Skill 文件管理内容分类——增删一个分类 Skill 即增删一个内容分类，并同时定义该分类的 AI 写作风格与前台展示样式；保存后前后台与外部 AI 实时同步
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <button id="btn-add-skill" type="button" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors">+ 新增分类 Skill</button>
+              <button id="btn-reset-all-skills" type="button" class="px-gutter-md py-gutter-sm rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors">重置出厂设置</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div
+              id="skill-list-panel"
+              class="lg:col-span-4 bg-surface-container-low border border-outline-variant rounded-md divide-y divide-outline-variant overflow-hidden"
+            >
+            </div>
+
+            <div
+              class="lg:col-span-8 bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+            >
+              <div class="flex flex-col gap-gutter-xs pb-gutter-sm border-b border-outline-variant">
+                <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <code id="skill-editor-filename" class="font-mono text-body-sm font-medium text-primary"
+                    >data/skills/moment.md</code
+                  >
+                  <span class="font-mono text-mono-sm text-on-surface-variant"
+                    >YAML Frontmatter + Markdown</span
+                  >
+                </div>
+                <p class="font-body text-label-md text-on-surface-variant">
+                  顶部 YAML 配置分类 Skill 名称、触发场景与页面样式（container / font / media /
+                  fold），下方正文编写该分类 Skill 的 AI 写作规范
+                </p>
+              </div>
+
+              <textarea
+                id="skill-md-editor"
+                rows="22"
+                spellcheck="false"
+                class="w-full p-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-mono text-mono-sm leading-relaxed text-on-surface focus:outline-none focus:border-primary resize-y"
+              ></textarea>
+
+              <div class="pt-gutter-md border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <button id="btn-delete-skill" type="button" class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors">删除此分类 Skill</button>
+                  <button id="btn-reset-one-skill" type="button" hidden class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-primary hover:border-primary transition-colors">恢复默认模板</button>
+                </div>
+                <div class="flex items-center gap-gutter-md">
+                  <span id="skill-save-feedback" class="font-body text-label-md text-primary"></span>
+                  <button
+                    id="btn-save-skill"
+                    type="button"
+                    class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+                  >
+                    保存分类 Skill
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== ⑦ LLM 与联网查证设置页 (AES-256-GCM 服务端持久化) ==================== -->
+        <section id="view-llm" hidden class="studio-view flex flex-col gap-gutter-lg">
+          <div
+            class="flex flex-wrap items-baseline justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant"
+          >
+            <h1 class="font-headline text-headline-md text-on-surface">LLM 与联网查证设置</h1>
+            <span class="font-body text-body-sm text-on-surface-variant">
+              配置以 AES-256-GCM 加密持久化保存在服务端，跨设备可用
+            </span>
+          </div>
+
+          <!-- 卡片一：大语言模型 -->
+          <form
+            id="llm-settings-form"
+            class="w-full bg-surface-container-low border border-outline-variant rounded-md overflow-hidden"
+          >
+            <div class="px-gutter-lg py-gutter-md border-b border-outline-variant">
+              <h2 class="font-headline text-title-lg text-on-surface">大语言模型</h2>
+            </div>
+
+            <div class="px-gutter-lg divide-y divide-outline-variant">
+              <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm py-gutter-md"
+              >
+                <label for="llm-provider" class="font-body text-body-sm font-medium text-on-surface"
+                  >服务商</label
+                >
+                <select
+                  id="llm-provider"
+                  class="studio-select w-full sm:w-80 h-9 pl-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-mono text-body-sm text-on-surface focus:outline-none focus:border-primary"
+                >
+                  {
+                    LLM_PROVIDER_LIST.map((p) => (
+                      <option value={p} selected={llmSettings.provider === p}>
+                        {p}
+                      </option>
+                    ))
+                  }
+                </select>
+              </div>
+
+              <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm py-gutter-md"
+              >
+                <label for="llm-base-url" class="font-body text-body-sm font-medium text-on-surface"
+                  >Base URL</label
+                >
+                <input
+                  id="llm-base-url"
+                  type="text"
+                  value={llmSettings.baseUrl}
+                  class="w-full sm:w-80 h-9 px-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-mono text-body-sm text-on-surface focus:outline-none focus:border-primary"
+                />
+              </div>
+
+              <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm py-gutter-md"
+              >
+                <label for="llm-api-key" class="font-body text-body-sm font-medium text-on-surface"
+                  >API Key</label
+                >
+                <div class="relative w-full sm:w-80">
+                  <input
+                    id="llm-api-key"
+                    type="password"
+                    value={llmSettings.maskedApiKey}
+                    placeholder="sk-..."
+                    class="w-full h-9 pl-gutter-md pr-9 bg-surface-container-lowest border border-outline-variant rounded font-mono text-body-sm text-on-surface focus:outline-none focus:border-primary"
+                  />
+                  <button
+                    type="button"
+                    data-toggle-target="llm-api-key"
+                    data-key-field="apiKey"
+                    aria-label="切换 API Key 显示状态"
+                    class="btn-toggle-eye absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">visibility</span>
+                  </button>
+                </div>
+              </div>
+
+              <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm py-gutter-md"
+              >
+                <label
+                  for="llm-model-name"
+                  class="font-body text-body-sm font-medium text-on-surface">模型名</label
+                >
+                <input
+                  id="llm-model-name"
+                  type="text"
+                  value={llmSettings.modelName}
+                  class="w-full sm:w-80 h-9 px-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-mono text-body-sm text-on-surface focus:outline-none focus:border-primary"
+                />
+              </div>
+
+              <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm py-gutter-md"
+              >
+                <div class="flex flex-col gap-0.5">
+                  <label
+                    for="llm-context-len"
+                    class="font-body text-body-sm font-medium text-on-surface">上下文长度</label
+                  >
+                  <span class="font-body text-label-md text-on-surface-variant"
+                    >选不超过模型实际上下文的最大一档</span
+                  >
+                </div>
+                <select
+                  id="llm-context-len"
+                  class="studio-select w-full sm:w-80 h-9 pl-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-mono text-body-sm text-on-surface focus:outline-none focus:border-primary"
+                >
+                  {
+                    (['32K', '64K', '128K', '256K', '1024K'] as const).map((len) => (
+                      <option value={len} selected={llmSettings.contextLength === len}>
+                        {len}
+                      </option>
+                    ))
+                  }
+                </select>
+              </div>
+
+              <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md py-gutter-md"
+              >
+                <div class="flex flex-col gap-0.5 max-w-md">
+                  <span class="font-body text-body-sm font-medium text-on-surface"
+                    >开启模型多模态识别</span
+                  >
+                  <span class="font-body text-label-md text-on-surface-variant">
+                    勾选后发送的图片、视频（自动抽帧）或录音会交由模型识别理解
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-md shrink-0">
+                  <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface cursor-pointer">
+                    <input
+                      id="mm-image"
+                      type="checkbox"
+                      checked={llmSettings.multimodal.image}
+                      class="w-4 h-4 accent-primary rounded border-outline-variant"
+                    />
+                    <span>解析图片</span>
+                  </label>
+                  <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface cursor-pointer">
+                    <input
+                      id="mm-video"
+                      type="checkbox"
+                      checked={llmSettings.multimodal.video}
+                      class="w-4 h-4 accent-primary rounded border-outline-variant"
+                    />
+                    <span>解析视频</span>
+                  </label>
+                  <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface cursor-pointer">
+                    <input
+                      id="mm-audio"
+                      type="checkbox"
+                      checked={llmSettings.multimodal.audio}
+                      class="w-4 h-4 accent-primary rounded border-outline-variant"
+                    />
+                    <span>解析音频</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="px-gutter-lg py-gutter-md border-t border-outline-variant bg-surface-container flex flex-wrap items-center justify-between gap-gutter-md"
+            >
+              <div class="flex items-center gap-gutter-md">
+                <button
+                  id="btn-test-llm"
+                  type="button"
+                  class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+                >
+                  测试连接
+                </button>
+                <span id="llm-test-status" class="font-body text-label-md text-on-surface-variant"
+                ></span>
+              </div>
+              <div class="flex items-center gap-gutter-md">
+                <span id="llm-save-status" class="font-body text-label-md text-primary"></span>
+                <button
+                  type="submit"
+                  class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+                >
+                  保存设置
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- 卡片二：联网查证 -->
+          <form
+            id="web-search-form"
+            class="w-full bg-surface-container-low border border-outline-variant rounded-md overflow-hidden"
+          >
+            <div class="px-gutter-lg py-gutter-md border-b border-outline-variant">
+              <h2 class="font-headline text-title-lg text-on-surface">联网查证</h2>
+            </div>
+
+            <div class="px-gutter-lg divide-y divide-outline-variant">
+              <div class="flex items-center justify-between gap-gutter-md py-gutter-md">
+                <div class="flex flex-col gap-0.5 max-w-md">
+                  <span class="font-body text-body-sm font-medium text-on-surface">启用联网查证</span>
+                  <span class="font-body text-label-md text-on-surface-variant">
+                    开启后，当随想中遇到书名、典故、年代或新概念需要核实时，助手会自动联网检索求证
+                  </span>
+                </div>
+                <button
+                  id="btn-web-search-toggle"
+                  type="button"
+                  role="switch"
+                  aria-checked={llmSettings.webSearch.enabled ? 'true' : 'false'}
+                  aria-label="启用联网查证"
+                  class:list={[
+                    'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
+                    llmSettings.webSearch.enabled ? 'bg-primary' : 'bg-outline-variant',
+                  ]}
+                >
+                  <span
+                    class:list={[
+                      'inline-block h-4 w-4 rounded-full bg-on-primary transition-transform',
+                      llmSettings.webSearch.enabled ? 'translate-x-6' : 'translate-x-1',
+                    ]}
+                  />
+                </button>
+              </div>
+
+              <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm py-gutter-md"
+              >
+                <label
+                  for="search-provider"
+                  class="font-body text-body-sm font-medium text-on-surface">服务商</label
+                >
+                <div class="flex items-center gap-gutter-md w-full sm:w-80 justify-end">
+                  <a
+                    href="https://tavily.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-body text-label-md text-primary hover:underline shrink-0"
+                    >注册 Tavily ↗</a
+                  >
+                  <select
+                    id="search-provider"
+                    class="studio-select flex-1 h-9 pl-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
+                  >
+                    {
+                      (['Tavily', '博查 Bocha', 'Exa', 'Serper', 'Brave Search'] as const).map(
+                        (sp) => (
+                          <option value={sp} selected={llmSettings.webSearch.provider === sp}>
+                            {sp}
+                          </option>
+                        )
+                      )
+                    }
+                  </select>
+                </div>
+              </div>
+
+              <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm py-gutter-md"
+              >
+                <label
+                  for="search-api-key"
+                  class="font-body text-body-sm font-medium text-on-surface">API Key</label
+                >
+                <div class="relative w-full sm:w-80">
+                  <input
+                    id="search-api-key"
+                    type="password"
+                    value={llmSettings.webSearch.maskedApiKey}
+                    placeholder="输入搜索服务商 API Key"
+                    class="w-full h-9 pl-gutter-md pr-9 bg-surface-container-lowest border border-outline-variant rounded font-mono text-body-sm text-on-surface focus:outline-none focus:border-primary"
+                  />
+                  <button
+                    type="button"
+                    data-toggle-target="search-api-key"
+                    data-key-field="webSearchApiKey"
+                    aria-label="切换 API Key 显示状态"
+                    class="btn-toggle-eye absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">visibility</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="px-gutter-lg py-gutter-md border-t border-outline-variant bg-surface-container flex flex-wrap items-center justify-between gap-gutter-md"
+            >
+              <div class="flex items-center gap-gutter-md">
+                <button
+                  id="btn-test-search"
+                  type="button"
+                  class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+                >
+                  测试连接
+                </button>
+                <span
+                  id="search-test-status"
+                  class="font-body text-label-md text-on-surface-variant"></span>
+              </div>
+              <div class="flex items-center gap-gutter-md">
+                <span id="search-save-status" class="font-body text-label-md text-primary"></span>
+                <button
+                  type="submit"
+                  class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+                >
+                  保存设置
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- ==================== ⑧ MCP 管理页 (Remote MCP Server) ==================== -->
+        <section id="view-mcp" hidden class="studio-view flex flex-col gap-gutter-lg">
+          <div
+            class="flex flex-wrap items-baseline justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant"
+          >
+            <h1 class="font-headline text-headline-md text-on-surface">
+              MCP 管理 · Remote MCP Server
+            </h1>
+            <span class="font-body text-body-sm text-on-surface-variant">
+              封装为标准 Streamable HTTP 远程 MCP 服务，供外部 AI Agent 直接读写站点内容与 Skill 规约
+            </span>
+          </div>
+
+          <!-- Top Card: Enable Switch + Endpoint URL -->
+          <div
+            class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md"
+          >
+            <div class="flex items-center gap-gutter-md">
+              <button
+                id="btn-mcp-toggle"
+                type="button"
+                role="switch"
+                aria-checked={mcpView.enabled ? 'true' : 'false'}
+                class:list={[
+                  'inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full font-body text-label-md transition-colors',
+                  mcpView.enabled
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface border border-outline-variant text-on-surface-variant',
+                ]}
+              >
+                <span>{mcpView.enabled ? 'MCP 服务已启用' : 'MCP 服务已暂停'}</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-gutter-sm flex-1 min-w-0 w-full lg:w-auto lg:min-w-[260px] justify-end">
+              <code
+                id="mcp-endpoint-code"
+                class="min-w-0 flex-1 lg:flex-none overflow-x-auto whitespace-nowrap px-gutter-sm lg:px-gutter-md py-gutter-xs bg-surface-container-lowest border border-outline-variant rounded font-mono text-mono-sm text-on-surface"
+              >
+                {mcpEndpointUrl}
+              </code>
+              <button
+                id="btn-copy-mcp-url"
+                type="button"
+                class="px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors shrink-0"
+              >
+                复制地址
+              </button>
+            </div>
+          </div>
+
+          <!-- Multi-Client Bearer Tokens + Custom Client Creation + One-time Full Key Banner -->
+          <div
+            class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <h2 class="font-headline text-title-lg text-on-surface">
+                访问令牌 (Bearer Tokens)
+              </h2>
+              <form id="mcp-new-token-form" class="flex items-center gap-gutter-xs">
+                <input
+                  id="mcp-new-client-name"
+                  type="text"
+                  placeholder="客户端名称 (如 Antigravity)"
+                  class="h-8 w-48 px-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
+                />
+                <button
+                  type="submit"
+                  class="h-8 px-gutter-md rounded border border-primary bg-surface font-body text-label-md text-primary hover:bg-primary hover:text-on-primary transition-colors"
+                >
+                  + 新建令牌
+                </button>
+              </form>
+            </div>
+
+            <div
+              id="mcp-onetime-banner"
+              hidden
+              class="p-gutter-md rounded bg-secondary-container/60 border border-primary/30 flex flex-wrap items-center justify-between gap-gutter-sm"
+            >
+              <div class="flex flex-col gap-0.5">
+                <span class="font-body text-label-md font-medium text-primary"
+                  >新令牌已签发（请妥善复制完整密钥）：</span
+                >
+                <code id="mcp-onetime-secret" class="font-mono text-mono-sm text-on-surface break-all"
+                ></code>
+              </div>
+              <button
+                id="btn-copy-onetime-token"
+                type="button"
+                class="px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md"
+              >
+                复制完整密钥
+              </button>
+            </div>
+
+            <ul id="mcp-token-list" class="divide-y divide-outline-variant"></ul>
+          </div>
+
+          <!-- Client Config Switcher: Desktop JSON vs Web Gemini / Claude -->
+          <div
+            class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <h2 class="font-headline text-title-lg text-on-surface">客户端接入配置一键复制</h2>
+                <div class="inline-flex items-center gap-1">
+                  <button id="btn-mcp-mode-desktop" type="button" class="px-gutter-md py-1 rounded bg-primary text-on-primary font-body text-label-md transition-colors">桌面端 JSON</button>
+                  <button id="btn-mcp-mode-web" type="button" class="px-gutter-md py-1 rounded bg-surface border border-outline-variant text-on-surface-variant hover:border-primary font-body text-label-md transition-colors">网页版 Gemini / Claude</button>
+                </div>
+              </div>
+              <div id="mcp-client-tabs" class="flex flex-wrap items-center gap-gutter-xs"></div>
+            </div>
+
+            <div id="mcp-panel-desktop" class="flex flex-col gap-gutter-sm">
+              <pre
+                id="mcp-json-code"
+                class="p-gutter-md rounded bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface overflow-x-auto"
+              ></pre>
+              <div class="flex items-center justify-end gap-gutter-md">
+                <span id="mcp-copy-feedback" class="font-body text-label-md text-primary"></span>
+                <button
+                  id="btn-copy-mcp-json"
+                  type="button"
+                  class="px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+                >
+                  复制配置
+                </button>
+              </div>
+            </div>
+
+            <div id="mcp-panel-web" hidden class="flex flex-col gap-gutter-md">
+              <div class="p-gutter-md rounded bg-surface-container-lowest border border-outline-variant flex flex-col gap-gutter-xs">
+                <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-label-lg font-medium text-primary">
+                    方式一（推荐 · 免填 OAuth 秒连）：专属直连网址
+                  </span>
+                  <button
+                    type="button"
+                    data-mcp-copy-target="mcp-web-direct-url"
+                    class="px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md"
+                  >
+                    复制直连网址
+                  </button>
+                </div>
+                <p class="font-body text-body-sm text-on-surface-variant">
+                  在网页版 Gemini「连接到 MCP 服务器」弹窗中，将下方完整网址粘贴进「MCP 服务器网址」，下方「其他设置（客户端 ID / 密钥）」全部留空，直接点「下一个」即可连接：
+                </p>
+                <code
+                  id="mcp-web-direct-url"
+                  class="px-gutter-sm py-gutter-xs rounded bg-surface border border-outline-variant font-mono text-mono-sm text-on-surface break-all"
+                ></code>
+              </div>
+
+              <div class="p-gutter-md rounded bg-surface-container-lowest border border-outline-variant flex flex-col gap-gutter-sm">
+                <span class="font-body text-label-lg font-medium text-on-surface">
+                  方式二：标准 OAuth 2.1 网页授权模式（支持自动注册或手动填写客户端 ID / 密钥）
+                </span>
+                <p class="font-body text-body-sm text-on-surface-variant">
+                  若使用标准端点地址，点击「下一个」后会自动跳转站点授权确认页（客户端 ID 与密钥可留空自动注册，也可按下方对应填入）：
+                </p>
+                <div class="grid grid-cols-1 gap-gutter-xs font-body text-body-sm">
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm py-1 border-b border-outline-variant/50">
+                    <span class="text-on-surface-variant">MCP 服务器网址：</span>
+                    <div class="flex items-center gap-gutter-xs">
+                      <code id="mcp-web-oauth-url" class="font-mono text-mono-sm text-on-surface break-all"></code>
+                      <button type="button" data-mcp-copy-target="mcp-web-oauth-url" class="px-gutter-sm py-0.5 rounded border border-outline-variant text-label-md text-primary">复制</button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm py-1 border-b border-outline-variant/50">
+                    <span class="text-on-surface-variant">OAuth 客户端 ID（选填）：</span>
+                    <div class="flex items-center gap-gutter-xs">
+                      <code id="mcp-web-client-id" class="font-mono text-mono-sm text-on-surface"></code>
+                      <button type="button" data-mcp-copy-target="mcp-web-client-id" class="px-gutter-sm py-0.5 rounded border border-outline-variant text-label-md text-primary">复制</button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm py-1">
+                    <span class="text-on-surface-variant">OAuth 客户端密钥（选填）：</span>
+                    <div class="flex items-center gap-gutter-xs">
+                      <code id="mcp-web-client-secret" class="font-mono text-mono-sm text-on-surface break-all"></code>
+                      <button type="button" data-mcp-copy-target="mcp-web-client-secret" class="px-gutter-sm py-0.5 rounded border border-outline-variant text-label-md text-primary">复制</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Exposed MCP Tools & Recent Audit Logs -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+            <div
+              class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+            >
+              <h2 class="font-headline text-title-lg text-on-surface">已开放 MCP Tools 清单</h2>
+              <ul class="divide-y divide-outline-variant">
+                <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <code class="font-mono text-mono-sm text-primary">get_system_guide</code>
+                  <span class="font-body text-body-sm text-on-surface-variant"
+                    >读取 SYSTEM.md 全局文风与规约总览</span
+                  >
+                </li>
+                <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <code class="font-mono text-mono-sm text-primary">list_skills</code>
+                  <span class="font-body text-body-sm text-on-surface-variant"
+                    >读取最新 Skill 规约与展示格式配置</span
+                  >
+                </li>
+                <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <code class="font-mono text-mono-sm text-primary">list_tags</code>
+                  <span class="font-body text-body-sm text-on-surface-variant"
+                    >读取既有标签库与最新活跃计数</span
+                  >
+                </li>
+                <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <code class="font-mono text-mono-sm text-primary">upload_media</code>
+                  <span class="font-body text-body-sm text-on-surface-variant"
+                    >上传图/音/视频素材并自动提取封面与声波</span
+                  >
+                </li>
+                <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <code class="font-mono text-mono-sm text-primary">publish_post</code>
+                  <span class="font-body text-body-sm text-on-surface-variant"
+                    >按指定 Skill 与标签向列表页发布内容</span
+                  >
+                </li>
+                <li class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <code class="font-mono text-mono-sm text-primary">list_posts / update_post</code>
+                  <span class="font-body text-body-sm text-on-surface-variant"
+                    >检索与修订已发布条目的正文、标签或归类</span
+                  >
+                </li>
+              </ul>
+            </div>
+
+            <div
+              class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+            >
+              <h2 class="font-headline text-title-lg text-on-surface">最近外部调用日志</h2>
+              <ul id="mcp-logs-list" class="divide-y divide-outline-variant max-h-64 overflow-y-auto">
+                {
+                  mcpView.recentCalls.length === 0 ? (
+                    <li class="py-gutter-md font-body text-body-sm text-on-surface-variant">
+                      暂无外部 Agent 调用记录
+                    </li>
+                  ) : (
+                    mcpView.recentCalls.map((log) => (
+                      <li class="py-gutter-xs flex flex-col gap-0.5">
+                        <div class="flex items-center justify-between font-mono text-mono-sm">
+                          <span class="text-primary">
+                            {log.clientName} · {log.toolName}
+                          </span>
+                          <span class="text-on-surface-variant">{log.durationMs}ms</span>
+                        </div>
+                        <span class="font-body text-label-md text-on-surface-variant">
+                          {log.summary || log.status}
+                        </span>
+                      </li>
+                    ))
+                  )
+                }
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <StudioHeadlessApiView
+          enabled={headlessApiView.enabled}
+          baseEndpoint={headlessApiBaseEndpoint}
+        />
+
+        <StudioPasswordView />
+        <StudioBackupView siteOrigin={siteBaseUrl} />
+
+        <StudioMobileMoreView
+          totalPostsCount={allPosts.length}
+          activeThemeName={activeThemeName}
+        />
+      </div>
+    </main>
+
+    <!-- Mobile App Bottom 4-Tab Navigation Bar (visible below lg, Stitch v10 04b/04d) -->
+    <StudioMobileTabBar pendingCount={guestsData.pendingKnocks.length} />
+  </div>
+
+  <!-- ==================== 抽屉弹窗 1：内容列表「编辑内容」可视化/源码抽屉 ==================== -->
+  <PostEditDrawer />
+
+  <!-- ==================== 抽屉弹窗 2：内容列表「留言管理」抽屉（查看 / 回复 / 删除） ==================== -->
+  <div
+    id="comments-drawer-modal"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    class="fixed inset-0 z-40 bg-on-surface/40 flex items-end lg:items-stretch justify-end"
+  >
+    <div
+      class="w-full max-w-lg h-full bg-surface border-l border-outline-variant flex flex-col justify-between shadow-xl"
+    >
+      <div
+        class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm shrink-0"
+      >
+        <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+          <h2 class="font-headline text-title-lg text-on-surface">老友留言管理</h2>
+          <span id="comments-drawer-subtitle" class="font-body text-label-md text-on-surface-variant truncate"
+          ></span>
+        </div>
+        <button
+          id="btn-close-comments-drawer"
+          type="button"
+          class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap shrink-0"
+        >
+          关闭
+        </button>
+      </div>
+
+      <ul
+        id="comments-drawer-list"
+        class="p-gutter-lg flex-1 overflow-y-auto divide-y divide-outline-variant"
+      >
+      </ul>
+
+      <form
+        id="comments-drawer-reply-form"
+        class="p-gutter-md border-t border-outline-variant bg-surface-container-low flex flex-col gap-gutter-xs"
+      >
+        <div class="flex items-center justify-between">
+          <span id="reply-target-hint" class="font-body text-label-md text-primary"
+            >以作者身份留言或回复：</span
+          >
+          <button
+            id="btn-cancel-reply-target"
+            type="button"
+            hidden
+            class="font-body text-label-md text-on-surface-variant hover:text-on-surface"
+          >
+            取消指定回复
+          </button>
+        </div>
+        <div class="flex items-center gap-gutter-xs">
+          <input
+            id="comments-drawer-reply-input"
+            type="text"
+            placeholder="写一句回复..."
+            class="h-9 flex-1 px-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
+          />
+          <button
+            type="submit"
+            class="h-9 px-gutter-md rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container shrink-0"
+          >
+            发送回复
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <AttachmentPreviewModal />
+  <script>
+    import { initStudioLlmSettings } from '../../scripts/studio-llm-settings';
+    import { initStudioMcpSettings } from '../../scripts/studio-mcp-settings';
+    import { initStudioHeadlessApi } from '../../scripts/studio-headless-api';
+    import { initStudioMobileApp } from '../../scripts/studio-mobile-app';
+    import {
+      createDraftCardButton,
+      initDraftSessionsController, saveActiveSessionId,
+    } from '../../scripts/studio-draft-sessions';
+    import { appendDraftVisualMedia, createDraftEditorController, createDrawerTitleSection, DRAWER_TAB_ACTIVE_CLS, DRAWER_TAB_IDLE_CLS, renderDraftRelatedRow } from '../../scripts/studio-draft-editor';
+    import { bindPasteUploadToStudio, CLIENT_MAX_ATTACHMENT_BYTES, renderDrawerFileAttachments, renderStagedAttachmentStrip, renderUserBubbleMediaHtml } from '../../scripts/studio-publish-helpers';
+    import { renderInteractiveTagEditorV2, type StudioTagStat } from '../../scripts/studio-tag-editor';
+    import { initPostEditDrawer } from '../../scripts/studio-post-edit-drawer';
+    import { initStudioAccessControl } from '../../scripts/studio-access-control';
+    import { initStudioAppearance } from '../../scripts/studio-appearance';
+    import { initStudioPath } from '../../scripts/studio-path';
+    import { initStudioBackup } from '../../scripts/studio-backup';
+    import { createDraftVersionBar } from '../../scripts/studio-draft-version-bar';
+    import { attachStudioSlashCommands } from '../../scripts/studio-slash-commands';
+    import { openAnimatedOverlay, closeAnimatedOverlay } from '../../scripts/overlay-transition';
+    import { initStudioStyleMemory } from '../../scripts/studio-style-memory';
+    import { createMaterialComposerController } from '../../scripts/studio-material-compose';
+    import { createMonthPaginationController } from '../../scripts/studio-posts-pagination';
+    import { createDirtyButtonGuard, runSaveButtonAction, showStudioToast } from '../../scripts/studio-save-feedback';
+    import { renderAgentMarkdownHtml } from '../../scripts/studio-chat-markdown';
+    import { groupCommentsIntoThreads } from '../../lib/comment-threads';
+    (function () {
+      const root = document.getElementById('studio-app-root');
+      if (!root) return;
+
+      const studioPath = root.dataset.studioPath || '/studio';
+      const mcpEndpointUrl = root.dataset.mcpUrl || `${window.location.origin}/api/mcp`;
+      const defaultSystemPrompt = root.dataset.defaultSystemPrompt || '';
+      const providerDefaults = JSON.parse(root.dataset.providerDefaults || '{}');
+      let providerProfiles = JSON.parse(root.dataset.providerProfiles || '{}');
+      const activeTagStats = JSON.parse(root.dataset.activeTags || '[]') as StudioTagStat[];
+      let skillsData = JSON.parse(root.dataset.initialSkills || '[]') as Array<any>;
+      let mcpState = JSON.parse(root.dataset.initialMcp || '{"enabled":true,"tokens":[]}');
+      let headlessApiState = JSON.parse(
+        root.dataset.initialHeadlessApi || '{"enabled":false,"tokens":[],"recentCalls":[]}'
+      );
+      let adminPosts = JSON.parse(root.dataset.initialPosts || '[]') as Array<any>;
+
+      /* ==================== 1. Left Sidebar Navigation & Logout ==================== */
+      const navItems = Array.from(document.querySelectorAll<HTMLElement>('.nav-item'));
+      const views = Array.from(document.querySelectorAll<HTMLElement>('.studio-view'));
+      const sidebar = document.getElementById('studio-sidebar');
+      const mobileNavBtn = document.getElementById('btn-mobile-nav');
+
+      const doStudioLogout = async () => {
+        try {
+          await fetch('/api/studio/auth/logout', { method: 'POST' });
+        } finally {
+          window.location.href = `${studioPath}/login`;
+        }
+      };
+
+      const mobileApp = initStudioMobileApp({
+        switchView: (viewId) => switchView(viewId),
+        onLogout: doStudioLogout,
+      });
+
+      function switchView(viewId: string) {
+        if (!views.some((v) => v.id === viewId)) viewId = 'view-dashboard';
+        views.forEach((v) => {
+          v.hidden = v.id !== viewId;
+        });
+        navItems.forEach((btn) => {
+          const active = btn.dataset.view === viewId;
+          btn.setAttribute('aria-current', active ? 'page' : 'false');
+          btn.classList.toggle('bg-primary', active);
+          btn.classList.toggle('text-on-primary', active);
+          btn.classList.toggle('text-on-surface-variant', !active);
+          btn.classList.toggle('hover:text-primary', !active);
+          btn.classList.toggle('hover:bg-surface-container', !active);
+        });
+        mobileApp.syncMobileView(viewId);
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', viewId);
+        window.history.replaceState({}, '', url);
+
+        if (window.innerWidth < 1024 && sidebar && !sidebar.classList.contains('hidden')) {
+          sidebar.classList.add('hidden');
+          mobileNavBtn?.setAttribute('aria-expanded', 'false');
+        }
+      }
+
+      navItems.forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view || 'view-dashboard'));
+      });
+
+      document.querySelectorAll<HTMLElement>('[data-jump-view]').forEach((el) => {
+        el.addEventListener('click', () => switchView(el.dataset.jumpView || 'view-dashboard'));
+      });
+
+      document
+        .getElementById('btn-dash-new-post')
+        ?.addEventListener('click', () => switchView('view-publish'));
+
+      mobileNavBtn?.addEventListener('click', () => {
+        if (!sidebar) return;
+        const willOpen = sidebar.classList.contains('hidden');
+        sidebar.classList.toggle('hidden', !willOpen);
+        mobileNavBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+
+      const hasExplicitTab = root.dataset.hasExplicitTab === 'true';
+      const resolvedInitialTab = mobileApp.getDefaultMobileView(
+        hasExplicitTab,
+        root.dataset.initialTab || 'view-dashboard'
+      );
+      switchView(resolvedInitialTab);
+
+      // Logout -> clear admin session & return strictly to /studio/login (06_login)
+      document.getElementById('btn-studio-logout')?.addEventListener('click', doStudioLogout);
+
+      // Dashboard quick comment removal
+      document.getElementById('dash-comments-list')?.addEventListener('click', async (e) => {
+        const btn = (e.target as HTMLElement).closest('.btn-dash-remove-comment');
+        if (!btn) return;
+        const li = btn.closest('li') as HTMLElement | null;
+        if (!li) return;
+        const slug = li.dataset.slug || '';
+        const commentId = li.dataset.commentId || '';
+        const res = await fetch(`/api/studio/posts/${encodeURIComponent(slug)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete_comment', commentId }),
+        });
+        if (res.ok) {
+          li.remove();
+        }
+      });
+
+      /* ==================== 2. Conversational Agent Publishing + 1:1 Preview Drawer ==================== */
+      let stagedMedia: Array<any> = [];
+      const draftVersions: Record<string, any> = {};
+      let activeDraftVer = '';
+
+      const chatStream = document.getElementById('publish-chat-stream');
+      const chatForm = document.getElementById('publish-chat-form');
+      const chatInput = document.getElementById('publish-chat-input') as HTMLInputElement | null;
+      const sendChatBtn = document.getElementById('btn-send-chat') as HTMLButtonElement | null;
+      const uploadMediaBtn = document.getElementById('btn-upload-media');
+      const fileInput = document.getElementById('media-file-input') as HTMLInputElement | null;
+      const stagedStrip = document.getElementById('staged-media-strip');
+      const micBtn = document.getElementById('btn-mic-record') as HTMLButtonElement | null;
+      const previewDrawer = document.getElementById('publish-preview-drawer');
+      const drawerTitle = document.getElementById('drawer-version-title');
+      const drawerVisualPane = document.getElementById('drawer-visual-pane');
+      const drawerSourcePane = document.getElementById('drawer-source-pane');
+      const drawerSourceEditor = document.getElementById(
+        'drawer-source-editor'
+      ) as HTMLTextAreaElement | null;
+      const publishFeedback = document.getElementById('publish-feedback');
+      const publishNowBtn = document.getElementById('btn-publish-now') as HTMLButtonElement | null;
+      const btnTabVisual = document.getElementById('btn-tab-visual');
+      const btnTabSource = document.getElementById('btn-tab-source');
+
+      let isPublishingPost = false;
+      const publishedDraftKeys = new Set<string>();
+
+      function syncPublishButtonState(state: 'idle' | 'publishing' | 'published') {
+        if (!publishNowBtn) return;
+        if (state === 'publishing') {
+          publishNowBtn.disabled = true;
+          publishNowBtn.textContent = '发布中…';
+          publishNowBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        } else if (state === 'published') {
+          publishNowBtn.disabled = true;
+          publishNowBtn.textContent = '已发布 ✓';
+          publishNowBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        } else {
+          publishNowBtn.disabled = false;
+          publishNowBtn.textContent = '确认发布';
+          publishNowBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+        }
+      }
+
+      function renderStagedStrip() {
+        renderStagedAttachmentStrip(stagedStrip, stagedMedia, (idx) => {
+          stagedMedia.splice(idx, 1);
+          renderStagedStrip();
+        });
+      }
+
+      async function uploadFilesToStudio(files: FileList | File[], title?: string) {
+        const list = Array.from(files);
+        const oversized = list.find((f) => f.size > CLIENT_MAX_ATTACHMENT_BYTES);
+        if (oversized) {
+          alert(`附件「${oversized.name}」超过 20MB 上限，请压缩后再上传`);
+          return;
+        }
+        const fd = new FormData();
+        list.forEach((f) => fd.append('files', f));
+        if (title) fd.append('title', title);
+
+        if (sendChatBtn) sendChatBtn.disabled = true;
+        try {
+          const res = await fetch('/api/studio/media/upload', {
+            method: 'POST',
+            body: fd,
+          });
+          const data = await res.json();
+          if (res.ok && data.ok && Array.isArray(data.media)) {
+            stagedMedia.push(...data.media);
+            renderStagedStrip();
+          } else {
+            alert(data.error || '上传附件失败');
+          }
+        } finally {
+          if (sendChatBtn) sendChatBtn.disabled = false;
+        }
+      }
+
+      uploadMediaBtn?.addEventListener('click', () => fileInput?.click());
+      fileInput?.addEventListener('change', async () => {
+        if (fileInput.files && fileInput.files.length > 0) {
+          await uploadFilesToStudio(fileInput.files);
+          fileInput.value = '';
+        }
+      });
+
+      // Drag-and-drop & clipboard paste (Ctrl/Cmd+V screenshots) support
+      const chatPane = document.getElementById('publish-chat-pane');
+      chatPane?.addEventListener('dragover', (e) => e.preventDefault());
+      chatPane?.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+          await uploadFilesToStudio(e.dataTransfer.files);
+        }
+      });
+      bindPasteUploadToStudio([chatPane], async (files) => {
+        await uploadFilesToStudio(files);
+      });
+
+      // Web Microphone Direct Voice Recording (MediaRecorder API)
+      let mediaRecorder: MediaRecorder | null = null;
+      let recordedChunks: Blob[] = [];
+      let recordStartMs = 0;
+      let recordTick: number | null = null;
+
+      micBtn?.addEventListener('click', async () => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+          return;
+        }
+        if (!navigator.mediaDevices?.getUserMedia) {
+          alert('当前浏览器环境不支持网页麦克风录音');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mime = MediaRecorder.isTypeSupported('audio/mp4')
+            ? 'audio/mp4'
+            : MediaRecorder.isTypeSupported('audio/webm')
+              ? 'audio/webm'
+              : '';
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          recordedChunks = [];
+          recordStartMs = Date.now();
+
+          micBtn.setAttribute('aria-pressed', 'true');
+          micBtn.classList.add('text-accent', 'bg-surface-container');
+
+          recordTick = window.setInterval(() => {
+            const sec = Math.floor((Date.now() - recordStartMs) / 1000);
+            micBtn.title = `正在录音 ${sec}s（再次点击结束）`;
+          }, 500);
+
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data.size > 0) recordedChunks.push(ev.data);
+          };
+          mediaRecorder.onstop = async () => {
+            if (recordTick) clearInterval(recordTick);
+            stream.getTracks().forEach((t) => t.stop());
+            micBtn.setAttribute('aria-pressed', 'false');
+            micBtn.classList.remove('text-accent', 'bg-surface-container');
+            micBtn.title = '麦克风直接口述录音';
+
+            if (recordedChunks.length > 0) {
+              const ext = mediaRecorder?.mimeType.includes('mp4') ? 'm4a' : 'webm';
+              const blob = new Blob(recordedChunks, {
+                type: mediaRecorder?.mimeType || 'audio/webm',
+              });
+              const file = new File([blob], `语音口述-${Date.now().toString(36)}.${ext}`, {
+                type: blob.type,
+              });
+              await uploadFilesToStudio([file], '语音口述随想');
+            }
+          };
+
+          mediaRecorder.start();
+        } catch {
+          alert('未能获取麦克风权限，请检查浏览器授权');
+        }
+      });
+
+      const draftPrivateChk = document.getElementById('chk-draft-private') as HTMLInputElement | null;
+      const draftEditor = createDraftEditorController({
+        sourceEditor: drawerSourceEditor, privateCheckbox: draftPrivateChk, feedbackEl: publishFeedback,
+        getSessionId: () => draftSessions?.getSessionId() || '',
+        getActiveDraft: () => (activeDraftVer ? draftVersions[activeDraftVer] : null),
+        onDraftSynced: (updatedDraft, rerenderVisual) => { if (rerenderVisual) renderVisualDraftCard(updatedDraft); void draftSessions?.refreshList(); },
+      });
+
+      // Render 1:1 Visual Card Preview matching SkillDisplayConfig (WYSIWYG click-to-edit)
+      function renderVisualDraftCard(draft: any) {
+        if (!drawerVisualPane) return;
+        const sk = skillsData.find((s) => s.slug === draft.skill) || skillsData[0] || {};
+        const display = sk.display || { container: 'stream', font: 'sans', media: 'photo-grid' };
+        const images = (draft.media || []).filter((m: any) => m.type === 'image');
+        const fileAttachments = (draft.media || []).filter((m: any) => m.type === 'file');
+        drawerVisualPane.innerHTML = '';
+
+        const wrapper = document.createElement('div');
+        const titleSection = createDrawerTitleSection({
+          title: draft.title || '',
+          isLongArticle: display.container === 'framed',
+          skillLabel: sk.name || '长文章',
+          bindEditable: (el) => draftEditor.bindEditableField(el, draft, 'title'),
+        });
+        if (display.container === 'framed') {
+          wrapper.className = 'flex flex-col gap-gutter-md';
+          wrapper.appendChild(titleSection);
+          if (images[0]) {
+            const cover = document.createElement('img');
+            cover.src = images[0].src;
+            cover.className = 'w-full h-44 object-cover rounded-md border border-outline-variant';
+            wrapper.appendChild(cover);
+          }
+          const bodyDiv = document.createElement('div');
+          bodyDiv.className = 'prose-sanctuary font-body text-body-md text-on-surface leading-relaxed';
+          bodyDiv.textContent = draft.markdown;
+          draftEditor.bindEditableField(bodyDiv, draft, 'markdown');
+          wrapper.appendChild(bodyDiv);
+        } else if (display.container === 'quote') {
+          wrapper.className = 'flex flex-col gap-gutter-md';
+          wrapper.appendChild(titleSection);
+          const quoteBox = document.createElement('div');
+          quoteBox.className = 'pl-gutter-lg pr-gutter-md py-gutter-md border-l-2 border-primary bg-surface-container-low rounded-r flex flex-col gap-gutter-sm';
+          const bodyDiv = document.createElement('div');
+          bodyDiv.className = 'prose-sanctuary font-headline text-body-md text-on-surface leading-relaxed';
+          bodyDiv.textContent = draft.markdown;
+          draftEditor.bindEditableField(bodyDiv, draft, 'markdown');
+          quoteBox.appendChild(bodyDiv);
+          wrapper.appendChild(quoteBox);
+        } else {
+          wrapper.className = 'flex flex-col gap-gutter-md';
+          wrapper.appendChild(titleSection);
+          const p = document.createElement('div');
+          p.className = `prose-sanctuary ${display.font === 'serif' ? 'font-headline' : 'font-body'} text-body-md text-on-surface leading-relaxed`;
+          p.textContent = draft.markdown;
+          draftEditor.bindEditableField(p, draft, 'markdown');
+          wrapper.appendChild(p);
+          appendDraftVisualMedia(wrapper, draft, {
+            onMediaChanged: () => {
+              renderVisualDraftCard(draft);
+              draftEditor.scheduleStructuredSave(draft);
+            },
+            onStatus: (msg, isErr) => {
+              if (publishFeedback) {
+                publishFeedback.textContent = msg;
+                publishFeedback.className = isErr ? 'font-body text-body-sm text-accent' : 'font-body text-body-sm text-on-surface-variant';
+              }
+            },
+          });
+        }
+        if (display.container === 'framed') {
+          appendDraftVisualMedia(wrapper, draft, {
+            onMediaChanged: () => {
+              renderVisualDraftCard(draft);
+              draftEditor.scheduleStructuredSave(draft);
+            },
+            onStatus: (msg, isErr) => {
+              if (publishFeedback) {
+                publishFeedback.textContent = msg;
+                publishFeedback.className = isErr ? 'font-body text-body-sm text-accent' : 'font-body text-body-sm text-on-surface-variant';
+              }
+            },
+          });
+        }
+
+        const metaBar = document.createElement('div');
+        metaBar.className =
+          'flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs font-mono text-mono-sm text-on-surface-variant';
+        const isPrivate = draft.visibility === 'private';
+        const privateBadgeHtml = isPrivate
+          ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm border border-accent/40 text-accent font-body text-label-md"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">lock</span><span>私密</span></span>`
+          : '';
+        const reactionsPreviewHtml = !isPrivate
+          ? `<div class="flex items-center gap-gutter-md font-mono text-mono-sm text-on-surface-variant"><span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">favorite</span><span>0</span></span><span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">chat_bubble_outline</span><span>0</span></span></div>`
+          : '';
+        metaBar.innerHTML = `<div class="flex items-center gap-gutter-sm">${privateBadgeHtml}<span>刚刚 · ${sk.name || draft.skill}</span><span class="font-body text-label-md text-primary">${(draft.tags || []).map((t: string) => '#' + t).join(' ')}</span></div>${reactionsPreviewHtml}`;
+
+        const tagEditorNode = renderInteractiveTagEditorV2({
+          draft,
+          allTagStats: activeTagStats,
+          sourceEditor: drawerSourceEditor,
+          onUpdated: () => {
+            renderVisualDraftCard(draft);
+            draftEditor.scheduleStructuredSave(draft);
+          },
+        });
+
+        const relatedRow = renderDraftRelatedRow({
+          draft,
+          resolvePostTitle: (slug) => { const p = adminPosts.find((i) => i.slug === slug); return p?.title || p?.summary?.slice(0, 18) || slug; },
+          onRemoveSlug: (slug) => { draft.related = (draft.related || []).filter((s: string) => s !== slug); renderVisualDraftCard(draft); draftEditor.scheduleStructuredSave(draft); },
+        });
+        if (relatedRow) drawerVisualPane.append(wrapper, metaBar, tagEditorNode, relatedRow);
+        else drawerVisualPane.append(wrapper, metaBar, tagEditorNode);
+      }
+
+      function setDrawerTab(tab: 'visual' | 'source') {
+        if (!drawerVisualPane || !drawerSourcePane) return;
+        const isVisual = tab === 'visual';
+        drawerVisualPane.hidden = !isVisual;
+        drawerSourcePane.hidden = isVisual;
+        if (btnTabVisual) btnTabVisual.className = isVisual ? DRAWER_TAB_ACTIVE_CLS : DRAWER_TAB_IDLE_CLS;
+        if (btnTabSource) btnTabSource.className = isVisual ? DRAWER_TAB_IDLE_CLS : DRAWER_TAB_ACTIVE_CLS;
+      }
+
+      const draftVersionBar = createDraftVersionBar({
+        singleVerEl: document.getElementById('drawer-single-ver'),
+        selectEl: document.getElementById('drawer-version-select') as HTMLSelectElement | null,
+        bannerEl: document.getElementById('drawer-history-banner'),
+        bannerLabelEl: document.getElementById('drawer-history-label'),
+        restoreBtn: document.getElementById('btn-restore-draft-ver') as HTMLButtonElement | null,
+        getDraftVersions: () => draftVersions, getActiveVersion: () => activeDraftVer,
+        getSessionId: () => draftSessions?.getSessionId() || '', flushBeforeSwitch: () => draftEditor.flushAll(),
+        onOpenVersion: (ver) => openDraftDrawer(ver),
+        onRestored: (latest, from) => showStudioToast(`已将 ${from} 恢复为最新草稿 ${latest}`),
+      });
+
+      function openDraftDrawer(version: string) {
+        const draft = draftVersions[version];
+        if (!draft || !previewDrawer) return;
+        activeDraftVer = version;
+        draftEditor.resetForDraft();
+        draftEditor.syncPrivateCheckbox(draft);
+        const isPrivate = draft.visibility === 'private';
+        if (drawerTitle) drawerTitle.textContent = '临时预览';
+        draftVersionBar.sync(draftVersions, version);
+        renderVisualDraftCard(draft);
+        if (drawerSourceEditor) drawerSourceEditor.value = draft.rawMarkdownFile || '';
+        setDrawerTab('visual');
+        const currentKey = `${draftSessions?.getSessionId() || ''}:${version}`;
+        const alreadyPublished = Boolean(publishedDraftKeys.has(currentKey));
+        syncPublishButtonState(alreadyPublished ? 'published' : 'idle');
+        if (publishFeedback) {
+          publishFeedback.textContent = alreadyPublished ? `已发布` : isPrivate ? '仅自己可见' : '';
+          publishFeedback.className = alreadyPublished
+            ? 'font-body text-body-sm text-primary'
+            : isPrivate
+              ? 'font-body text-body-sm text-accent'
+              : 'font-body text-body-sm text-on-surface-variant';
+        }
+        openAnimatedOverlay(previewDrawer);
+      }
+
+      btnTabVisual?.addEventListener('click', async () => {
+        await draftEditor.flushAll();
+        setDrawerTab('visual');
+      });
+      btnTabSource?.addEventListener('click', async () => {
+        await draftEditor.flushAll();
+        setDrawerTab('source');
+      });
+
+      document.getElementById('btn-close-drawer')?.addEventListener('click', () => {
+        if (previewDrawer) closeAnimatedOverlay(previewDrawer, window.innerWidth < 1024 ? 260 : 0);
+      });
+
+      const draftSessions = chatStream
+        ? initDraftSessionsController({
+            chatStream, chatInput, previewDrawer, draftVersions,
+            getSkillLabel: (slug) => skillsData.find((s) => s.slug === slug)?.name || slug || '随想',
+            onOpenDraft: (ver) => openDraftDrawer(ver),
+            onResetLocalState: () => { Object.keys(draftVersions).forEach((k) => delete draftVersions[k]); stagedMedia = []; activeDraftVer = ''; renderStagedStrip(); if (publishFeedback) publishFeedback.textContent = ''; },
+          })
+        : null;
+      void draftSessions?.restoreInitialSession();
+      const triggerNewTopic = async () => {
+        const hadUnpub = Boolean(draftSessions?.hasUnpublished());
+        await draftSessions?.startFreshChat();
+        if (hadUnpub) showStudioToast('当前对话已暂存至草稿会话，已开启新对话');
+      };
+      const triggerDiscardTopic = async () => {
+        if (draftSessions?.hasUnpublished() && !window.confirm('确定丢弃当前对话吗？当前对话记录、未发布草稿及独占附件将一并清除。')) return;
+        const dropped = await draftSessions?.discardCurrentSession();
+        showStudioToast(dropped ? '已丢弃当前对话并开启新对话' : '已开启新对话');
+      };
+      document.getElementById('btn-new-chat')?.addEventListener('click', () => void triggerNewTopic());
+      document.getElementById('btn-discard-draft')?.addEventListener('click', () => void triggerDiscardTopic());
+      const slashCommands = attachStudioSlashCommands({
+        input: chatInput,
+        onExecute: async (cmd) => { if (cmd === '/drop') await triggerDiscardTopic(); else await triggerNewTopic(); },
+      });
+
+      // Stream conversational turn over SSE
+      chatForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const exactCmd = slashCommands.consumeExactCommand();
+        if (exactCmd) { if (exactCmd === '/drop') await triggerDiscardTopic(); else await triggerNewTopic(); return; }
+        const text = (chatInput?.value || '').trim();
+        if (!text && stagedMedia.length === 0) return;
+        await draftEditor.flushAll();
+
+        const mediaForTurn = [...stagedMedia];
+        stagedMedia = [];
+        renderStagedStrip();
+        if (chatInput) chatInput.value = '';
+
+        // If continuing on an already-published session, slide out old bubbles & start a fresh post session
+        if (draftSessions?.isPublished()) {
+          await draftSessions.transitionFromPublishedForNewPost();
+        }
+        const activeSessionId = draftSessions?.getSessionId() || `sess_${Date.now().toString(36)}`;
+        saveActiveSessionId(activeSessionId);
+
+        // 1. Append Borderless Pure-Color User Bubble
+        const userRow = document.createElement('div');
+        userRow.className = 'flex flex-col items-end gap-gutter-xs';
+        const mediaHtml = renderUserBubbleMediaHtml(mediaForTurn);
+        userRow.innerHTML = `<span class="font-body text-label-md text-on-surface-variant">我</span><div class="max-w-xl bg-secondary-container text-on-secondary-container selection:bg-primary selection:text-on-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">${mediaHtml}<p class="font-body text-body-md leading-relaxed whitespace-pre-wrap selection:bg-primary selection:text-on-primary"></p></div>`;
+        const userP = userRow.querySelector('p');
+        if (userP) userP.textContent = text || '（发送了媒体素材）';
+        chatStream?.appendChild(userRow);
+
+        // 2. Append Borderless Pure-Color Assistant Streaming Bubble
+        const agentRow = document.createElement('div');
+        agentRow.className = 'flex flex-col items-start gap-gutter-xs';
+        agentRow.innerHTML = `<span class="font-body text-label-md text-primary">AI 助手</span><div class="agent-card max-w-xl bg-surface-container-low rounded-lg p-gutter-md flex flex-col gap-gutter-md"><div class="agent-text agent-markdown font-body text-body-md text-on-surface leading-relaxed">正在斟酌字句…</div></div>`;
+        chatStream?.appendChild(agentRow);
+        chatStream?.scrollTo({ top: chatStream.scrollHeight, behavior: 'smooth' });
+
+        const agentTextEl = agentRow.querySelector('.agent-text') as HTMLElement;
+        const agentCardEl = agentRow.querySelector('.agent-card') as HTMLElement;
+        let streamedText = '';
+
+        if (sendChatBtn) sendChatBtn.disabled = true;
+        draftSessions?.setStreaming(true);
+        try {
+          const res = await fetch('/api/studio/agent/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sessionId: activeSessionId,
+              message: text,
+              media: mediaForTurn,
+            }),
+          });
+
+          if (!res.ok || !res.body) {
+            const errData = await res.json().catch(() => ({}));
+            agentTextEl.textContent = errData.error || '请求异常';
+            return;
+          }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            const frames = buffer.split('\n\n');
+            buffer = frames.pop() || '';
+
+            for (const frame of frames) {
+              const lines = frame.split('\n');
+              let evType = 'message';
+              let dataStr = '';
+              for (const line of lines) {
+                if (line.startsWith('event:')) evType = line.slice(6).trim();
+                else if (line.startsWith('data:')) dataStr += line.slice(5).trim();
+              }
+              if (!dataStr) continue;
+              const payload = JSON.parse(dataStr);
+
+              if (evType === 'status') {
+                if (!streamedText) agentTextEl.textContent = payload.status;
+              } else if (evType === 'delta') {
+                streamedText += payload.delta || '';
+                agentTextEl.innerHTML = renderAgentMarkdownHtml(streamedText);
+              } else if (evType === 'draft' && payload.draft) {
+                const d = payload.draft;
+                draftVersions[d.version] = d;
+                agentCardEl.appendChild(createDraftCardButton(d, (ver) => openDraftDrawer(ver)));
+                openDraftDrawer(d.version);
+              } else if (evType === 'done') {
+                if (!streamedText && payload.replyText) {
+                  agentTextEl.innerHTML = renderAgentMarkdownHtml(payload.replyText);
+                }
+                void draftSessions?.refreshList();
+              } else if (evType === 'error') {
+                agentTextEl.textContent = `抱歉：${payload.error}`;
+                agentTextEl.classList.add('text-accent');
+              }
+            }
+            chatStream?.scrollTo({ top: chatStream.scrollHeight });
+          }
+        } catch (err: any) {
+          agentTextEl.textContent = `连接中断：${err?.message || '请检查网络'}`;
+        } finally {
+          if (sendChatBtn) sendChatBtn.disabled = false;
+          draftSessions?.setStreaming(false);
+        }
+      });
+
+      // Confirm Publish directly writes .md to data/posts/
+      // If user edits source or toggles private after publishing, allow publishing as a new revision
+      const resetPublishedLockOnEdit = () => {
+        const key = `${draftSessions?.getSessionId() || ''}:${activeDraftVer}`;
+        if (publishedDraftKeys.has(key)) {
+          publishedDraftKeys.delete(key);
+          syncPublishButtonState('idle');
+        }
+      };
+      drawerSourceEditor?.addEventListener('input', resetPublishedLockOnEdit);
+      drawerVisualPane?.addEventListener('input', resetPublishedLockOnEdit);
+      draftPrivateChk?.addEventListener('change', resetPublishedLockOnEdit);
+
+      publishNowBtn?.addEventListener('click', async () => {
+        if (isPublishingPost || publishNowBtn.disabled) return;
+        await draftEditor.flushAll();
+        const draft = draftVersions[activeDraftVer];
+        const rawMd = drawerSourceEditor?.value.trim() || draft?.rawMarkdownFile;
+        if (!rawMd) return;
+
+        const sessionId = draftSessions?.getSessionId() || '';
+        const draftKey = `${sessionId}:${activeDraftVer}`;
+        if (publishedDraftKeys.has(draftKey)) return;
+
+        isPublishingPost = true;
+        syncPublishButtonState('publishing');
+        let succeeded = false;
+        try {
+          const res = await fetch('/api/studio/posts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              rawMarkdownFile: rawMd,
+              sessionId,
+            }),
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            succeeded = true;
+            publishedDraftKeys.add(draftKey);
+            syncPublishButtonState('published');
+            const isPrivPost = data.post.visibility === 'private';
+            if (publishFeedback) {
+              const statusPrefix = isPrivPost
+                ? '已私密归档（仅自己可见）'
+                : '已发布至列表页';
+              publishFeedback.innerHTML = `${statusPrefix} · <a href="${data.post.url}" target="_blank" class="underline font-medium">查看文章 ↗</a>`;
+              publishFeedback.className = 'font-body text-body-sm text-primary';
+            }
+            if (data.publishedMessage) {
+              await draftSessions?.markPublishedUI(data.publishedMessage);
+            }
+            await reloadAdminPostsList();
+
+            // On mobile, auto-close Bottom Sheet so user sees the receipt bubble & link directly in chat stream
+            if (window.innerWidth < 1024 && previewDrawer) {
+              closeAnimatedOverlay(previewDrawer, window.innerWidth < 1024 ? 260 : 0);
+              if (chatStream) {
+                chatStream.scrollTop = chatStream.scrollHeight;
+              }
+            }
+          } else if (publishFeedback) {
+            publishFeedback.textContent = data.error || '发布失败';
+            publishFeedback.className = 'font-body text-body-sm text-accent';
+          }
+        } catch (err: unknown) {
+          if (publishFeedback) {
+            publishFeedback.textContent = (err as Error)?.message || '网络异常，发布失败，请重试';
+            publishFeedback.className = 'font-body text-body-sm text-accent';
+          }
+        } finally {
+          isPublishingPost = false;
+          if (!succeeded) {
+            syncPublishButtonState('idle');
+          }
+        }
+      });
+
+      const materialComposer = createMaterialComposerController({
+        barEl: document.getElementById('posts-material-bar'), countEl: document.getElementById('posts-material-count'),
+        chipsEl: document.getElementById('posts-material-chips'),
+        composeBtn: document.getElementById('btn-material-compose') as HTMLButtonElement | null,
+        clearBtn: document.getElementById('btn-material-clear') as HTMLButtonElement | null,
+        getAllPosts: () => adminPosts, onSelectionChange: () => renderAdminPosts(),
+        onCompose: async ({ promptText, images, count }) => {
+          switchView('view-publish');
+          if (draftSessions?.isPublished() || Object.keys(draftVersions).length > 0) await draftSessions?.startFreshChat();
+          stagedMedia = images.slice(0, 6); renderStagedStrip();
+          if (chatInput) { chatInput.value = promptText; chatInput.focus(); }
+          showStudioToast(`已汇入 ${count} 篇素材，可直接补充思路或回车起草`);
+        },
+      });
+      const postsMonthPagination = createMonthPaginationController({
+        topPrevBtns: [document.getElementById('btn-posts-prev-month') as HTMLButtonElement | null, document.getElementById('btn-mobile-posts-prev-month') as HTMLButtonElement | null],
+        topNextBtns: [document.getElementById('btn-posts-next-month') as HTMLButtonElement | null, document.getElementById('btn-mobile-posts-next-month') as HTMLButtonElement | null],
+        topSelects: [document.getElementById('posts-month-select') as HTMLSelectElement | null, document.getElementById('mobile-posts-month-select') as HTMLSelectElement | null],
+        bottomBarEl: document.getElementById('posts-bottom-pagination'), onChange: () => renderAdminPosts(),
+      });
+      initStudioStyleMemory();
+
+      /* ==================== 3. Posts Management, Edit Modal & Comment Drawer ==================== */
+      const postsListEl = document.getElementById('admin-posts-list');
+      const postsSearchInput = document.getElementById('posts-search-input') as HTMLInputElement | null;
+      const postsSkillFilter = document.getElementById('posts-skill-filter') as HTMLSelectElement | null;
+      const postsVisibilityFilter = document.getElementById('posts-visibility-filter') as HTMLSelectElement | null;
+      const mobileVisPills = Array.from(document.querySelectorAll<HTMLButtonElement>('#mobile-posts-vis-pills [data-vis-pill]'));
+
+      function syncMobileVisPillsUi() {
+        const currentVis = postsVisibilityFilter?.value || 'all';
+        const total = adminPosts.length;
+        const privCount = adminPosts.filter((p) => p.visibility === 'private').length;
+        const pubCount = total - privCount;
+        const cAll = document.getElementById('mobile-vis-count-all');
+        const cPub = document.getElementById('mobile-vis-count-public');
+        const cPriv = document.getElementById('mobile-vis-count-private');
+        if (cAll) cAll.textContent = String(total);
+        if (cPub) cPub.textContent = String(pubCount);
+        if (cPriv) cPriv.textContent = String(privCount);
+
+        mobileVisPills.forEach((btn) => {
+          const active = btn.dataset.visPill === currentVis;
+          btn.className = active
+            ? 'posts-vis-pill h-7 px-3 rounded-full bg-primary text-on-primary font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors'
+            : 'posts-vis-pill h-7 px-3 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-body text-[12px] inline-flex items-center gap-1 shrink-0 transition-colors';
+        });
+      }
+
+      mobileVisPills.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (postsVisibilityFilter) {
+            postsVisibilityFilter.value = btn.dataset.visPill || 'all';
+          }
+          renderAdminPosts();
+        });
+      });
+
+      function renderAdminPosts() {
+        if (!postsListEl) return;
+        syncMobileVisPillsUi();
+        const q = (postsSearchInput?.value || '').trim().toLowerCase();
+        const skillFilter = window.innerWidth < 1024 ? 'all' : postsSkillFilter?.value || 'all';
+        const visFilter = postsVisibilityFilter?.value || 'all';
+
+        const filtered = adminPosts.filter((p) => {
+          const pVis = p.visibility === 'private' ? 'private' : 'public';
+          const matchSkill = skillFilter === 'all' || p.skill === skillFilter;
+          const matchVis = visFilter === 'all' || pVis === visFilter;
+          const haystack = `${p.title} ${p.summary} ${p.markdown} ${(p.tags || []).join(' ')}`.toLowerCase();
+          const matchQ = !q || haystack.includes(q);
+          return matchSkill && matchVis && matchQ;
+        });
+
+        const pagedPosts = postsMonthPagination.syncAndSlice(filtered, q.length > 0);
+        postsListEl.innerHTML = '';
+        if (pagedPosts.length === 0) {
+          postsListEl.innerHTML = `<li class="p-gutter-lg text-center font-body text-body-sm text-on-surface-variant">未找到匹配的内容条目</li>`;
+          return;
+        }
+
+        pagedPosts.forEach((p) => {
+          const isPriv = p.visibility === 'private';
+          const li = document.createElement('li');
+          li.className =
+            'admin-post-row rounded-[6px] lg:rounded-none bg-surface-container-lowest lg:bg-transparent border border-outline-variant lg:border-0 p-3.5 lg:p-gutter-md flex flex-col gap-2.5 lg:gap-gutter-sm';
+          const privBadgeHtml = isPriv
+            ? `<span class="post-private-badge hidden lg:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm border border-accent/40 text-accent font-body text-label-md"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">lock</span><span>私密</span></span>`
+            : '';
+          const mobilePrivLockHtml = isPriv
+            ? `<span class="lg:hidden material-symbols-outlined text-[16px] text-accent shrink-0" title="私密" aria-label="私密">lock</span>`
+            : '';
+          const toggleBtnClass = isPriv
+            ? 'btn-toggle-visibility px-0 lg:px-gutter-sm py-0 lg:py-gutter-xs lg:rounded lg:border lg:border-primary/50 lg:bg-surface font-body text-[13px] lg:text-label-md text-on-surface-variant lg:text-primary lg:hover:bg-primary lg:hover:text-on-primary transition-colors'
+            : 'btn-toggle-visibility px-0 lg:px-gutter-sm py-0 lg:py-gutter-xs lg:rounded lg:border lg:border-outline-variant lg:bg-surface font-body text-[13px] lg:text-label-md text-on-surface-variant lg:text-on-surface lg:hover:border-primary lg:hover:text-primary transition-colors';
+          const toggleBtnLabelMobile = isPriv ? '公开' : '私密';
+          const toggleBtnLabelDesktop = isPriv ? '共赏' : '私密';
+          const fullTime = p.displayTime || p.createdAt.slice(0, 16).replace('T', ' ');
+          const shortTime = fullTime.length >= 16 ? fullTime.slice(5, 16) : fullTime;
+          const firstImage = Array.isArray(p.media)
+            ? p.media.find((m: any) => m && m.type === 'image' && m.src)
+            : null;
+          const mobileThumbHtml = firstImage
+            ? `<img src="${firstImage.src}" alt="" loading="lazy" class="lg:hidden w-14 h-14 rounded-[4px] object-cover border border-outline-variant/60 shrink-0" />`
+            : '';
+          const plainSnippet = String(p.markdown || '')
+            .replace(/[#>*`\[\]()_~-]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 72);
+          const tagsText = (p.tags || []).map((t: string) => '#' + t).join(' ');
+
+          const isCollageSelected = materialComposer.isSelected(p.slug);
+          const collageBtnCls = isCollageSelected
+            ? 'btn-toggle-collage px-0 lg:px-gutter-sm py-0 lg:py-gutter-xs lg:rounded lg:border lg:border-primary/40 lg:bg-secondary-container/60 font-body text-[13px] lg:text-label-md font-medium text-primary transition-colors'
+            : 'btn-toggle-collage px-0 lg:px-gutter-sm py-0 lg:py-gutter-xs lg:rounded lg:border lg:border-outline-variant lg:bg-surface font-body text-[13px] lg:text-label-md text-on-surface-variant lg:text-on-surface lg:hover:border-primary lg:hover:text-primary transition-colors';
+          li.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 lg:gap-gutter-sm min-w-0">
+                <span class="lg:hidden font-mono text-[12px] text-on-surface-variant tabular-nums">${shortTime}</span>
+                <span class="hidden lg:inline font-mono text-mono-sm text-on-surface-variant tabular-nums">${fullTime}</span>
+                <span class="px-1.5 lg:px-gutter-sm py-0.5 rounded bg-surface-container-low lg:bg-secondary-container text-on-surface-variant lg:text-on-secondary-container font-body text-[11px] lg:text-label-md">${p.skillName || p.skill}</span>
+                ${privBadgeHtml}
+                <span class="hidden lg:inline font-body text-label-md text-on-surface-variant">${tagsText}</span>
+              </div>
+              ${mobilePrivLockHtml}
+            </div>
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <a href="/post/${p.slug}" target="_blank" class="post-row-summary w-full font-headline lg:font-body text-[16px] lg:text-body-md font-semibold lg:font-normal text-on-surface hover:text-primary transition-colors leading-snug lg:leading-relaxed line-clamp-2"></a>
+                <p class="post-row-mobile-snippet lg:hidden font-body text-[13px] text-on-surface-variant leading-relaxed line-clamp-2"></p>
+                ${tagsText ? `<span class="lg:hidden font-body text-[12px] text-on-surface-variant/85 pt-0.5">${tagsText}</span>` : ''}
+              </div>
+              ${mobileThumbHtml}
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-2 lg:pt-0.5 border-t border-outline-variant/50 lg:border-0">
+              <div class="lg:hidden font-mono text-[12px] text-on-surface-variant tabular-nums">♡ ${p.likesCount} · 💬 ${(p.comments || []).length}</div>
+              <div class="hidden lg:block font-mono text-mono-sm text-on-surface-variant tabular-nums">共鸣 ${p.likesCount} · 反对 ${p.dislikesCount} · 留言 ${(p.comments || []).length}</div>
+              <div class="flex items-center gap-3 lg:gap-gutter-sm shrink-0">
+                <button type="button" class="${toggleBtnClass}"><span class="lg:hidden">${toggleBtnLabelMobile}</span><span class="hidden lg:inline">${toggleBtnLabelDesktop}</span></button>
+                <button type="button" class="btn-edit-post px-0 lg:px-gutter-sm py-0 lg:py-gutter-xs lg:rounded lg:border lg:border-outline-variant lg:bg-surface font-body text-[13px] lg:text-label-md font-medium lg:font-normal text-primary lg:hover:border-primary transition-colors">编辑</button>
+                <button type="button" class="btn-comments-post px-0 lg:px-gutter-sm py-0 lg:py-gutter-xs lg:rounded lg:border lg:border-outline-variant lg:bg-surface font-body text-[13px] lg:text-label-md text-on-surface-variant lg:text-on-surface lg:hover:border-primary transition-colors"><span class="lg:hidden">留言</span><span class="hidden lg:inline">留言管理</span></button>
+                <button type="button" class="${collageBtnCls}" aria-pressed="${isCollageSelected ? 'true' : 'false'}">${isCollageSelected ? '取消拼好文' : '拼好文'}</button>
+                <button type="button" class="btn-delete-post px-0 lg:px-gutter-sm py-0 lg:py-gutter-xs lg:rounded lg:border lg:border-outline-variant lg:bg-surface font-body text-[13px] lg:text-label-md text-accent lg:text-on-surface-variant lg:hover:text-accent lg:hover:border-accent transition-colors">删除</button>
+              </div>
+            </div>
+          `;
+          const sumEl = li.querySelector('.post-row-summary');
+          if (sumEl) sumEl.textContent = p.title || p.summary || p.slug;
+          li.querySelector('.btn-toggle-collage')?.addEventListener('click', () => materialComposer.toggleSlug(p.slug));
+          const snipEl = li.querySelector('.post-row-mobile-snippet');
+          if (snipEl) {
+            if (plainSnippet && plainSnippet !== (p.title || '').trim()) snipEl.textContent = plainSnippet;
+            else snipEl.remove();
+          }
+
+          li.querySelector('.btn-toggle-visibility')?.addEventListener('click', async () => {
+            const nextVisibility = p.visibility === 'private' ? 'public' : 'private';
+            const res = await fetch(`/api/studio/posts/${encodeURIComponent(p.slug)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ visibility: nextVisibility }),
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+              p.visibility = data.post.visibility;
+              p.rawFileContent = data.post.rawFileContent;
+              renderAdminPosts();
+            }
+          });
+
+          li.querySelector('.btn-edit-post')?.addEventListener('click', () => openEditPostModal(p));
+          li.querySelector('.btn-comments-post')?.addEventListener('click', () =>
+            openCommentsDrawer(p)
+          );
+          li.querySelector('.btn-delete-post')?.addEventListener('click', async () => {
+            if (!confirm(`确认要永久删除《${p.summary || p.slug}》吗？`)) return;
+            const res = await fetch(`/api/studio/posts/${encodeURIComponent(p.slug)}`, {
+              method: 'DELETE',
+            });
+            if (res.ok) {
+              adminPosts = adminPosts.filter((x) => x.slug !== p.slug);
+              materialComposer.removeSlug(p.slug);
+              void draftSessions?.handlePostDeleted(p.slug);
+              renderAdminPosts();
+              const dashCount = document.getElementById('dash-posts-count');
+              if (dashCount)
+                dashCount.innerHTML = `${adminPosts.length} <span class="font-body text-body-sm text-on-surface-variant">则</span>`;
+            }
+          });
+
+          postsListEl.appendChild(li);
+        });
+      }
+
+      async function reloadAdminPostsList() {
+        const res = await fetch('/api/studio/posts');
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          adminPosts = data.posts.map((p: any) => ({
+            ...p,
+            summary: p.title || p.excerpt || p.slug,
+            displayTime: p.createdAt.slice(0, 16).replace('T', ' '),
+          }));
+          renderAdminPosts();
+          const dashCount = document.getElementById('dash-posts-count');
+          if (dashCount)
+            dashCount.innerHTML = `${adminPosts.length} <span class="font-body text-body-sm text-on-surface-variant">则</span>`;
+        }
+      }
+
+      postsSearchInput?.addEventListener('input', renderAdminPosts);
+      postsSkillFilter?.addEventListener('change', renderAdminPosts);
+      postsVisibilityFilter?.addEventListener('change', renderAdminPosts);
+      renderAdminPosts();
+
+      // Edit Post Visual / Markdown Drawer
+      const postEditDrawer = initPostEditDrawer({
+        getSkills: () => skillsData,
+        getAllPosts: () => adminPosts,
+        getAllTagStats: () => activeTagStats,
+        onSaved: reloadAdminPostsList,
+      });
+
+      function openEditPostModal(post: any) {
+        postEditDrawer.open(post);
+      }
+
+      // Comment Management Drawer (View / Reply as 松先生 / Delete)
+      const commentsModal = document.getElementById('comments-drawer-modal');
+      const commentsDrawerList = document.getElementById('comments-drawer-list');
+      const commentsDrawerSubtitle = document.getElementById('comments-drawer-subtitle');
+      const replyTargetHint = document.getElementById('reply-target-hint');
+      const cancelReplyTargetBtn = document.getElementById('btn-cancel-reply-target');
+      const replyInput = document.getElementById(
+        'comments-drawer-reply-input'
+      ) as HTMLInputElement | null;
+      let activeCommentSlug = '';
+      let activeReplyParentId: string | null = null;
+      let activeReplyToAuthor: string | null = null;
+
+      function setDrawerReplyTarget(rootId: string | null, author: string | null) {
+        activeReplyParentId = rootId;
+        activeReplyToAuthor = author;
+        if (author) {
+          if (replyTargetHint) replyTargetHint.textContent = `正在回复「${author}」：`;
+          if (cancelReplyTargetBtn) cancelReplyTargetBtn.hidden = false;
+          replyInput?.focus();
+        } else {
+          if (replyTargetHint) replyTargetHint.textContent = '以作者身份留言或回复：';
+          if (cancelReplyTargetBtn) cancelReplyTargetBtn.hidden = true;
+        }
+      }
+
+      async function deleteDrawerComment(commentId: string) {
+        const res = await fetch(`/api/studio/posts/${encodeURIComponent(activeCommentSlug)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete_comment', commentId }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          renderDrawerComments(data.interaction.comments);
+          await reloadAdminPostsList();
+        }
+      }
+
+      function renderDrawerComments(comments: Array<any>) {
+        if (!commentsDrawerList) return;
+        commentsDrawerList.innerHTML = '';
+        if (!comments || comments.length === 0) {
+          commentsDrawerList.innerHTML = `<li class="py-gutter-lg text-center font-body text-body-sm text-on-surface-variant">该条目暂无老友留言</li>`;
+          return;
+        }
+        const threads = groupCommentsIntoThreads(comments);
+        threads.forEach(({ root, replies }) => {
+          const li = document.createElement('li');
+          li.className = 'py-gutter-md flex flex-col gap-gutter-sm';
+          li.innerHTML = `
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-body font-medium text-body-sm text-primary">${root.author}</span>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <button type="button" class="btn-reply-root font-body text-label-md text-primary hover:underline">回复</button>
+                  <button type="button" class="btn-del-root font-body text-label-md text-on-surface-variant hover:text-accent">删除</button>
+                </div>
+              </div>
+              <p class="root-body font-body text-body-sm text-on-surface leading-relaxed"></p>
+            </div>
+          `;
+          const rootBody = li.querySelector('.root-body');
+          if (rootBody) rootBody.textContent = root.replyTo ? `回复 ${root.replyTo}：${root.content}` : root.content;
+          li.querySelector('.btn-reply-root')?.addEventListener('click', () => setDrawerReplyTarget(root.id, root.author));
+          li.querySelector('.btn-del-root')?.addEventListener('click', () => void deleteDrawerComment(root.id));
+
+          if (replies.length > 0) {
+            const subUl = document.createElement('ul');
+            subUl.className = 'ml-4 pl-3 border-l border-outline-variant flex flex-col gap-gutter-sm';
+            replies.forEach((rep) => {
+              const subLi = document.createElement('li');
+              subLi.className = 'flex flex-col gap-0.5 bg-surface-container-low/60 rounded px-2.5 py-2';
+              subLi.innerHTML = `
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-label-md text-on-surface-variant"><span class="font-medium text-primary">${rep.author}</span>${rep.replyTo ? ` 回复 <span class="font-medium text-on-surface">${rep.replyTo}</span>` : ''}</span>
+                  <div class="flex items-center gap-gutter-sm shrink-0">
+                    <button type="button" class="btn-reply-sub font-body text-label-md text-primary hover:underline">回复</button>
+                    <button type="button" class="btn-del-sub font-body text-label-md text-on-surface-variant hover:text-accent">删除</button>
+                  </div>
+                </div>
+                <p class="sub-body font-body text-body-sm text-on-surface leading-relaxed"></p>
+              `;
+              const subBody = subLi.querySelector('.sub-body');
+              if (subBody) subBody.textContent = rep.content;
+              subLi.querySelector('.btn-reply-sub')?.addEventListener('click', () => setDrawerReplyTarget(root.id, rep.author));
+              subLi.querySelector('.btn-del-sub')?.addEventListener('click', () => void deleteDrawerComment(rep.id));
+              subUl.appendChild(subLi);
+            });
+            li.appendChild(subUl);
+          }
+
+          commentsDrawerList.appendChild(li);
+        });
+      }
+
+      function openCommentsDrawer(post: any) {
+        activeCommentSlug = post.slug;
+        setDrawerReplyTarget(null, null);
+        if (commentsDrawerSubtitle) commentsDrawerSubtitle.textContent = post.summary || post.slug;
+        renderDrawerComments(post.comments || []);
+        if (commentsModal) commentsModal.hidden = false;
+      }
+
+      cancelReplyTargetBtn?.addEventListener('click', () => setDrawerReplyTarget(null, null));
+
+      document.getElementById('btn-close-comments-drawer')?.addEventListener('click', () => {
+        if (commentsModal) commentsModal.hidden = true;
+      });
+      commentsModal?.addEventListener('click', (ev) => {
+        if (ev.target === commentsModal) commentsModal.hidden = true;
+      });
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && commentsModal && !commentsModal.hidden) {
+          commentsModal.hidden = true;
+        }
+      });
+
+      document
+        .getElementById('comments-drawer-reply-form')
+        ?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const content = (replyInput?.value || '').trim();
+          if (!content || !activeCommentSlug) return;
+          const res = await fetch(`/api/studio/posts/${encodeURIComponent(activeCommentSlug)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'reply',
+              parentId: activeReplyParentId,
+              replyTo: activeReplyToAuthor,
+              content,
+            }),
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            if (replyInput) replyInput.value = '';
+            setDrawerReplyTarget(null, null);
+            renderDrawerComments(data.interaction.comments);
+            await reloadAdminPostsList();
+          }
+        });
+
+      /* ==================== 4. Access Restriction (Whitelist / Passcode / Open) & IP Ban ==================== */
+      initStudioAccessControl();
+      initStudioAppearance();
+      initStudioPath();
+      initStudioBackup();
+
+      /* ==================== 5. Global System Prompt (data/config/SYSTEM.md) ==================== */
+      const sysEditor = document.getElementById(
+        'system-prompt-editor'
+      ) as HTMLTextAreaElement | null;
+      const sysSaveBtn = document.getElementById(
+        'btn-save-system-prompt'
+      ) as HTMLButtonElement | null;
+      const sysFeedback = document.getElementById('system-prompt-feedback');
+      const sysGuard = createDirtyButtonGuard(sysSaveBtn, () => sysEditor?.value || '');
+      sysEditor?.addEventListener('input', () => sysGuard.sync());
+
+      document.getElementById('btn-reset-system-prompt')?.addEventListener('click', (e) => {
+        if (sysEditor) sysEditor.value = defaultSystemPrompt;
+        sysGuard.sync();
+        showStudioToast('已恢复默认内容，点击保存即可生效', {
+          anchor: e.currentTarget as HTMLElement,
+        });
+      });
+
+      sysSaveBtn?.addEventListener('click', async () => {
+        if (!sysEditor) return;
+        await runSaveButtonAction(
+          sysSaveBtn,
+          async () => {
+            const res = await fetch('/api/studio/system-prompt', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ content: sysEditor.value }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              return { ok: false, message: data.error || '保存失败' };
+            }
+            if (sysFeedback) sysFeedback.textContent = '';
+            return { ok: true, message: '全局提示词已保存并同步生效' };
+          },
+          { onSuccess: () => sysGuard.markClean() }
+        );
+      });
+
+      /* ==================== 6. Pure SKILL.md Full-Text Editor ==================== */
+      let activeSkillSlug = skillsData[0]?.slug || 'moment';
+      const skillListPanel = document.getElementById('skill-list-panel');
+      const skillEditorFilename = document.getElementById('skill-editor-filename');
+      const skillMdEditor = document.getElementById(
+        'skill-md-editor'
+      ) as HTMLTextAreaElement | null;
+      const skillSaveFeedback = document.getElementById('skill-save-feedback');
+
+      function renderSkillList() {
+        if (!skillListPanel) return;
+        skillListPanel.innerHTML = '';
+        skillsData.forEach((sk) => {
+          const isActive = sk.slug === activeSkillSlug;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `w-full px-gutter-md py-gutter-md flex items-center justify-between gap-gutter-sm text-left transition-colors ${
+            isActive
+              ? 'bg-secondary-container text-primary'
+              : 'bg-surface-container-low text-on-surface hover:bg-surface-container'
+          }`;
+          btn.innerHTML = `<div class="flex flex-col gap-0.5"><span class="font-mono font-medium text-body-sm"></span><span class="font-body text-label-md opacity-80"></span></div><span class="material-symbols-outlined text-[16px]">chevron_right</span>`;
+          const s1 = btn.querySelector('span:first-child');
+          const s2 = btn.querySelector('span:nth-child(2)');
+          if (s1) s1.textContent = `${sk.slug}.md`;
+          if (s2) s2.textContent = `${sk.name} · ${sk.subtitle || ''}`;
+          btn.addEventListener('click', () => {
+            activeSkillSlug = sk.slug;
+            renderSkillList();
+            loadSkillIntoEditor();
+          });
+          skillListPanel.appendChild(btn);
+        });
+        const dashSkill = document.getElementById('dash-skill-count');
+        if (dashSkill) {
+          dashSkill.innerHTML = `${skillsData.length} <span class="font-body text-body-sm text-on-surface-variant">个</span>`;
+        }
+      }
+
+      const BUILTIN_SKILL_SLUGS = new Set(['moment', 'gallery', 'audio', 'video', 'article', 'book-note']);
+      const skillResetOneBtn = document.getElementById('btn-reset-one-skill') as HTMLButtonElement | null;
+      const skillResetAllBtn = document.getElementById('btn-reset-all-skills') as HTMLButtonElement | null;
+      const skillSaveBtn = document.getElementById('btn-save-skill') as HTMLButtonElement | null;
+      const skillGuard = createDirtyButtonGuard(skillSaveBtn, () => skillMdEditor?.value || '');
+      skillMdEditor?.addEventListener('input', () => skillGuard.sync());
+
+      function loadSkillIntoEditor() {
+        const sk = skillsData.find((s) => s.slug === activeSkillSlug) || skillsData[0];
+        if (!sk) return;
+        activeSkillSlug = sk.slug;
+        if (skillEditorFilename) skillEditorFilename.textContent = `data/skills/${sk.slug}.md`;
+        if (skillMdEditor) skillMdEditor.value = sk.rawContent || '';
+        if (skillSaveFeedback) skillSaveFeedback.textContent = '';
+        if (skillResetOneBtn) skillResetOneBtn.hidden = !BUILTIN_SKILL_SLUGS.has(sk.slug);
+        skillGuard.markClean();
+      }
+
+      skillSaveBtn?.addEventListener('click', async () => {
+        if (!skillMdEditor) return;
+        await runSaveButtonAction(
+          skillSaveBtn,
+          async () => {
+            const res = await fetch('/api/studio/skills', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                content: skillMdEditor.value,
+                previousSlug: activeSkillSlug,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              return { ok: false, message: data.error || '保存失败' };
+            }
+            skillsData = data.skills;
+            activeSkillSlug = data.saved.slug;
+            renderSkillList();
+            loadSkillIntoEditor();
+            return { ok: true, message: '分类 Skill 已保存并同步生效' };
+          }
+        );
+      });
+
+      document.getElementById('btn-add-skill')?.addEventListener('click', async () => {
+        const slug = `custom-${Date.now().toString(36).slice(-4)}`;
+        const template = `---\nname: 新分类 Skill\nslug: ${slug}\nsubtitle: 自定义笺式\ndescription: 请填写该内容分类的触发条件\ndisplay:\n  container: stream\n  font: sans\n  media: photo-grid\n  fold: fold-5-4\n---\n\n# 写作规范\n- 请填写该分类 Skill 的 AI 润色语气与字数要求。\n`;
+        const res = await fetch('/api/studio/skills', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: template }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          skillsData = data.skills;
+          activeSkillSlug = data.saved.slug;
+          renderSkillList();
+          loadSkillIntoEditor();
+        }
+      });
+
+      document.getElementById('btn-delete-skill')?.addEventListener('click', async () => {
+        if (skillsData.length <= 1) {
+          alert('至少需要保留一个内容分类 Skill');
+          return;
+        }
+        if (!confirm(`确定删除 data/skills/${activeSkillSlug}.md 吗？`)) return;
+        const res = await fetch(
+          `/api/studio/skills?slug=${encodeURIComponent(activeSkillSlug)}`,
+          { method: 'DELETE' }
+        );
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          skillsData = data.skills;
+          activeSkillSlug = skillsData[0]?.slug || 'moment';
+          renderSkillList();
+          loadSkillIntoEditor();
+        }
+      });
+
+      skillResetOneBtn?.addEventListener('click', async () => {
+        if (!BUILTIN_SKILL_SLUGS.has(activeSkillSlug)) return;
+        if (!confirm(`确定将 data/skills/${activeSkillSlug}.md 恢复为出厂默认模板吗？当前修改将被覆盖。`)) return;
+        const res = await fetch('/api/studio/skills', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reset-one', slug: activeSkillSlug }) });
+        const data = await res.json();
+        if (res.ok && data.ok) { skillsData = data.skills; activeSkillSlug = data.saved?.slug || activeSkillSlug; renderSkillList(); loadSkillIntoEditor(); showStudioToast(`已恢复 ${activeSkillSlug}.md 为默认模板`); }
+        else showStudioToast(data.error || '恢复默认模板失败', { type: 'error' });
+      });
+
+      skillResetAllBtn?.addEventListener('click', async () => {
+        if (!confirm('确定重置出厂设置吗？所有自定义与修改过的分类 Skill 将被清空，并恢复为 6 个默认分类 Skill（已发布文章不受影响）。')) return;
+        const res = await fetch('/api/studio/skills', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reset-all' }) });
+        const data = await res.json();
+        if (res.ok && data.ok) { skillsData = data.skills; activeSkillSlug = skillsData[0]?.slug || 'moment'; renderSkillList(); loadSkillIntoEditor(); showStudioToast('已恢复出厂默认分类 Skill'); }
+        else showStudioToast(data.error || '重置出厂设置失败', { type: 'error' });
+      });
+
+      renderSkillList();
+      loadSkillIntoEditor();
+
+      /* ==================== 7. LLM & Web Search Encrypted Settings ==================== */
+      initStudioLlmSettings({
+        providerDefaults,
+        initialProviderProfiles: providerProfiles,
+      });
+
+      /* ==================== 8. Remote MCP Server Tokens & Client Config Switcher ==================== */
+      initStudioMcpSettings({
+        mcpEndpointUrl,
+        initialState: mcpState,
+      });
+
+      /* ==================== 8b. Headless API Independent Tokens & Universal Skill ==================== */
+      initStudioHeadlessApi({
+        initialState: headlessApiState,
+        showToast(msg) {
+          let toast = document.getElementById('studio-floating-toast');
+          if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'studio-floating-toast';
+            toast.className =
+              'fixed bottom-6 right-6 z-50 px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md shadow-md transition-opacity duration-200';
+            document.body.appendChild(toast);
+          }
+          toast.textContent = msg;
+          toast.style.opacity = '1';
+          window.clearTimeout((toast as any).__timer);
+          (toast as any).__timer = window.setTimeout(() => {
+            if (toast) toast.style.opacity = '0';
+          }, 2200);
+        },
+      });
+
+      /* ==================== 9. Admin Password Update ==================== */
+      document.getElementById('password-update-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const curEl = document.getElementById('pwd-current') as HTMLInputElement | null;
+        const nwEl = document.getElementById('pwd-new') as HTMLInputElement | null;
+        const cfmEl = document.getElementById('pwd-confirm') as HTMLInputElement | null;
+        const fb = document.getElementById('pwd-feedback');
+
+        const currentPassword = curEl?.value || '';
+        const newPassword = nwEl?.value || '';
+        const confirmPassword = cfmEl?.value || '';
+
+        if (!currentPassword || !newPassword) {
+          if (fb) {
+            fb.textContent = '请填写完整密码';
+            fb.className = 'font-body text-label-md text-accent';
+          }
+          return;
+        }
+        if (newPassword.length < 8) {
+          if (fb) {
+            fb.textContent = '新密码至少需要 8 位字符';
+            fb.className = 'font-body text-label-md text-accent';
+          }
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          if (fb) {
+            fb.textContent = '两次新密码输入不一致';
+            fb.className = 'font-body text-label-md text-accent';
+          }
+          return;
+        }
+
+        const res = await fetch('/api/studio/password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          if (fb) {
+            fb.textContent = '密码已更新，当前设备会话已自动刷新';
+            fb.className = 'font-body text-label-md text-primary';
+          }
+          (e.target as HTMLFormElement).reset();
+        } else if (fb) {
+          fb.textContent = data.error || '密码更新失败';
+          fb.className = 'font-body text-label-md text-accent';
+        }
+      });
+    })();
+  </script>
+</BaseLayout>

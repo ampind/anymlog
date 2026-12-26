@@ -1,0 +1,483 @@
+---
+import type { HydratedPostView } from '../../lib/storage/index-engine';
+import FolioCarouselSlides from './FolioCarouselSlides.astro';
+import InlineAttachments from './InlineAttachments.astro';
+import LinkPreviewCards from '../common/LinkPreviewCards.astro';
+import {
+  formatDurationClock,
+  formatTimelineTimestamp,
+  renderMarkdownSafe,
+} from '../../lib/markdown';
+
+interface Props {
+  item: HydratedPostView;
+  viewerName: string;
+}
+
+const { item, viewerName } = Astro.props;
+const { post, skillDef, interaction } = item;
+const display = skillDef.display;
+const isPrivate = post.visibility === 'private';
+
+const images = post.media.filter((m) => m.type === 'image');
+const videos = post.media.filter((m) => m.type === 'video');
+const audioMedia = post.media.find((m) => m.type === 'audio');
+const videoMedia = videos[0];
+const fileAttachments = post.media.filter((m) => m.type === 'file');
+const previewableFiles = fileAttachments.filter((f) => f.previewable);
+const downloadOnlyFiles = fileAttachments.filter((f) => !f.previewable);
+const unifiedCarouselSlides = [...images, ...videos, ...previewableFiles, ...downloadOnlyFiles];
+
+const isFramed = display.container === 'framed';
+const isQuote = display.container === 'quote';
+const fontClass = display.font === 'serif' ? 'font-headline' : 'font-body';
+
+// Classify into the Unified Dark-Stage (#141715) Mobile Folio Archetypes
+const isArticlePage = isFramed || display.fold === 'fold-excerpt';
+const isVideoPage =
+  !isArticlePage && videos.length === 1 && images.length === 0 && fileAttachments.length === 0;
+const isAudioPage =
+  !isArticlePage && !isVideoPage && Boolean(audioMedia) && unifiedCarouselSlides.length === 0;
+const isGalleryPage = !isArticlePage && !isVideoPage && !isAudioPage && unifiedCarouselSlides.length > 0;
+
+const readTimeLabel = isArticlePage ? `约 ${post.readTimeMinutes || 3} 分钟阅读` : '';
+
+const renderedBodyHtml = renderMarkdownSafe(post.markdown);
+const excerptText =
+  post.excerpt ||
+  post.plainText.slice(0, 130) + (post.plainText.length > 130 ? '……' : '');
+
+const viewerLiked = interaction.likes.includes(viewerName);
+const viewerDisliked = interaction.dislikes.includes(viewerName);
+
+const fullGalleryJson = JSON.stringify(
+  images.map((img) => ({ src: img.src, alt: img.alt || post.title || '' }))
+);
+
+// Compact date label for 48px light rice-paper Folio bottom bar (e.g. "12月18日")
+const shortDateLabel = formatTimelineTimestamp(post.createdAt, false).split(' ')[0];
+
+const defaultPeaks = [
+  30, 48, 68, 42, 82, 55, 34, 74, 90, 60, 38, 52, 85, 64, 44, 28, 70, 92, 58, 36, 76, 62, 40, 84,
+  50, 32, 66, 88, 46, 72, 54, 30, 78, 60, 42, 86, 52, 36, 68, 48, 74, 40, 56, 28,
+];
+const audioPeaks =
+  audioMedia?.peaks && audioMedia.peaks.length === 44 ? audioMedia.peaks : defaultPeaks;
+---
+
+<section
+  aria-label={post.title || skillDef.name}
+  class="folio-page post-card-root snap-start snap-always shrink-0 flex flex-col justify-between folio-stage-bg"
+  data-post-slug={post.slug}
+  data-post-title={post.title || skillDef.name}
+  data-tags={post.tags.join(',')}
+  data-year-month={post.yearMonth}
+  data-visibility={post.visibility}
+  data-full-gallery={fullGalleryJson}
+>
+  {/* ==================== 1. 多附件统一横滑页 (整体居中紧贴流：上媒体 + 20px + 下正文) ==================== */}
+  {
+    isGalleryPage ? (
+      <div class="flex-1 min-h-0 flex flex-col justify-center gap-5 py-gutter-md folio-stage-bg overflow-hidden">
+        <FolioCarouselSlides
+          slides={unifiedCarouselSlides}
+          postSlug={post.slug}
+          postTitle={post.title}
+        />
+
+        {post.markdown && (
+          <div class="px-gutter-md shrink-0 max-h-[30%] overflow-y-auto no-scrollbar">
+            <div
+              class:list={[
+                'prose-sanctuary folio-dark-prose text-body-md folio-stage-prose leading-relaxed',
+                fontClass,
+              ]}
+              set:html={renderedBodyHtml}
+            />
+          </div>
+        )}
+      </div>
+    ) : isVideoPage && videoMedia ? (
+      /* ==================== 2. 沉浸视频页 (整体居中紧贴流：视频 + 紧贴进度条 + 20px + 下正文) ==================== */
+      <div
+        class="folio-video-stage flex-1 min-h-0 flex flex-col justify-center gap-5 px-gutter-md py-gutter-md overflow-hidden"
+        data-media-id={`folio-video-${post.slug}`}
+        data-duration={videoMedia.duration || 0}
+      >
+        <div class="flex flex-col gap-2.5 shrink min-h-0">
+          <div class="relative flex items-center justify-center min-h-0">
+            <video
+              preload="metadata"
+              playsinline
+              poster={videoMedia.poster || ''}
+              src={videoMedia.src}
+              class="folio-video-el max-w-full max-h-[48dvh] w-auto h-auto object-contain rounded-sm cursor-pointer"
+            />
+            <button
+              type="button"
+              aria-label="播放或暂停视频"
+              aria-pressed="false"
+              class="btn-folio-video-play absolute w-12 h-12 rounded-full bg-surface/20 border border-surface/35 text-on-primary flex items-center justify-center hover:bg-surface/30 transition-opacity duration-200"
+            >
+              <span class="material-symbols-outlined text-[26px] ml-0.5" aria-hidden="true">
+                play_arrow
+              </span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2.5 shrink-0">
+            <div
+              class="folio-video-scrub flex-1 py-1.5 cursor-pointer touch-none"
+              role="slider"
+              aria-label="视频播放进度"
+              aria-valuemin="0"
+              aria-valuemax={videoMedia.duration || 100}
+              aria-valuenow="0"
+            >
+              <div class="h-0.5 folio-stage-track rounded-full overflow-hidden">
+                <div class="folio-video-progress h-full w-0 bg-inverse-primary" />
+              </div>
+            </div>
+            <span class="folio-video-time font-mono text-label-md folio-stage-muted tabular-nums shrink-0">
+              00:00 / {formatDurationClock(videoMedia.duration || 0)}
+            </span>
+            <button
+              type="button"
+              aria-label="静音或取消静音"
+              aria-pressed="false"
+              class="btn-folio-video-mute w-7 h-7 rounded-full border border-white/15 bg-white/5 text-[#FAF9F6]/85 flex items-center justify-center shrink-0 hover:bg-white/10 transition-colors"
+            >
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">
+                volume_up
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {post.markdown && (
+          <div class="shrink-0 max-h-[28%] overflow-y-auto no-scrollbar">
+            <div
+              class:list={[
+                'prose-sanctuary folio-dark-prose text-body-md folio-stage-prose leading-relaxed',
+                fontClass,
+              ]}
+              set:html={renderedBodyHtml}
+            />
+          </div>
+        )}
+      </div>
+    ) : isAudioPage && audioMedia ? (
+      /* ==================== 3. 书斋留声笺页 (整体居中紧贴流：上音频卡 + 20px + 下正文) ==================== */
+      <div class="flex-1 min-h-0 px-gutter-md py-gutter-md flex flex-col justify-center gap-5 overflow-hidden">
+        <div
+          class="study-audio-card folio-stage-card border rounded-md p-5 flex flex-col gap-gutter-md shrink-0"
+          data-theme="dark"
+          data-media-id={`folio-audio-${post.slug}`}
+          data-duration={audioMedia.duration || 18}
+        >
+          <audio preload="metadata" src={audioMedia.src} hidden />
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-headline text-title-md text-on-primary truncate">
+              {audioMedia.title || post.title || '语音记录'}
+            </span>
+            <span class="font-body text-label-md folio-stage-muted shrink-0">音频</span>
+          </div>
+
+          <div
+            class="audio-waveform h-12 flex items-center justify-between gap-1 cursor-pointer touch-none"
+            role="slider"
+            aria-label="音频播放进度"
+            aria-valuemin="0"
+            aria-valuemax={audioMedia.duration || 18}
+            aria-valuenow="0"
+          >
+            {audioPeaks.map((heightPct, idx) => (
+              <span
+                data-bar-index={idx}
+                style={`height: ${heightPct}%;`}
+                class="waveform-bar w-[2.5px] rounded-full folio-wave-unplayed transition-colors duration-150"
+              />
+            ))}
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="audio-time-display font-mono text-label-md folio-stage-muted tabular-nums whitespace-nowrap">
+              00:00 / {formatDurationClock(audioMedia.duration || 18)}
+            </span>
+            <button
+              type="button"
+              aria-label={`播放音频：${audioMedia.title || post.title || '语音记录'}`}
+              aria-pressed="false"
+              class="btn-audio-play w-11 h-11 rounded-full bg-primary folio-stage-btn-border text-on-primary flex items-center justify-center hover:bg-primary-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary"
+            >
+              <span
+                class="material-symbols-outlined text-[22px] ml-0.5"
+                style="font-variation-settings: 'FILL' 1;"
+                aria-hidden="true"
+              >
+                play_arrow
+              </span>
+            </button>
+            <div class="w-20 flex justify-end">
+              <button
+                type="button"
+                aria-label="切换播放倍速"
+                class="btn-audio-speed px-2.5 py-1 rounded border folio-stage-card font-mono text-label-md folio-stage-muted hover:text-inverse-primary transition-colors tabular-nums"
+              >
+                1.0x
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {post.markdown && (
+          <div class="shrink-0 max-h-[34%] overflow-y-auto no-scrollbar">
+            <div
+              class:list={[
+                'prose-sanctuary folio-dark-prose text-body-md folio-stage-prose leading-relaxed',
+                fontClass,
+              ]}
+              set:html={renderedBodyHtml}
+            />
+          </div>
+        )}
+      </div>
+    ) : isArticlePage ? (
+      /* ==================== 4. 深度长文章页 (无框全幅渐隐融合排版，点击弹出宣纸白底阅读层) ==================== */
+      <div class="flex-1 min-h-0 flex flex-col folio-stage-bg overflow-hidden">
+        {images[0] ? (
+          <>
+            <div class="relative h-[46%] shrink-0 overflow-hidden">
+              <img
+                src={images[0].src}
+                alt={images[0].alt || post.title || ''}
+                loading="lazy"
+                class="w-full h-full object-cover"
+              />
+              <div class="folio-stage-feather absolute inset-0 pointer-events-none" aria-hidden="true" />
+            </div>
+
+            <div class="flex-1 min-h-0 px-gutter-md pb-gutter-lg pt-gutter-sm flex flex-col justify-center gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                {readTimeLabel && (
+                  <span class="font-body text-label-md text-inverse-primary">{readTimeLabel}</span>
+                )}
+                {post.title && (
+                  <h2 class="font-headline text-headline-md text-on-primary line-clamp-2">
+                    {post.title}
+                  </h2>
+                )}
+              </div>
+              <p class="font-body text-body-sm folio-stage-excerpt line-clamp-3 leading-relaxed">
+                {excerptText}
+              </p>
+              <button
+                type="button"
+                class="btn-open-folio-article relative z-10 cursor-pointer w-full py-2.5 px-gutter-md rounded bg-primary folio-stage-btn-border text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary"
+              >
+                展卷阅读全文 →
+              </button>
+            </div>
+          </>
+        ) : (
+          <div class="flex-1 min-h-0 px-gutter-lg py-gutter-xl flex flex-col justify-center gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-xs">
+              {readTimeLabel && (
+                <span class="font-body text-label-md text-inverse-primary">{readTimeLabel}</span>
+              )}
+              {post.title && (
+                <h2 class="font-headline text-headline-md text-on-primary">
+                  {post.title}
+                </h2>
+              )}
+            </div>
+            <p class="font-body text-body-md folio-stage-excerpt line-clamp-5 leading-relaxed">
+              {excerptText}
+            </p>
+            <button
+              type="button"
+              class="btn-open-folio-article relative z-10 cursor-pointer w-full py-2.5 px-gutter-md rounded bg-primary folio-stage-btn-border text-on-primary font-body text-label-lg hover:bg-primary-container transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inverse-primary"
+            >
+              展卷阅读全文 →
+            </button>
+          </div>
+        )}
+
+        <template class="folio-article-template">
+          <div class="flex flex-col gap-gutter-lg" data-full-gallery={fullGalleryJson}>
+            <header class="flex flex-col gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                {isPrivate && (
+                  <span class="inline-flex items-center gap-1 font-body text-label-md text-accent">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      lock
+                    </span>
+                    <span>私密</span>
+                  </span>
+                )}
+                <time class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                  {formatTimelineTimestamp(post.createdAt, true)}
+                </time>
+                {post.readTimeMinutes && (
+                  <span class="font-body text-label-md text-on-surface-variant">
+                    约 {post.readTimeMinutes} 分钟阅读
+                  </span>
+                )}
+              </div>
+              {post.title && (
+                <h1 class="font-display text-headline-md text-on-surface">
+                  {post.title}
+                </h1>
+              )}
+            </header>
+
+            {images[0] && display.media === 'cover-top' && (
+              <figure class="overflow-hidden rounded-md border border-outline-variant bg-surface-container-low">
+                <img
+                  src={images[0].src}
+                  alt={images[0].alt || post.title || ''}
+                  data-lightbox-src={images[0].src}
+                  data-lightbox-alt={images[0].alt || post.title || ''}
+                  data-lightbox-index="0"
+                  class="w-full h-auto max-h-[320px] object-cover block cursor-zoom-in"
+                />
+              </figure>
+            )}
+
+            <div
+              class="prose-sanctuary font-body text-body-md text-on-surface leading-relaxed"
+              set:html={renderedBodyHtml}
+            />
+            {fileAttachments.length > 0 && (
+              <InlineAttachments files={fileAttachments} mode="detail" />
+            )}
+          </div>
+        </template>
+      </div>
+    ) : (
+      /* ==================== 5. 纯短文 / 读书摘录页 (整体居中紧贴流，长文自动从顶滚动，不展示后台分类名) ==================== */
+      <div class="flex-1 min-h-0 px-gutter-lg py-gutter-xl overflow-y-auto no-scrollbar flex flex-col">
+        <div class="my-auto flex flex-col gap-gutter-md">
+          {isQuote ? (
+            <blockquote class="border-l-2 border-inverse-primary pl-gutter-md flex flex-col gap-gutter-md">
+              <div
+                class="prose-sanctuary folio-dark-prose font-headline text-title-lg leading-loose text-on-primary"
+                set:html={renderedBodyHtml}
+              />
+              {post.quoteSource && (
+                <cite class="not-italic font-body text-label-md text-inverse-primary/80">
+                  — {post.quoteSource}
+                </cite>
+              )}
+            </blockquote>
+          ) : (
+            <div
+              class:list={[
+                'prose-sanctuary folio-dark-prose text-body-lg leading-loose folio-stage-prose',
+                fontClass,
+              ]}
+              set:html={renderedBodyHtml}
+            />
+          )}
+          {post.linkCards && post.linkCards.length > 0 && (
+            <LinkPreviewCards cards={post.linkCards} theme="dark" />
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  {/* ==================== Unified Dark Folio Bottom Interaction Bar (#141715) ==================== */}
+  <footer class="folio-footer-bar min-h-[48px] shrink-0 px-gutter-md py-2 border-t border-white/10 bg-[#141715] flex items-center justify-between gap-gutter-sm">
+    <div class="flex items-center gap-gutter-sm min-w-0">
+      {
+        isPrivate && (
+          <span class="inline-flex items-center gap-0.5 font-body text-label-md text-accent shrink-0">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
+              lock
+            </span>
+            <span>私密</span>
+          </span>
+        )
+      }
+      <a
+        href={`/post/${post.slug}`}
+        class="font-mono text-label-md text-[#FAF9F6]/65 hover:text-[#FAF9F6] tabular-nums shrink-0 transition-colors"
+      >
+        {shortDateLabel}
+      </a>
+      {
+        post.tags.length > 0 && (
+          <span class="font-body text-label-md text-[#A9CFB9] truncate">
+            {post.tags.map((t) => `#${t}`).join(' ')}
+          </span>
+        )
+      }
+    </div>
+
+    {
+      !isPrivate && (
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <button
+            type="button"
+            aria-pressed={viewerLiked ? 'true' : 'false'}
+            aria-label="共鸣"
+            class:list={[
+              'react-like inline-flex items-center gap-1 font-mono text-label-md tabular-nums transition-colors',
+              viewerLiked ? 'text-accent' : 'text-[#FAF9F6]/75 hover:text-accent',
+            ]}
+          >
+            <span
+              class="material-symbols-outlined text-[16px]"
+              style={
+                viewerLiked
+                  ? "font-variation-settings: 'FILL' 1;"
+                  : "font-variation-settings: 'FILL' 0;"
+              }
+              aria-hidden="true"
+            >
+              favorite
+            </span>
+            <span class="count">{interaction.likes.length}</span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={viewerDisliked ? 'true' : 'false'}
+            aria-label="反对"
+            class:list={[
+              'react-dislike inline-flex items-center gap-1 font-mono text-label-md tabular-nums transition-colors',
+              viewerDisliked ? 'text-[#FAF9F6]' : 'text-[#FAF9F6]/75 hover:text-[#FAF9F6]',
+            ]}
+          >
+            <span
+              class="material-symbols-outlined text-[16px]"
+              style={
+                viewerDisliked
+                  ? "font-variation-settings: 'FILL' 1;"
+                  : "font-variation-settings: 'FILL' 0;"
+              }
+              aria-hidden="true"
+            >
+              thumb_down
+            </span>
+            <span class="count">{interaction.dislikes.length}</span>
+          </button>
+
+          <button
+            type="button"
+            data-post-slug={post.slug}
+            data-post-title={post.title || skillDef.name}
+            aria-label="留言"
+            class="open-comments-sheet inline-flex items-center gap-1 font-mono text-label-md text-[#FAF9F6]/75 hover:text-[#FAF9F6] tabular-nums transition-colors"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+              chat_bubble_outline
+            </span>
+            <span class="comment-count count">{interaction.comments.length}</span>
+          </button>
+        </div>
+      )
+    }
+  </footer>
+</section>

@@ -1,0 +1,291 @@
+---
+import type { PostMediaItem } from '../../lib/storage/types';
+import { formatFileSize, getAttachmentIconName } from '../../lib/media/attachments';
+
+interface Props {
+  slides: PostMediaItem[];
+  postSlug: string;
+  postTitle?: string;
+}
+
+const { slides, postSlug, postTitle = '' } = Astro.props;
+
+let imageIndexCursor = 0;
+
+function getDownloadHref(file: PostMediaItem): string {
+  const name = file.name || file.src.split('/').pop() || 'attachment';
+  const sep = file.src.includes('?') ? '&' : '?';
+  return `${file.src}${sep}download=1&name=${encodeURIComponent(name)}`;
+}
+---
+
+<div class="w-full shrink min-h-0 relative flex flex-col overflow-hidden">
+  {
+    slides.length > 1 && (
+      <span class="folio-gallery-counter folio-stage-pill absolute top-2 right-gutter-md z-10 px-2.5 py-0.5 rounded-full border font-mono text-label-md tabular-nums">
+        1 / {slides.length}
+      </span>
+    )
+  }
+
+  <div
+    class="folio-gallery-track min-h-0 flex items-center overflow-x-auto overflow-y-hidden overscroll-x-contain snap-x snap-mandatory no-scrollbar"
+  >
+    {
+      slides.map((item, slideIdx) => {
+        if (item.type === 'image') {
+          const lbIdx = imageIndexCursor++;
+          return (
+            <div class="w-full shrink-0 snap-center flex items-center justify-center px-gutter-md">
+              <img
+                src={item.src}
+                alt={item.alt || postTitle || ''}
+                decoding="async"
+                data-lightbox-src={item.src}
+                data-lightbox-alt={item.alt || postTitle || ''}
+                data-lightbox-index={String(lbIdx)}
+                class="max-w-full max-h-[48dvh] w-auto h-auto object-contain rounded-sm cursor-zoom-in"
+              />
+            </div>
+          );
+        }
+
+        if (item.type === 'video') {
+          return (
+            <div class="w-full shrink-0 snap-center flex items-center justify-center px-gutter-md">
+              <div
+                class="folio-video-stage relative inline-flex items-center justify-center max-w-full"
+                data-media-id={`folio-slide-video-${postSlug}-${slideIdx}`}
+                data-duration={item.duration || 0}
+              >
+                <video
+                  preload="metadata"
+                  playsinline
+                  poster={item.poster || ''}
+                  src={item.src}
+                  class="folio-video-el max-w-full max-h-[48dvh] w-auto h-auto object-contain rounded-sm cursor-pointer"
+                />
+                <button
+                  type="button"
+                  aria-label="播放或暂停视频"
+                  aria-pressed="false"
+                  class="btn-folio-video-play absolute w-12 h-12 rounded-full bg-surface/20 border border-surface/35 text-on-primary flex items-center justify-center hover:bg-surface/30 transition-opacity duration-200"
+                >
+                  <span class="material-symbols-outlined text-[26px] ml-0.5" aria-hidden="true">
+                    play_arrow
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="静音或取消静音"
+                  aria-pressed="false"
+                  class="btn-folio-video-mute absolute bottom-gutter-sm right-gutter-sm w-8 h-8 rounded-full bg-on-surface/55 border border-surface/25 text-on-primary flex items-center justify-center"
+                >
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    volume_up
+                  </span>
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        const displayName = item.name || item.src.split('/').pop() || '未命名文件';
+        const extUpper = (item.ext || 'FILE').toUpperCase();
+        const sizeLabel = item.sizeBytes ? formatFileSize(item.sizeBytes) : '';
+        const metaText = sizeLabel ? `${extUpper} · ${sizeLabel}` : extUpper;
+        const iconName = getAttachmentIconName(item.ext, item.previewKind);
+        const downloadHref = getDownloadHref(item);
+
+        if (!item.previewable) {
+          return (
+            <div class="w-full shrink-0 snap-center flex items-center justify-center px-gutter-md">
+              <div class="w-[90%] rounded-lg folio-stage-dashed-card border border-dashed px-gutter-lg py-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md">
+                <div
+                  class="w-12 h-12 rounded-full folio-stage-dashed-btn folio-stage-muted flex items-center justify-center"
+                  aria-hidden="true"
+                >
+                  <span class="material-symbols-outlined text-[24px]">{iconName}</span>
+                </div>
+                <div class="flex flex-col items-center gap-1 min-w-0 max-w-full">
+                  <span class="font-body text-body-md font-medium text-surface truncate max-w-full">
+                    {displayName}
+                  </span>
+                  <span class="font-mono text-label-md folio-stage-muted tabular-nums">
+                    {metaText} · 暂不支持预览
+                  </span>
+                </div>
+                <a
+                  href={downloadHref}
+                  download={displayName}
+                  class="px-gutter-md py-1.5 rounded border folio-stage-dashed-btn font-body text-label-md text-surface hover:border-inverse-primary transition-colors"
+                >
+                  下载原文件
+                </a>
+              </div>
+            </div>
+          );
+        }
+
+        const isCodeOrText = item.previewKind === 'code' || item.previewKind === 'text';
+        const lines = (item.previewLines || []).slice(0, 10);
+
+        if (isCodeOrText) {
+          return (
+            <div class="w-full shrink-0 snap-center flex items-center justify-center px-gutter-md">
+              <div class="w-[92%] h-[310px] max-h-[50dvh] rounded-lg folio-stage-card border flex flex-col overflow-hidden">
+                <div class="h-10 shrink-0 px-gutter-sm border-b folio-stage-card-border flex items-center justify-between gap-gutter-xs">
+                  <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                    <span
+                      class="material-symbols-outlined text-[16px] text-inverse-primary shrink-0"
+                      aria-hidden="true"
+                    >
+                      {iconName}
+                    </span>
+                    <span class="font-body text-[13px] font-medium text-surface truncate">
+                      {displayName}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="font-mono text-label-md folio-stage-muted tabular-nums">
+                      {metaText}
+                    </span>
+                    <a
+                      href={downloadHref}
+                      download={displayName}
+                      aria-label={`下载 ${displayName}`}
+                      class="w-7 h-7 rounded flex items-center justify-center folio-stage-muted hover:text-surface transition-colors"
+                    >
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        download
+                      </span>
+                    </a>
+                  </div>
+                </div>
+                <div class="relative flex-1 min-h-0 overflow-hidden px-gutter-sm py-gutter-sm">
+                  <div class="flex gap-2.5 font-mono text-[12px] leading-relaxed">
+                    <div
+                      class="folio-stage-muted select-none text-right pr-2 border-r folio-stage-card-border shrink-0 tabular-nums"
+                      aria-hidden="true"
+                    >
+                      {(lines.length > 0 ? lines : ['1']).map((_, idx) => (
+                        <div>{idx + 1}</div>
+                      ))}
+                    </div>
+                    <pre class="folio-stage-prose whitespace-pre m-0 flex-1 overflow-hidden">
+                      {lines.length > 0 ? lines.join('\n') : '点击下方展卷阅读全文'}
+                    </pre>
+                  </div>
+                  <div
+                    class="pointer-events-none absolute inset-x-0 bottom-0 h-12 folio-stage-card-feather"
+                    aria-hidden="true"
+                  />
+                </div>
+                <button
+                  type="button"
+                  data-attachment-src={item.src}
+                  data-attachment-name={displayName}
+                  data-attachment-ext={extUpper}
+                  data-attachment-size={sizeLabel}
+                  data-attachment-kind={item.previewKind || 'code'}
+                  class="btn-open-doc-overlay h-9 shrink-0 px-gutter-md border-t folio-stage-card-border font-body text-label-md text-inverse-primary folio-stage-card-hover transition-colors flex items-center justify-center"
+                >
+                  展卷阅读全文 →
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        // Previewable document (.docx, .md, .csv, .pdf) light rice-paper snapshot card
+        return (
+          <div class="w-full shrink-0 snap-center flex items-center justify-center px-gutter-md">
+            <div class="w-[92%] h-[310px] max-h-[50dvh] rounded-lg bg-surface border border-outline-variant flex flex-col overflow-hidden">
+              <div class="h-10 shrink-0 px-gutter-sm bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-gutter-xs">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  <span
+                    class="material-symbols-outlined text-[16px] text-primary shrink-0"
+                    aria-hidden="true"
+                  >
+                    {iconName}
+                  </span>
+                  <span class="font-body text-[13px] font-medium text-on-surface truncate">
+                    {displayName}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="font-mono text-label-md text-on-surface-variant tabular-nums">
+                    {metaText}
+                  </span>
+                  <a
+                    href={downloadHref}
+                    download={displayName}
+                    aria-label={`下载 ${displayName}`}
+                    class="w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      download
+                    </span>
+                  </a>
+                </div>
+              </div>
+              <div class="relative flex-1 min-h-0 overflow-hidden px-gutter-md py-gutter-sm bg-surface">
+                {item.previewKind === 'pdf' ? (
+                  <div class="h-full flex flex-col items-center justify-center text-center gap-2">
+                    <span
+                      class="material-symbols-outlined text-[32px] text-primary"
+                      aria-hidden="true"
+                    >
+                      picture_as_pdf
+                    </span>
+                    <p class="font-body text-body-sm text-on-surface-variant">
+                      PDF 文档 · 点击下方展卷阅读
+                    </p>
+                  </div>
+                ) : (
+                  <div
+                    class="prose-sanctuary font-body text-body-sm text-on-surface leading-relaxed"
+                    set:html={
+                      item.previewHtml ||
+                      '<p class="text-on-surface-variant">点击下方展卷阅读全文</p>'
+                    }
+                  />
+                )}
+                <div
+                  class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface via-surface/90 to-transparent"
+                  aria-hidden="true"
+                />
+              </div>
+              <button
+                type="button"
+                data-attachment-src={item.src}
+                data-attachment-name={displayName}
+                data-attachment-ext={extUpper}
+                data-attachment-size={sizeLabel}
+                data-attachment-kind={item.previewKind || 'docx'}
+                class="btn-open-doc-overlay h-9 shrink-0 px-gutter-md border-t border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:bg-secondary-container/40 transition-colors flex items-center justify-center"
+              >
+                展卷阅读全文 →
+              </button>
+            </div>
+          </div>
+        );
+      })
+    }
+  </div>
+
+  {
+    slides.length > 1 && (
+      <div class="folio-gallery-dots mt-2.5 h-4 shrink-0 flex items-center justify-center gap-1.5 pointer-events-none">
+        {slides.map((_, idx) => (
+          <span
+            class:list={[
+              'folio-gallery-dot w-1.5 h-1.5 rounded-full transition-colors',
+              idx === 0 ? 'bg-inverse-primary' : 'folio-stage-dot-inactive',
+            ]}
+          />
+        ))}
+      </div>
+    )
+  }
+</div>

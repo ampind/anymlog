@@ -1,0 +1,591 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SanctuaryHeader from '../../components/common/SanctuaryHeader.astro';
+import SanctuaryFooter from '../../components/common/SanctuaryFooter.astro';
+import MobileArticleDock from '../../components/post/MobileArticleDock.astro';
+import SanctuaryClientRuntime from '../../components/common/SanctuaryClientRuntime.astro';
+import InlineAttachments from '../../components/timeline/InlineAttachments.astro';
+import LinkPreviewCards from '../../components/common/LinkPreviewCards.astro';
+import SkillCardRenderer from '../../components/timeline/SkillCardRenderer.astro';
+import PostEditDrawer from '../../components/studio/PostEditDrawer.astro';
+import { groupCommentsIntoThreads } from '../../lib/comment-threads';
+import { indexEngine } from '../../lib/storage/index-engine';
+import { formatCommentTime, formatDurationClock, formatTimelineTimestamp, renderMarkdownSafe } from '../../lib/markdown';
+
+const slug = Astro.params.slug || '';
+const viewerName = Astro.locals.guestName || '故人';
+const isAdmin = Astro.locals.isAdmin;
+const canComment = Astro.locals.canComment ?? true;
+const closedCommentNotice =
+  Astro.locals.accessMode === 'passcode'
+    ? '共读暗号期间，仅开放共鸣，暂不接收新留言。'
+    : '敞门阅览期间，仅开放共鸣，暂不接收新留言。';
+const item = await indexEngine.getPostBySlugHydrated(slug, { includePrivate: isAdmin });
+
+if (!item) {
+  return Astro.redirect('/timeline', 302);
+}
+
+const { post, skillDef, interaction } = item;
+const commentThreads = groupCommentsIntoThreads(interaction.comments);
+const relatedItems = await indexEngine.getRelatedPostsHydrated(post.slug, {
+  includePrivate: isAdmin,
+  limit: 4,
+});
+const isPrivate = post.visibility === 'private';
+const images = post.media.filter((m) => m.type === 'image');
+const audioMedia = post.media.find((m) => m.type === 'audio');
+const videoMedia = post.media.find((m) => m.type === 'video');
+const fileAttachments = post.media.filter((m) => m.type === 'file');
+const isCoverArticle = skillDef.display.media === 'cover-top';
+
+const viewerLiked = interaction.likes.includes(viewerName);
+const viewerDisliked = interaction.dislikes.includes(viewerName);
+const bodyHtml = renderMarkdownSafe(post.markdown);
+
+const siteObj = Astro.locals.siteConfig;
+const siteName = siteObj?.siteName || 'AnyMlog';
+const ownerName = siteObj?.ownerName || siteName;
+const fallbackTitle = post.plainText.replace(/\s+/g, ' ').trim().slice(0, 24) || skillDef.name;
+const displayHeadline = post.title || fallbackTitle;
+const pageTitle = `${displayHeadline} · ${siteName}`;
+const metaDescription = (post.excerpt || post.plainText.replace(/\s+/g, ' ').trim()).slice(0, 150);
+const coverOgImage = images[0]?.src || videoMedia?.poster || undefined;
+const articleJsonLd = isPrivate
+  ? null
+  : {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: displayHeadline,
+      description: metaDescription,
+      datePublished: post.createdAt,
+      dateModified: post.updatedAt || post.createdAt,
+      inLanguage: 'zh-CN',
+      author: { '@type': 'Person', name: ownerName },
+      ...(post.tags.length > 0 ? { keywords: post.tags.join(', ') } : {}),
+      ...(coverOgImage ? { image: coverOgImage } : {}),
+    };
+const fullGalleryJson = JSON.stringify(
+  images.map((img) => ({ src: img.src, alt: img.alt || post.title || '' }))
+);
+const defaultPeaks = [
+  30, 48, 68, 42, 82, 55, 34, 74, 90, 60, 38, 52, 85, 64, 44, 28, 70, 92, 58, 36, 76, 62, 40, 84,
+  50, 32, 66, 88, 46, 72, 54, 30, 78, 60, 42, 86, 52, 36, 68, 48, 74, 40, 56, 28,
+];
+const audioPeaks =
+  audioMedia?.peaks && audioMedia.peaks.length === 44 ? audioMedia.peaks : defaultPeaks;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={metaDescription}
+  canonicalPath={`/post/${post.slug}`}
+  ogType="article"
+  ogImage={coverOgImage}
+  noindex={isPrivate}
+  jsonLd={articleJsonLd}
+>
+  <div class="min-h-screen flex flex-col">
+    <!-- 100% Unified 60px Top Bar on Desktop, Native Subpage App Bar on Mobile (Stitch v13 03b) -->
+    <SanctuaryHeader
+      mobileSubpage={{
+        title: (post.title || post.plainText.slice(0, 24) || '详情').trim(),
+        backHref: '/timeline',
+        showAdminEdit: isAdmin,
+      }}
+    />
+
+    <main class="sanctuary-page-enter flex-1 w-full max-w-2xl mx-auto px-page-margin pt-gutter-lg pb-24 lg:py-gutter-xl flex flex-col gap-gutter-lg">
+      <!-- Restrained Smart Back Link & Admin Edit Entry at Top of <main> (Desktop only; Mobile uses native header bar) -->
+      <div class="hidden lg:flex items-center justify-between gap-gutter-md">
+        <a
+          id="btn-post-smart-back"
+          href="/timeline"
+          class="inline-flex items-center gap-gutter-xs font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+        >
+          <span aria-hidden="true">←</span>
+          <span>返回</span>
+        </a>
+        {isAdmin && (
+          <div class="inline-flex items-center gap-gutter-md">
+            <button id="btn-post-admin-edit" type="button" data-post-slug={post.slug} data-display-time={formatTimelineTimestamp(post.createdAt, true)} class="inline-flex items-center gap-1 font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit_note</span>
+              <span class="edit-btn-label">编辑</span>
+            </button>
+            <button id="btn-post-admin-delete" type="button" data-post-slug={post.slug} data-post-title={post.title || ''} class="inline-flex items-center gap-1 font-body text-label-md text-on-surface-variant hover:text-accent transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">delete</span>
+              <span class="delete-btn-label">删除</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      <article
+        class="post-card-root flex flex-col gap-gutter-xl"
+        data-post-slug={post.slug}
+        data-full-gallery={fullGalleryJson}
+      >
+        <header class="flex flex-col gap-gutter-md pb-gutter-lg border-b border-outline-variant">
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            {
+              isPrivate && (
+                <span class="inline-flex items-center gap-1 font-body text-label-md text-accent">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    lock
+                  </span>
+                  <span>私密</span>
+                </span>
+              )
+            }
+            <time class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+              {formatTimelineTimestamp(post.createdAt, true)}
+            </time>
+            {
+              post.tags.length > 0 && (
+                <span class="font-body text-label-md text-on-surface-variant">
+                  {post.tags.map((t) => `#${t}`).join(' ')}
+                </span>
+              )
+            }
+            {
+              post.readTimeMinutes && post.title && (
+                <span class="font-body text-label-md text-on-surface-variant">
+                  约 {post.readTimeMinutes} 分钟阅读
+                </span>
+              )
+            }
+          </div>
+          {
+            post.title && (
+              <h1 class="font-display text-headline-md sm:text-headline-lg text-on-surface">
+                {post.title}
+              </h1>
+            )
+          }
+        </header>
+
+        {
+          isCoverArticle && images[0] && (
+            <figure class="overflow-hidden rounded-md border border-outline-variant bg-surface-container-low">
+              <img
+                src={images[0].src}
+                alt={images[0].alt || post.title || ''}
+                data-lightbox-src={images[0].src}
+                data-lightbox-alt={images[0].alt || post.title || ''}
+                data-lightbox-index="0"
+                class="w-full h-auto max-h-[420px] object-cover block cursor-zoom-in"
+              />
+            </figure>
+          )
+        }
+
+        <!-- Immersive Body Content -->
+        <div
+          class="prose-sanctuary font-body text-body-lg text-on-surface"
+          set:html={bodyHtml}
+        />
+
+        <!-- Audio Player if attached -->
+        {
+          audioMedia && (
+            <div
+              class="study-audio-card min-h-[72px] bg-surface-container-low border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center gap-gutter-md"
+              data-media-id={`audio-${post.slug}`}
+              data-duration={audioMedia.duration || 18}
+            >
+              <audio preload="metadata" src={audioMedia.src} hidden />
+              <button
+                type="button"
+                aria-label="播放音频"
+                aria-pressed="false"
+                class="btn-audio-play w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 hover:bg-primary-container transition-colors"
+              >
+                <span
+                  class="material-symbols-outlined text-[20px] ml-0.5"
+                  style="font-variation-settings: 'FILL' 1;"
+                >
+                  play_arrow
+                </span>
+              </button>
+              <div class="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
+                {(audioMedia.title || post.title) && (
+                  <div class="font-body text-label-md text-on-surface truncate">
+                    {audioMedia.title || post.title}
+                  </div>
+                )}
+                <div class="audio-waveform flex items-center justify-between h-7 cursor-pointer touch-none">
+                  {audioPeaks.map((h, idx) => (
+                    <span
+                      data-bar-index={idx}
+                      style={`height: ${h}%;`}
+                      class="waveform-bar w-0.5 rounded-full bg-outline-variant transition-colors duration-150"
+                    />
+                  ))}
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="audio-time-display font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                  00:00 / {formatDurationClock(audioMedia.duration || 18)}
+                </span>
+                <button
+                  type="button"
+                  class="btn-audio-speed px-gutter-xs py-0.5 rounded border border-outline-variant bg-surface font-mono text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors tabular-nums"
+                >
+                  1.0x
+                </button>
+              </div>
+            </div>
+          )
+        }
+
+        <!-- Video Player if attached -->
+        {
+          videoMedia && (
+            <div
+              class="study-video-card relative overflow-hidden rounded-md border border-outline-variant bg-surface-container-low group"
+              data-media-id={`video-${post.slug}`}
+            >
+              <video
+                preload="metadata"
+                playsinline
+                poster={videoMedia.poster || ''}
+                src={videoMedia.src}
+                class="w-full aspect-video object-cover block"
+              />
+              <div class="video-poster-overlay absolute inset-0 bg-on-surface/15 flex items-center justify-center cursor-pointer">
+                <div class="w-12 h-12 rounded-full bg-surface/90 text-primary border border-outline-variant flex items-center justify-center">
+                  <span
+                    class="material-symbols-outlined text-[24px] ml-0.5"
+                    style="font-variation-settings: 'FILL' 1;"
+                  >
+                    play_arrow
+                  </span>
+                </div>
+                {videoMedia.duration && (
+                  <span class="absolute bottom-gutter-sm right-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-on-surface/75 text-surface font-mono text-mono-sm tabular-nums">
+                    {formatDurationClock(videoMedia.duration)}
+                  </span>
+                )}
+              </div>
+            </div>
+          )
+        }
+
+        <!-- Non-cover Gallery Images if present -->
+        {
+          !isCoverArticle && images.length > 0 && (
+            <div class:list={[images.length > 1 ? 'grid grid-cols-2 gap-gutter-sm' : 'flex flex-col']}>
+              {images.map((img, idx) => (
+                <img
+                  src={img.src}
+                  alt={img.alt || ''}
+                  data-lightbox-src={img.src}
+                  data-lightbox-alt={img.alt || ''}
+                  data-lightbox-index={String(idx)}
+                  class:list={[
+                    'rounded border border-outline-variant cursor-zoom-in',
+                    images.length > 1 ? 'w-full aspect-[4/3] object-cover' : 'w-full h-auto',
+                  ]}
+                />
+              ))}
+            </div>
+          )
+        }
+
+        <!-- Inline File Attachments (Previewable & Download-Only) -->
+        {fileAttachments.length > 0 && <InlineAttachments files={fileAttachments} mode="detail" />}
+        {post.linkCards && post.linkCards.length > 0 && <LinkPreviewCards cards={post.linkCards} />}
+
+        <!-- Bottom Interaction Bar & Open Friend Comments -->
+        <footer
+          class:list={[
+            'pt-gutter-lg flex flex-col gap-gutter-lg',
+            isPrivate
+              ? 'border-t border-dashed border-outline-variant'
+              : 'border-t border-outline-variant',
+          ]}
+          id="comments"
+        >
+          <div class="flex flex-nowrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm sm:gap-gutter-md min-w-0 flex-1">
+              {
+                isPrivate && (
+                  <span class="inline-flex items-center gap-1 font-body text-label-md text-accent shrink-0 whitespace-nowrap">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      lock
+                    </span>
+                    <span>私密 · 仅作者可见</span>
+                  </span>
+                )
+              }
+              {
+                post.location && (
+                  <span class="font-body text-label-md text-on-surface-variant shrink-0 whitespace-nowrap">
+                    {post.location}
+                  </span>
+                )
+              }
+              {
+                post.tags.length > 0 && (
+                  <span
+                    class="font-body text-label-md text-on-surface-variant min-w-0 flex-1 truncate"
+                    title={post.tags.map((t) => `#${t}`).join(' ')}
+                  >
+                    {post.tags.map((t) => `#${t}`).join(' ')}
+                  </span>
+                )
+              }
+            </div>
+            {
+              !isPrivate && (
+                <div class="flex items-center gap-gutter-md sm:gap-gutter-lg shrink-0">
+                  <button
+                    type="button"
+                    class:list={[
+                      'react-like inline-flex items-center gap-gutter-xs font-mono text-mono-sm tabular-nums transition-colors',
+                      viewerLiked ? 'text-accent' : 'text-on-surface-variant hover:text-accent',
+                    ]}
+                    aria-pressed={viewerLiked ? 'true' : 'false'}
+                    aria-label="共鸣"
+                  >
+                    <span
+                      class="material-symbols-outlined text-[16px]"
+                      style={
+                        viewerLiked
+                          ? "font-variation-settings: 'FILL' 1;"
+                          : "font-variation-settings: 'FILL' 0;"
+                      }
+                    >
+                      favorite
+                    </span>
+                    <span class="count">{interaction.likes.length}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class:list={[
+                      'react-dislike inline-flex items-center gap-gutter-xs font-mono text-mono-sm tabular-nums transition-colors',
+                      viewerDisliked
+                        ? 'text-on-surface'
+                        : 'text-on-surface-variant hover:text-on-surface',
+                    ]}
+                    aria-pressed={viewerDisliked ? 'true' : 'false'}
+                    aria-label="反对"
+                  >
+                    <span
+                      class="material-symbols-outlined text-[16px]"
+                      style={
+                        viewerDisliked
+                          ? "font-variation-settings: 'FILL' 1;"
+                          : "font-variation-settings: 'FILL' 0;"
+                      }
+                    >
+                      thumb_down
+                    </span>
+                    <span class="count">{interaction.dislikes.length}</span>
+                  </button>
+
+                  <span class="inline-flex items-center gap-gutter-xs text-primary font-mono text-mono-sm tabular-nums">
+                    <span class="material-symbols-outlined text-[16px]">chat_bubble_outline</span>
+                    <span class="comment-count">{interaction.comments.length}</span>
+                  </span>
+                </div>
+              )
+            }
+          </div>
+
+          {
+            !isPrivate && (
+              <div
+                id="detail-comments-section"
+                data-post-slug={post.slug}
+                data-is-admin={isAdmin ? 'true' : 'false'}
+                data-viewer-name={viewerName}
+                class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-md"
+              >
+                <ul id="detail-comments-list" class="flex flex-col gap-gutter-sm">
+                  {commentThreads.map(({ root, replies }) => (
+                    <li class="comment-thread flex flex-col gap-1" data-root-id={root.id}>
+                      <div
+                        class="comment-root-row group flex items-baseline gap-gutter-sm px-2 py-1 -mx-2 rounded hover:bg-surface-container-low/70 transition-colors text-body-sm font-body"
+                        data-comment-id={root.id}
+                      >
+                        <span class="font-body font-medium text-body-sm text-primary shrink-0">
+                          {root.author}
+                        </span>
+                        <span class="text-on-surface-variant flex-1 break-words">
+                          {root.replyTo ? `回复 ${root.replyTo}：${root.content}` : root.content}
+                        </span>
+                        {canComment && (
+                          <button
+                            type="button"
+                            class="btn-detail-reply opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 font-body text-label-md text-primary hover:underline underline-offset-4 transition-opacity shrink-0"
+                            data-root-id={root.id}
+                            data-reply-author={root.author}
+                          >
+                            回复
+                          </button>
+                        )}
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            class="btn-detail-delete opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 font-body text-label-md text-on-surface-variant hover:text-accent transition-opacity shrink-0"
+                            data-comment-id={root.id}
+                          >
+                            删除
+                          </button>
+                        )}
+                        <span class="font-mono text-label-md text-on-surface-variant tabular-nums shrink-0">
+                          {formatCommentTime(root.createdAt)}
+                        </span>
+                      </div>
+
+                      <ul
+                        class="comment-replies ml-4 pl-3 border-l border-outline-variant flex flex-col gap-1"
+                        hidden={replies.length === 0}
+                      >
+                        {replies.map((rep) => (
+                          <li
+                            class="comment-reply-item group flex items-baseline gap-gutter-sm px-2 py-0.5 -mx-2 rounded hover:bg-surface-container-low/70 transition-colors text-body-sm font-body"
+                            data-comment-id={rep.id}
+                          >
+                            <span class="text-on-surface-variant flex-1 break-words">
+                              <span class="font-medium text-primary">{rep.author}</span>
+                              {rep.replyTo ? (
+                                <>
+                                  {' '}
+                                  <span class="text-on-surface-variant/80">回复</span>{' '}
+                                  <span class="font-medium text-on-surface">{rep.replyTo}</span>：
+                                </>
+                              ) : (
+                                '：'
+                              )}
+                              {rep.content}
+                            </span>
+                            {canComment && (
+                              <button
+                                type="button"
+                                class="btn-detail-reply opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 font-body text-label-md text-primary hover:underline underline-offset-4 transition-opacity shrink-0"
+                                data-root-id={root.id}
+                                data-reply-author={rep.author}
+                              >
+                                回复
+                              </button>
+                            )}
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                class="btn-detail-delete opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 font-body text-label-md text-on-surface-variant hover:text-accent transition-opacity shrink-0"
+                                data-comment-id={rep.id}
+                              >
+                                删除
+                              </button>
+                            )}
+                            <span class="font-mono text-label-md text-on-surface-variant tabular-nums shrink-0">
+                              {formatCommentTime(rep.createdAt)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+
+                {canComment ? (
+                  <div class="flex flex-col gap-1.5">
+                    <div
+                      id="detail-reply-bar"
+                      hidden
+                      class="flex items-center justify-between gap-gutter-sm px-0.5"
+                    >
+                      <span id="detail-reply-label" class="font-body text-label-md text-on-surface-variant">
+                        正在回复
+                      </span>
+                      <button
+                        id="btn-detail-cancel-reply"
+                        type="button"
+                        class="font-body text-label-md text-on-surface-variant hover:text-primary transition-colors"
+                      >
+                        取消
+                      </button>
+                    </div>
+                    <form id="detail-comment-form" class="flex items-center gap-gutter-sm">
+                      <input
+                        id="detail-comment-input"
+                        type="text"
+                        maxlength="500"
+                        placeholder="写下你的想法..."
+                        class="h-9 box-border flex-1 px-gutter-md bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:bg-surface-container-lowest focus:border-primary transition-colors duration-state-change"
+                      />
+                      <button
+                        type="submit"
+                        class="h-9 box-border px-gutter-md border border-outline-variant rounded font-body text-label-md text-primary hover:bg-surface-container-low hover:border-primary transition-colors shrink-0"
+                      >
+                        留言
+                      </button>
+                    </form>
+                  </div>
+                ) : (
+                  <div
+                    id="detail-comments-closed-banner"
+                    class="mt-gutter-xs px-gutter-md py-2.5 rounded bg-surface-container-low border border-outline-variant/70 font-body text-[13px] text-on-surface-variant text-center"
+                  >
+                    {closedCommentNotice}
+                  </div>
+                )}
+              </div>
+            )
+          }
+        </footer>
+      </article>
+
+      {
+        relatedItems.length > 0 && (
+          <section
+            aria-label="关联阅读"
+            class="mt-14 pt-gutter-lg border-t border-outline-variant flex flex-col gap-gutter-xl"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-[2px] h-[14px] rounded-full bg-primary shrink-0" aria-hidden="true" />
+                <h2 class="font-headline text-[16px] leading-snug text-on-surface">关联阅读</h2>
+              </div>
+              <span class="font-body text-[13px] text-on-surface-variant tabular-nums">
+                与本篇相关的 {relatedItems.length} 篇旧记
+              </span>
+            </div>
+
+            <div class="flex flex-col">
+              {relatedItems.map((relItem, idx) => (
+                <SkillCardRenderer
+                  item={relItem}
+                  viewerName={viewerName}
+                  includeYearInTimestamp={true}
+                  isLastInStream={idx === relatedItems.length - 1}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      }
+    </main>
+
+    <SanctuaryFooter guestName={viewerName} />
+    <MobileArticleDock
+      canComment={canComment}
+      hasLiked={viewerLiked}
+      hasDisliked={viewerDisliked}
+      likesCount={interaction.likes.length}
+      dislikesCount={interaction.dislikes.length}
+      commentsCount={interaction.comments.length}
+    />
+    {isAdmin && <PostEditDrawer />}
+    <SanctuaryClientRuntime />
+    <script>
+      import { initDetailPostComments } from '../../scripts/post-comments-runtime';
+      import { initDetailAdminEdit } from '../../scripts/post-detail-admin-edit';
+      initDetailPostComments();
+      initDetailAdminEdit();
+    </script>
+  </div>
+</BaseLayout>

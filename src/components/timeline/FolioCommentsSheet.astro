@@ -1,0 +1,83 @@
+---
+interface Props {
+  viewerName: string;
+  canComment: boolean;
+  closedNoticeText: string;
+}
+
+const { viewerName, canComment, closedNoticeText } = Astro.props;
+---
+
+<div
+  id="folio-comments-sheet"
+  hidden
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="comments-sheet-title"
+  data-viewer-name={viewerName}
+  class="lg:hidden fixed inset-0 z-50 flex flex-col justify-end"
+>
+  <div
+    id="comments-sheet-backdrop"
+    class="absolute inset-0 bg-black/52"
+    aria-hidden="true"
+  />
+  <div class="relative max-h-[64dvh] bg-[#1B201D] rounded-t-[16px] border-t border-white/[0.12] shadow-[0_-12px_32px_rgba(0,0,0,0.48)] flex flex-col overflow-hidden">
+    <!-- Drag Handle + Title Header -->
+    <div
+      id="comments-sheet-header"
+      class="pt-2.5 pb-3 px-4 border-b border-white/[0.08] flex flex-col gap-2.5 shrink-0 select-none"
+    >
+      <div class="flex justify-center" aria-hidden="true">
+        <span class="w-9 h-1 rounded-full bg-white/20" />
+      </div>
+      <div class="w-full flex items-center justify-between gap-3">
+        <h3 id="comments-sheet-title" class="font-headline text-[16px] font-semibold text-[#FAF9F6] leading-snug">
+          留言（0）
+        </h3>
+        <button
+          id="btn-close-comments-sheet"
+          type="button"
+          aria-label="关闭留言抽屉"
+          class="w-8 h-8 -mr-1.5 rounded-full flex items-center justify-center text-[#ECEAE4]/65 hover:bg-white/[0.08] hover:text-[#FAF9F6] transition-colors"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Comment List -->
+    <ul
+      id="comments-sheet-list"
+      class="flex-1 overflow-y-auto no-scrollbar px-4 divide-y divide-white/[0.06]"
+    />
+
+    {
+      canComment ? (
+        <form
+          id="comments-sheet-form"
+          class="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] bg-[#161A18] flex items-center gap-2.5 shrink-0"
+        >
+          <input
+            id="comments-sheet-input"
+            type="text"
+            maxlength="500"
+            placeholder="写下你的想法..."
+            class="h-[38px] box-border flex-1 min-w-0 bg-[#121513] border border-white/[0.14] rounded-[8px] px-3 font-body text-[14px] text-[#ECEAE4] placeholder:text-[#ECEAE4]/45 focus:outline-none focus:border-[#A9CFB9] focus:ring-0 transition-colors duration-state-change"
+          />
+          <button
+            id="comments-sheet-submit"
+            type="submit"
+            class="h-[38px] box-border px-4 rounded-[8px] bg-[#244C39] text-[#E8F5EE] font-body text-[13.5px] font-medium shrink-0 hover:bg-[#2C5C45] transition-colors duration-state-change"
+          >
+            留言
+          </button>
+        </form>
+      ) : (
+        <div class="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] bg-[#161A18] font-body text-[13px] text-[#ECEAE4]/60 text-center shrink-0">
+          {closedNoticeText}
+        </div>
+      )
+    }
+  </div>
+</div>

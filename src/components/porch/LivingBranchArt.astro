@@ -1,0 +1,1171 @@
+---
+/**
+ * 右上角宋人折枝花果工笔没骨矢量画卷（净宣留白版：零背景阴影、零局部 blur 滤镜、跨 Safari / Chrome 100% 一致）
+ * 完整生命时序：纯净宣纸起笔 → 锥形笔锋抽枝（开枝） → 攒三聚五破节展叶（发芽） → 花梗随花逐瓣绽放（开花） → 青玉凝实渐染朱砂（结果） → 微风落英常驻
+ */
+---
+
+<div
+  id="living-branch-stage"
+  aria-hidden="true"
+  class="fixed top-0 right-0 pointer-events-none z-[1] w-[276px] h-[244px] sm:w-[448px] sm:h-[396px] lg:w-[556px] lg:h-[490px] overflow-visible select-none"
+>
+  <svg
+    id="living-branch-svg"
+    viewBox="0 0 560 490"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    class="w-full h-full overflow-visible"
+  >
+    <defs>
+      <!-- 干净温润的水墨枝干浓淡渐变（去除一切碎点与杂线） -->
+      <linearGradient id="barkInkMain" x1="565" y1="22" x2="132" y2="188" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#222924" stop-opacity="0.84"></stop>
+        <stop offset="42%" stop-color="#2F3933" stop-opacity="0.78"></stop>
+        <stop offset="80%" stop-color="#3E4B43" stop-opacity="0.7"></stop>
+        <stop offset="100%" stop-color="#4D5C53" stop-opacity="0.64"></stop>
+      </linearGradient>
+      <linearGradient id="barkHighlight" x1="560" y1="18" x2="210" y2="196" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#75867B" stop-opacity="0.38"></stop>
+        <stop offset="100%" stop-color="#8A9B90" stop-opacity="0.14"></stop>
+      </linearGradient>
+      <linearGradient id="barkTwig" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#2D3731" stop-opacity="0.76"></stop>
+        <stop offset="100%" stop-color="#4A5A50" stop-opacity="0.62"></stop>
+      </linearGradient>
+
+      <!-- 叶片三阶水墨设色：浓松青老叶 / 半透苍翠叶 / 微染胭脂尖的初生嫩芽 -->
+      <linearGradient id="leafDeepPine" x1="0" y1="0" x2="40" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#143324" stop-opacity="0.84"></stop>
+        <stop offset="58%" stop-color="#254937" stop-opacity="0.76"></stop>
+        <stop offset="100%" stop-color="#456B57" stop-opacity="0.64"></stop>
+      </linearGradient>
+      <linearGradient id="leafJadeMist" x1="0" y1="0" x2="31" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#254836" stop-opacity="0.72"></stop>
+        <stop offset="60%" stop-color="#466D58" stop-opacity="0.62"></stop>
+        <stop offset="100%" stop-color="#779B85" stop-opacity="0.5"></stop>
+      </linearGradient>
+      <linearGradient id="leafCurledSide" x1="0" y1="0" x2="26" y2="-4" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#1D3F2E" stop-opacity="0.78"></stop>
+        <stop offset="72%" stop-color="#4F7661" stop-opacity="0.68"></stop>
+        <stop offset="100%" stop-color="#8AAB96" stop-opacity="0.58"></stop>
+      </linearGradient>
+      <linearGradient id="budSpringSprout" x1="0" y1="0" x2="16" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#355946" stop-opacity="0.8"></stop>
+        <stop offset="72%" stop-color="#7EA68E" stop-opacity="0.74"></stop>
+        <stop offset="100%" stop-color="#C98A7E" stop-opacity="0.72"></stop>
+      </linearGradient>
+
+      <!-- 工笔粉白素花：瓣根淡绛胭脂晕染 → 瓣尖羊脂玉白 -->
+      <linearGradient id="petalPorcelain" x1="0" y1="-1" x2="0" y2="-23" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#DFAAA0" stop-opacity="0.92"></stop>
+        <stop offset="34%" stop-color="#F5E5E0" stop-opacity="0.95"></stop>
+        <stop offset="78%" stop-color="#FFFDFB" stop-opacity="0.98"></stop>
+        <stop offset="100%" stop-color="#FAF2EE" stop-opacity="0.96"></stop>
+      </linearGradient>
+      <linearGradient id="petalUnderlay" x1="0" y1="-1" x2="0" y2="-20" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#D79B90" stop-opacity="0.76"></stop>
+        <stop offset="100%" stop-color="#F2DDD7" stop-opacity="0.84"></stop>
+      </linearGradient>
+      <radialGradient id="flowerHeartGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#B84A39" stop-opacity="0.28"></stop>
+        <stop offset="65%" stop-color="#D69C8E" stop-opacity="0.1"></stop>
+        <stop offset="100%" stop-color="#FAF9F6" stop-opacity="0"></stop>
+      </radialGradient>
+      <linearGradient id="flowerBudCrimson" x1="0" y1="0" x2="0" y2="-13" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#B85D4E" stop-opacity="0.88"></stop>
+        <stop offset="55%" stop-color="#E2A89D" stop-opacity="0.92"></stop>
+        <stop offset="100%" stop-color="#FBF0ED" stop-opacity="0.95"></stop>
+      </linearGradient>
+
+      <!-- 嘉果：初结青玉色 → 熟透朱砂琥珀丹果 -->
+      <radialGradient id="fruitUnripeJade" cx="35%" cy="30%" r="68%">
+        <stop offset="0%" stop-color="#C2D4C4" stop-opacity="0.94"></stop>
+        <stop offset="55%" stop-color="#7B9982" stop-opacity="0.9"></stop>
+        <stop offset="100%" stop-color="#486450" stop-opacity="0.88"></stop>
+      </radialGradient>
+      <radialGradient id="fruitRipeVermilion" cx="34%" cy="28%" r="70%">
+        <stop offset="0%" stop-color="#F29B7E" stop-opacity="0.96"></stop>
+        <stop offset="38%" stop-color="#CF5B45" stop-opacity="0.95"></stop>
+        <stop offset="78%" stop-color="#A63928" stop-opacity="0.93"></stop>
+        <stop offset="100%" stop-color="#742115" stop-opacity="0.92"></stop>
+      </radialGradient>
+
+      <!-- ==================== 精致植物器官复用图元（原点 0,0 严格锁定叶柄/芽基/花心） ==================== -->
+      <!-- 1. 主老叶 -->
+      <g id="def-leaf-lg">
+        <path d="M 0 0 Q 3.6 -0.6, 6.6 -0.2" stroke="#28372E" stroke-opacity="0.78" stroke-width="1.2" stroke-linecap="round"></path>
+        <path
+          d="M 6.1 -0.2 C 11.2 -7.2, 22.4 -8.4, 31.8 -3.4 C 35.6 -1.4, 38.4 -0.1, 41.2 0.9 C 37.8 2.1, 34.4 3.6, 30.2 5.2 C 20.6 8.6, 10.6 6.3, 6.1 -0.2 Z"
+          fill="url(#leafDeepPine)"
+          stroke="#163828"
+          stroke-opacity="0.38"
+          stroke-width="0.6"></path>
+        <path d="M 6.4 -0.2 Q 22.5 -0.4, 38.8 0.7" stroke="#FAF9F6" stroke-opacity="0.46" stroke-width="0.68" stroke-linecap="round"></path>
+        <path
+          d="M 12.6 -0.2 Q 15.8 -3.5, 19.6 -4.6 M 18.8 -0.2 Q 22.6 -3.6, 26.8 -4.2 M 25.2 0 Q 28.4 -2.4, 31.8 -2.6 M 14.2 0.1 Q 17.4 3.1, 21.4 4.2 M 20.8 0.2 Q 24.2 3.1, 28 3.7"
+          stroke="#FAF9F6"
+          stroke-opacity="0.3"
+          stroke-width="0.48"
+          stroke-linecap="round"></path>
+      </g>
+
+      <!-- 2. 半透伴生中叶 -->
+      <g id="def-leaf-sm">
+        <path d="M 0 0 Q 2.6 -0.3, 4.8 0" stroke="#33453B" stroke-opacity="0.68" stroke-width="1" stroke-linecap="round"></path>
+        <path
+          d="M 4.4 0 C 8.6 -5.1, 17.2 -5.9, 24.6 -2.3 C 27.4 -0.9, 29.5 -0.1, 31.6 0.5 C 29 1.4, 26.4 2.5, 23.4 3.6 C 16 6.1, 8.2 4.5, 4.4 0 Z"
+          fill="url(#leafJadeMist)"
+          stroke="#244735"
+          stroke-opacity="0.28"
+          stroke-width="0.5"></path>
+        <path d="M 4.6 0 Q 17.2 -0.2, 29.6 0.4" stroke="#FAF9F6" stroke-opacity="0.4" stroke-width="0.55" stroke-linecap="round"></path>
+        <path
+          d="M 10.6 -0.1 Q 13.4 -2.5, 16.4 -3.2 M 16.5 0 Q 19.5 -2.3, 22.4 -2.7 M 12 0.1 Q 14.8 2.3, 18 2.9"
+          stroke="#FAF9F6"
+          stroke-opacity="0.25"
+          stroke-width="0.44"
+          stroke-linecap="round"></path>
+      </g>
+
+      <!-- 3. 侧姿微卷嫩叶 -->
+      <g id="def-leaf-curled">
+        <path d="M 0 0 Q 2.4 -0.5, 4.4 -0.8" stroke="#314439" stroke-opacity="0.7" stroke-width="0.9" stroke-linecap="round"></path>
+        <path
+          d="M 4.1 -0.8 C 9.2 -5.4, 17.8 -6.6, 25.8 -3.4 C 21.6 -0.8, 16.8 1.2, 11.4 1.6 C 7.6 1.8, 5.2 0.8, 4.1 -0.8 Z"
+          fill="url(#leafCurledSide)"
+          stroke="#1E3F2E"
+          stroke-opacity="0.3"
+          stroke-width="0.5"></path>
+        <path d="M 4.3 -0.7 Q 14.8 -2.8, 24.6 -3.2" stroke="#FAF9F6" stroke-opacity="0.42" stroke-width="0.52" stroke-linecap="round"></path>
+      </g>
+
+      <!-- 4. 破节新抽嫩红尖芽 -->
+      <g id="def-sprout-bud">
+        <path
+          d="M 0 0 C 3.6 -3.6, 9.8 -4.1, 15.4 -0.7 C 10.6 2.4, 4 2.3, 0 0 Z"
+          fill="url(#budSpringSprout)"></path>
+        <path
+          d="M 0.9 -0.2 C 3.8 -4.5, 8.4 -5.8, 12.6 -3.9 C 9.2 -1.2, 4.6 -0.2, 0.9 -0.2 Z"
+          fill="#7CA38B"
+          fill-opacity="0.68"></path>
+      </g>
+
+      <!-- 5. 工笔微凹瓣尖主花瓣 + 衬底副瓣 -->
+      <g id="def-petal">
+        <path
+          d="M 0 -1.5 C -7.2 -5.6, -11.1 -15.4, -5.1 -21.2 C -2.4 -23.8, -0.6 -22.6, 0 -21.4 C 0.6 -22.6, 2.4 -23.8, 5.1 -21.2 C 11.1 -15.4, 7.2 -5.6, 0 -1.5 Z"
+          fill="url(#petalPorcelain)"
+          stroke="#BA887D"
+          stroke-opacity="0.56"
+          stroke-width="0.68"></path>
+        <path
+          d="M 0 -3 L 0 -18 M -0.7 -4 Q -3.6 -11.2, -3.9 -16.8 M 0.7 -4 Q 3.6 -11.2, 3.9 -16.8"
+          stroke="#C48376"
+          stroke-opacity="0.28"
+          stroke-width="0.48"
+          stroke-linecap="round"></path>
+      </g>
+      <g id="def-under-petal">
+        <path
+          d="M 0 -2 C -4.6 -5.2, -6.8 -12.6, -2.8 -17.2 C 0 -19.8, 2.8 -17.2, 4.6 -12.6 C 5.8 -8.2, 3.2 -4.2, 0 -2 Z"
+          fill="url(#petalUnderlay)"
+          stroke="#B9857A"
+          stroke-opacity="0.38"
+          stroke-width="0.5"></path>
+      </g>
+
+      <!-- 6. 灵动弧线花丝与金砂蕊冠 -->
+      <g id="def-stamens">
+        <circle cx="0" cy="0" r="11" fill="url(#flowerHeartGlow)"></circle>
+        <g fill="#2E4538" fill-opacity="0.55">
+          <polygon points="0,-2 -1.6,-10.5 1.6,-10.5" transform="rotate(36)"></polygon>
+          <polygon points="0,-2 -1.6,-10.5 1.6,-10.5" transform="rotate(108)"></polygon>
+          <polygon points="0,-2 -1.6,-10.5 1.6,-10.5" transform="rotate(180)"></polygon>
+          <polygon points="0,-2 -1.6,-10.5 1.6,-10.5" transform="rotate(252)"></polygon>
+          <polygon points="0,-2 -1.6,-10.5 1.6,-10.5" transform="rotate(324)"></polygon>
+        </g>
+        <g stroke="#964B3D" stroke-opacity="0.72" stroke-width="0.56" stroke-linecap="round" fill="none">
+          <path d="M 0 0 Q -1.2 -4.6, -0.3 -9.1"></path>
+          <path d="M 0 0 Q 2.1 -4.4, 4.6 -7.8"></path>
+          <path d="M 0 0 Q 4.5 -2.8, 7.9 -4.3"></path>
+          <path d="M 0 0 Q 4.8 0.8, 8.8 0.5"></path>
+          <path d="M 0 0 Q 4.2 3.2, 7.4 5.2"></path>
+          <path d="M 0 0 Q 1.6 4.6, 3.9 8.2"></path>
+          <path d="M 0 0 Q -0.9 4.8, -0.7 8.8"></path>
+          <path d="M 0 0 Q -3.1 4.2, -5.2 7.3"></path>
+          <path d="M 0 0 Q -4.6 2.1, -8.1 3.9"></path>
+          <path d="M 0 0 Q -4.8 -0.9, -8.8 -0.9"></path>
+          <path d="M 0 0 Q -3.8 -3.2, -7.1 -5.4"></path>
+          <path d="M 0 0 Q -2.2 -4.5, -3.9 -8.2"></path>
+        </g>
+        <g fill="#CF9440" stroke="#9B6224" stroke-width="0.25">
+          <circle cx="-0.3" cy="-9.4" r="1.1"></circle>
+          <circle cx="4.8" cy="-8" r="1"></circle>
+          <circle cx="8.2" cy="-4.5" r="1.05"></circle>
+          <circle cx="9.1" cy="0.5" r="1"></circle>
+          <circle cx="7.7" cy="5.4" r="1.1"></circle>
+          <circle cx="4.1" cy="8.5" r="1"></circle>
+          <circle cx="-0.7" cy="9.1" r="1.05"></circle>
+          <circle cx="-5.4" cy="7.6" r="1"></circle>
+          <circle cx="-8.4" cy="4.1" r="1.1"></circle>
+          <circle cx="-9.1" cy="-0.9" r="1"></circle>
+          <circle cx="-7.4" cy="-5.6" r="1.05"></circle>
+          <circle cx="-4.1" cy="-8.5" r="1"></circle>
+        </g>
+        <circle cx="0" cy="0" r="2.5" fill="#B84A39" fill-opacity="0.45"></circle>
+        <circle cx="0" cy="0" r="1.4" fill="#466854" fill-opacity="0.9"></circle>
+      </g>
+
+      <!-- 7. 带纤细花梗的绯红含苞花蕾 -->
+      <g id="def-flower-bud-stalked">
+        <path d="M 0 0 Q 0.8 -4.2, 0 -8.2" stroke="#314238" stroke-width="1.05" stroke-linecap="round"></path>
+        <g transform="translate(0, -8)">
+          <path
+            d="M 0 -0.8 C -4.8 -3.6, -5.4 -10.4, 0 -13.8 C 5.4 -10.4, 4.8 -3.6, 0 -0.8 Z"
+            fill="url(#flowerBudCrimson)"
+            stroke="#AE6B5E"
+            stroke-opacity="0.55"
+            stroke-width="0.58"></path>
+          <path
+            d="M -1.4 -2.8 Q -2.2 -7.6, -0.6 -11.6"
+            stroke="#FFFDFB"
+            stroke-opacity="0.42"
+            stroke-width="0.65"
+            stroke-linecap="round"></path>
+          <path
+            d="M -3.1 -1.1 Q 0 -4.6, 0 -0.3 Q 0 -4.6, 3.1 -1.1"
+            fill="none"
+            stroke="#26392E"
+            stroke-opacity="0.86"
+            stroke-width="1.2"
+            stroke-linecap="round"></path>
+        </g>
+      </g>
+
+      <!-- ==================== 锥形毛笔锋行笔生长遮罩（SSR 初始 opacity:0 + dasharray:"1.1 3" 彻底杜绝 0ms 半圆帽渗漏与平头切口） ==================== -->
+      <!-- 主干三阶笔锋遮罩：细锋先行(4.2px) → 中锋铺毫(10px) → 满干收裹(24px)，行笔前端始终呈圆润锥形毛笔尖 -->
+      <mask id="mask-bough-main" maskUnits="userSpaceOnUse">
+        <path
+          class="branch-grow-mask"
+          data-delay="80"
+          data-duration="1760"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 572 28 C 538 38, 508 46, 482 60 C 454 76, 434 102, 410 124 C 382 146, 350 150, 318 162 C 286 174, 262 196, 234 202 C 202 208, 172 198, 144 186"
+          stroke="white"
+          stroke-width="4.2"
+          stroke-linecap="round"
+          pathLength="1"></path>
+        <path
+          class="branch-grow-mask"
+          data-delay="130"
+          data-duration="1760"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 572 28 C 538 38, 508 46, 482 60 C 454 76, 434 102, 410 124 C 382 146, 350 150, 318 162 C 286 174, 262 196, 234 202 C 202 208, 172 198, 144 186"
+          stroke="white"
+          stroke-width="10"
+          stroke-linecap="round"
+          pathLength="1"></path>
+        <path
+          class="branch-grow-mask"
+          data-delay="185"
+          data-duration="1760"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 572 28 C 538 38, 508 46, 482 60 C 454 76, 434 102, 410 124 C 382 146, 350 150, 318 162 C 286 174, 262 196, 234 202 C 202 208, 172 198, 144 186"
+          stroke="white"
+          stroke-width="24"
+          stroke-linecap="round"
+          pathLength="1"></path>
+      </mask>
+
+      <!-- 全部分枝双阶笔锋遮罩（细锋领路 + 贴合枝宽满裹，严格等主干长过分叉点后才解锁 opacity） -->
+      <mask id="mask-twig-1" maskUnits="userSpaceOnUse">
+        <path
+          class="branch-grow-mask"
+          data-delay="540"
+          data-duration="1140"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 482 60 C 458 46, 436 38, 412 38 C 382 38, 362 46, 336 44 C 310 42, 288 38, 268 34"
+          stroke="white"
+          stroke-width="2.8"
+          stroke-linecap="round"
+          pathLength="1"></path>
+        <path
+          class="branch-grow-mask"
+          data-delay="590"
+          data-duration="1140"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 482 60 C 458 46, 436 38, 412 38 C 382 38, 362 46, 336 44 C 310 42, 288 38, 268 34"
+          stroke="white"
+          stroke-width="9"
+          stroke-linecap="round"
+          pathLength="1"></path>
+      </mask>
+
+      <mask id="mask-twig-2" maskUnits="userSpaceOnUse">
+        <path
+          class="branch-grow-mask"
+          data-delay="820"
+          data-duration="1380"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 410 124 C 426 148, 436 170, 436 194 C 436 222, 436 244, 432 268 C 426 296, 418 318, 406 338 C 396 356, 386 370, 374 382"
+          stroke="white"
+          stroke-width="3"
+          stroke-linecap="round"
+          pathLength="1"></path>
+        <path
+          class="branch-grow-mask"
+          data-delay="875"
+          data-duration="1380"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 410 124 C 426 148, 436 170, 436 194 C 436 222, 436 244, 432 268 C 426 296, 418 318, 406 338 C 396 356, 386 370, 374 382"
+          stroke="white"
+          stroke-width="10"
+          stroke-linecap="round"
+          pathLength="1"></path>
+      </mask>
+
+      <mask id="mask-twig-2a" maskUnits="userSpaceOnUse">
+        <path
+          class="branch-grow-mask"
+          data-delay="1500"
+          data-duration="820"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 432 268 C 448 276, 462 282, 474 292 C 488 304, 498 314, 506 326"
+          stroke="white"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          pathLength="1"></path>
+        <path
+          class="branch-grow-mask"
+          data-delay="1545"
+          data-duration="820"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 432 268 C 448 276, 462 282, 474 292 C 488 304, 498 314, 506 326"
+          stroke="white"
+          stroke-width="7"
+          stroke-linecap="round"
+          pathLength="1"></path>
+      </mask>
+
+      <mask id="mask-twig-3" maskUnits="userSpaceOnUse">
+        <path
+          class="branch-grow-mask"
+          data-delay="1180"
+          data-duration="920"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 318 162 C 302 146, 288 134, 272 126 C 254 117, 236 114, 216 112"
+          stroke="white"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          pathLength="1"></path>
+        <path
+          class="branch-grow-mask"
+          data-delay="1225"
+          data-duration="920"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 318 162 C 302 146, 288 134, 272 126 C 254 117, 236 114, 216 112"
+          stroke="white"
+          stroke-width="8"
+          stroke-linecap="round"
+          pathLength="1"></path>
+      </mask>
+
+      <mask id="mask-twig-4" maskUnits="userSpaceOnUse">
+        <path
+          class="branch-grow-mask"
+          data-delay="1240"
+          data-duration="940"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 318 162 C 328 184, 334 200, 334 218 C 334 238, 334 252, 332 266"
+          stroke="white"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          pathLength="1"></path>
+        <path
+          class="branch-grow-mask"
+          data-delay="1285"
+          data-duration="940"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 318 162 C 328 184, 334 200, 334 218 C 334 238, 334 252, 332 266"
+          stroke="white"
+          stroke-width="8"
+          stroke-linecap="round"
+          pathLength="1"></path>
+      </mask>
+
+      <mask id="mask-twig-4a" maskUnits="userSpaceOnUse">
+        <path
+          class="branch-grow-mask"
+          data-delay="1620"
+          data-duration="700"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 334 218 C 346 228, 355 238, 364 252"
+          stroke="white"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          pathLength="1"></path>
+        <path
+          class="branch-grow-mask"
+          data-delay="1665"
+          data-duration="700"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 334 218 C 346 228, 355 238, 364 252"
+          stroke="white"
+          stroke-width="6.5"
+          stroke-linecap="round"
+          pathLength="1"></path>
+      </mask>
+
+      <mask id="mask-twig-5" maskUnits="userSpaceOnUse">
+        <path
+          class="branch-grow-mask"
+          data-delay="1640"
+          data-duration="760"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 234 202 C 222 214, 212 224, 202 232 C 190 241, 180 245, 168 248"
+          stroke="white"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          pathLength="1"></path>
+        <path
+          class="branch-grow-mask"
+          data-delay="1685"
+          data-duration="760"
+          opacity="0"
+          stroke-dasharray="1.1 3"
+          stroke-dashoffset="1.1"
+          d="M 234 202 C 222 214, 212 224, 202 232 C 190 241, 180 245, 168 248"
+          stroke="white"
+          stroke-width="7"
+          stroke-linecap="round"
+          pathLength="1"></path>
+      </mask>
+    </defs>
+
+    <!-- 整体主枝风摆容器（14.8s 极柔微风呼吸，枢轴锚定右上角入画处 565, 28） -->
+    <g class="living-canopy-breeze" style="transform-origin: 565px 28px;">
+      <!-- ==================== 一、纯净水墨折枝主干（去除全部斑驳碎点与短杂线） ==================== -->
+      <g mask="url(#mask-bough-main)">
+        <path
+          d="M 575 18
+             C 540 28, 509 38, 480 53
+             C 474 56, 471 58, 466 63
+             C 444 80, 428 100, 407 118
+             C 401 123, 396 126, 388 130
+             C 365 142, 341 147, 316 157.5
+             C 285 170, 261 191, 233.5 198.8
+             C 202 205, 173 195.8, 144.2 185.1
+             C 143.3 184.9, 143.1 186.1, 143.9 186.6
+             C 172 198.8, 202 209.5, 235 204.6
+             C 264 198.5, 288 177.5, 320 166.2
+             C 346 156.2, 371 151.2, 396 138.2
+             C 405 133.5, 411 130.5, 416 125.5
+             C 438 105, 456 85, 485 67.5
+             C 513 52, 543 44, 575 37 Z"
+          fill="url(#barkInkMain)"></path>
+        <!-- 温润连贯的水墨受光亮面晕染（无碎裂噪点） -->
+        <path
+          d="M 570 23.5 C 538 33, 508 43, 481 57.5 C 452 75, 433 99, 409 121.2 C 382 143, 350 148, 318 160.2 C 287 172, 262 193.5, 234 200.6"
+          stroke="url(#barkHighlight)"
+          stroke-width="2.4"
+          stroke-linecap="round"></path>
+      </g>
+
+      <!-- ==================== 二、上逸花枝 Twig 1: (482,60) -> (412,38) -> (336,44) -> (268,34) ==================== -->
+      <g class="sub-twig-breeze-a" style="transform-origin: 482px 60px;">
+        <g mask="url(#mask-twig-1)">
+          <path
+            d="M 483.5 57.2
+               C 459 43.4, 436.5 35.6, 412 35.8
+               C 382 36, 362 44.2, 336 42.4
+               C 310 40.6, 288 36.8, 268.2 33.3
+               C 267.4 33.2, 267.2 34.2, 268 34.6
+               C 288 38.8, 310 43.4, 336 45.6
+               C 362 47.8, 382 40.2, 412 40.4
+               C 436 40.6, 457.5 48.8, 480.8 62.6 Z"
+            fill="url(#barkTwig)"></path>
+        </g>
+
+        <!-- 攒三聚五叶簇 1A (412, 38) — 全部在 SSR 标记 style="opacity: 0;" -->
+        <g transform="translate(412, 38) rotate(-142)">
+          <g class="botanical-grow-item" data-stage="leaf" data-delay="1360" style="opacity: 0;"><use href="#def-leaf-lg"></use></g>
+        </g>
+        <g transform="translate(408, 39) rotate(146)">
+          <g class="botanical-grow-item" data-stage="leaf" data-delay="1490" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+        </g>
+        <g transform="translate(415, 38) rotate(-112)">
+          <g class="botanical-grow-item" data-stage="leaf" data-delay="1580" style="opacity: 0;"><use href="#def-leaf-curled"></use></g>
+        </g>
+
+        <!-- 护花双叶与梢头嫩芽 -->
+        <g transform="translate(344, 44) rotate(142)">
+          <g class="botanical-grow-item" data-stage="leaf" data-delay="1690" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+        </g>
+        <g transform="translate(298, 40) rotate(-148)">
+          <g class="botanical-grow-item" data-stage="leaf" data-delay="1790" style="opacity: 0;"><use href="#def-leaf-curled"></use></g>
+        </g>
+        <g transform="translate(268, 34) rotate(-168)">
+          <g class="botanical-grow-item" data-stage="bud" data-delay="1920" style="opacity: 0;"><use href="#def-sprout-bud"></use></g>
+        </g>
+
+        <!-- 带梗绯红花苞 (288, 38) -->
+        <g transform="translate(288, 38) rotate(-24)">
+          <g class="botanical-grow-item" data-stage="flower-bud" data-delay="2820" style="opacity: 0;">
+            <use href="#def-flower-bud-stalked"></use>
+          </g>
+        </g>
+
+        <!-- Blossom #2: 花梗严格包入 .botanical-blossom 内部隐藏，随花同生，绝不提前悬空 -->
+        <g transform="translate(336, 44)">
+          <g class="botanical-blossom" data-delay="3080" style="opacity: 0;">
+            <path class="flower-stalk" d="M 0 0 Q -1.2 -3.2, -2 -6" stroke="#2D3D33" stroke-width="1.1" stroke-linecap="round"></path>
+            <g transform="translate(-2, -6) rotate(-8) scale(0.88)">
+              <g transform="rotate(36)"><g class="petal-unit"><use href="#def-under-petal"></use></g></g>
+              <g transform="rotate(180)"><g class="petal-unit"><use href="#def-under-petal"></use></g></g>
+              <g transform="rotate(0)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+              <g transform="rotate(72)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+              <g transform="rotate(144)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+              <g transform="rotate(216)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+              <g transform="rotate(288)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+              <g class="stamen-unit"><use href="#def-stamens"></use></g>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- ==================== 三、右侧垂挂花果长枝 Twig 2 + 侧梢 2a ==================== -->
+      <g class="sub-twig-breeze-b" style="transform-origin: 410px 124px;">
+        <g class="fruit-weight-nod" style="transform-origin: 410px 124px;">
+          <g mask="url(#mask-twig-2)">
+            <path
+              d="M 413.4 122.8
+                 C 429.2 147, 439 169.5, 438.8 194
+                 C 438.6 222, 438.4 244.2, 434.2 268.4
+                 C 428 296.5, 419.8 318.6, 407.6 338.8
+                 C 397.4 356.8, 387 370.6, 374.6 382.5
+                 C 373.9 383.1, 373 382.3, 373.5 381.5
+                 C 385.4 369.4, 395.2 355.5, 404.8 337.4
+                 C 416.4 317.4, 424.2 295.5, 429.8 267.6
+                 C 433.6 243.8, 433.4 221.8, 433.2 194
+                 C 433 170.5, 422.8 149, 407.2 125.4 Z"
+              fill="url(#barkTwig)"></path>
+          </g>
+          <g mask="url(#mask-twig-2a)">
+            <path
+              d="M 433.2 266.6
+                 C 449.2 274.6, 463.2 280.8, 475.2 291
+                 C 489.2 303, 499 313.2, 506.6 325.5
+                 C 507 326.3, 506 326.9, 505.4 326.2
+                 C 497.4 314.4, 487.2 304.6, 473 293
+                 C 461 283, 447.2 277.2, 431 269.4 Z"
+              fill="url(#barkTwig)"></path>
+          </g>
+
+          <!-- 垂枝中上护花三叶簇 (436, 194) -->
+          <g transform="translate(436, 194) rotate(26)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="1580" style="opacity: 0;"><use href="#def-leaf-lg"></use></g>
+          </g>
+          <g transform="translate(435, 190) rotate(-146)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="1710" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+          </g>
+          <g transform="translate(437, 198) rotate(56)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="1810" style="opacity: 0;"><use href="#def-leaf-curled"></use></g>
+          </g>
+
+          <!-- 垂枝果节三叶簇 (432, 268) -->
+          <g transform="translate(432, 268) rotate(-144)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="1920" style="opacity: 0;"><use href="#def-leaf-lg"></use></g>
+          </g>
+          <g transform="translate(434, 266) rotate(-112)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="2040" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+          </g>
+          <g transform="translate(474, 292) rotate(18)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="2140" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+          </g>
+          <g transform="translate(472, 290) rotate(52)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="2220" style="opacity: 0;"><use href="#def-leaf-curled"></use></g>
+          </g>
+
+          <!-- 垂枝下段护果双叶与双梢红尖芽 -->
+          <g transform="translate(406, 338) rotate(148)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="2240" style="opacity: 0;"><use href="#def-leaf-lg"></use></g>
+          </g>
+          <g transform="translate(408, 335) rotate(22)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="2320" style="opacity: 0;"><use href="#def-leaf-curled"></use></g>
+          </g>
+          <g transform="translate(506, 326) rotate(54)">
+            <g class="botanical-grow-item" data-stage="bud" data-delay="2340" style="opacity: 0;"><use href="#def-sprout-bud"></use></g>
+          </g>
+          <g transform="translate(374, 382) rotate(132)">
+            <g class="botanical-grow-item" data-stage="bud" data-delay="2440" style="opacity: 0;"><use href="#def-sprout-bud"></use></g>
+          </g>
+
+          <!-- 侧梢带梗花蕾 (490, 306) -->
+          <g transform="translate(490, 306) rotate(118)">
+            <g class="botanical-grow-item" data-stage="flower-bud" data-delay="3280" style="opacity: 0;">
+              <use href="#def-flower-bud-stalked"></use>
+            </g>
+          </g>
+
+          <!-- Blossom #3: 花梗包入 .botanical-blossom 内 -->
+          <g transform="translate(436, 194)">
+            <g class="botanical-blossom" data-delay="3340" style="opacity: 0;">
+              <path class="flower-stalk" d="M 0 0 Q 3.8 -1.6, 7 -3" stroke="#2D3D33" stroke-width="1.15" stroke-linecap="round"></path>
+              <g transform="translate(7, -3) rotate(18) scale(0.95)">
+                <g transform="rotate(36)"><g class="petal-unit"><use href="#def-under-petal"></use></g></g>
+                <g transform="rotate(252)"><g class="petal-unit"><use href="#def-under-petal"></use></g></g>
+                <g transform="rotate(0)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+                <g transform="rotate(72)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+                <g transform="rotate(144)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+                <g transform="rotate(216)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+                <g transform="rotate(288)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+                <g class="stamen-unit"><use href="#def-stamens"></use></g>
+              </g>
+            </g>
+          </g>
+
+          <!-- Fruit Cluster #1: 垂枝双果并蒂 (432, 268) -->
+          <g transform="translate(432, 268)">
+            <g class="botanical-fruit" data-delay="4580" style="opacity: 0;">
+              <path d="M 0 0 C -4 4.5, -7.5 9.2, -9.2 13.6" stroke="#2B3730" stroke-width="1.4" stroke-linecap="round"></path>
+              <ellipse cx="-10.4" cy="22.4" rx="11.8" ry="10.5" transform="rotate(-7 -10.4 22.4)" fill="url(#fruitUnripeJade)"></ellipse>
+              <g class="fruit-ripe-coat" style="opacity: 0;">
+                <ellipse cx="-10.4" cy="22.4" rx="11.8" ry="10.5" transform="rotate(-7 -10.4 22.4)" fill="url(#fruitRipeVermilion)"></ellipse>
+                <path d="M -16.8 18.2 C -15 15.2, -11.4 14.2, -8.2 15.1" stroke="#FFFDFB" stroke-opacity="0.52" stroke-width="1.35" stroke-linecap="round"></path>
+                <circle cx="-11.2" cy="31.2" r="1.05" fill="#4A150D" fill-opacity="0.68"></circle>
+              </g>
+              <path
+                d="M -16.8 14.2 Q -9.8 10.6, -3.4 13.6 Q -7.8 16.4, -9.4 18.1 Q -11.6 16.1, -16.8 14.2 Z"
+                fill="#23332A"
+                fill-opacity="0.92"></path>
+            </g>
+
+            <g class="botanical-fruit" data-delay="4920" style="opacity: 0;">
+              <path d="M 1 1 C 6.2 4.6, 10.6 8.2, 13.2 11.8" stroke="#2B3730" stroke-width="1.2" stroke-linecap="round"></path>
+              <ellipse cx="15.2" cy="19.2" rx="9" ry="8.2" transform="rotate(12 15.2 19.2)" fill="url(#fruitUnripeJade)"></ellipse>
+              <g class="fruit-ripe-coat" style="opacity: 0;">
+                <ellipse cx="15.2" cy="19.2" rx="9" ry="8.2" transform="rotate(12 15.2 19.2)" fill="url(#fruitRipeVermilion)"></ellipse>
+                <path d="M 10.6 15.6 C 12.2 13.6, 15.2 13.1, 17.6 13.9" stroke="#FFFDFB" stroke-opacity="0.48" stroke-width="1.1" stroke-linecap="round"></path>
+                <circle cx="16.6" cy="26" r="0.88" fill="#4A150D" fill-opacity="0.62"></circle>
+              </g>
+              <path
+                d="M 9.6 12.8 Q 14.2 10.2, 19.4 13 Q 15.6 15, 14 16 Q 12.2 14.4, 9.6 12.8 Z"
+                fill="#23332A"
+                fill-opacity="0.9"></path>
+            </g>
+          </g>
+
+          <!-- Fruit #3: 垂枝下段悬果 (406, 338) -->
+          <g transform="translate(406, 338)">
+            <g class="botanical-fruit" data-delay="5320" style="opacity: 0;">
+              <path d="M 0 0 C 3.8 4.2, 6.8 8.4, 8.2 12.4" stroke="#2B3730" stroke-width="1.2" stroke-linecap="round"></path>
+              <ellipse cx="9.2" cy="20" rx="9.6" ry="8.7" transform="rotate(8 9.2 20)" fill="url(#fruitUnripeJade)"></ellipse>
+              <g class="fruit-ripe-coat" style="opacity: 0;">
+                <ellipse cx="9.2" cy="20" rx="9.6" ry="8.7" transform="rotate(8 9.2 20)" fill="url(#fruitRipeVermilion)"></ellipse>
+                <path d="M 4.2 16.4 C 5.8 14.3, 8.8 13.7, 11.4 14.5" stroke="#FFFDFB" stroke-opacity="0.48" stroke-width="1.15" stroke-linecap="round"></path>
+                <circle cx="10" cy="27.2" r="0.9" fill="#4A150D" fill-opacity="0.62"></circle>
+              </g>
+              <path
+                d="M 3.6 13.2 Q 8.8 10.5, 14.4 13.4 Q 10.4 15.4, 8.8 16.4 Q 6.8 14.8, 3.6 13.2 Z"
+                fill="#23332A"
+                fill-opacity="0.9"></path>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- ==================== 四、中腰斜上花枝 Twig 3: (318,162) -> (272,126) -> (216,112) ==================== -->
+      <g class="sub-twig-breeze-a" style="transform-origin: 318px 162px;">
+        <g mask="url(#mask-twig-3)">
+          <path
+            d="M 319.4 160.2
+               C 303.2 144.2, 289 132.2, 272.8 124.4
+               C 254.6 115.4, 236.4 112.5, 216.2 111.2
+               C 215.4 111.1, 215.2 112.2, 216 112.6
+               C 235.8 115.2, 253.4 118.6, 271.2 127.8
+               C 287 136, 300.8 148, 316.6 163.8 Z"
+            fill="url(#barkTwig)"></path>
+        </g>
+
+        <g transform="translate(272, 126) rotate(-132)">
+          <g class="botanical-grow-item" data-stage="leaf" data-delay="1820" style="opacity: 0;"><use href="#def-leaf-lg"></use></g>
+        </g>
+        <g transform="translate(268, 125) rotate(164)">
+          <g class="botanical-grow-item" data-stage="leaf" data-delay="1940" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+        </g>
+        <g transform="translate(275, 128) rotate(-98)">
+          <g class="botanical-grow-item" data-stage="leaf" data-delay="2030" style="opacity: 0;"><use href="#def-leaf-curled"></use></g>
+        </g>
+        <g transform="translate(216, 112) rotate(-172)">
+          <g class="botanical-grow-item" data-stage="bud" data-delay="2140" style="opacity: 0;"><use href="#def-sprout-bud"></use></g>
+        </g>
+
+        <g transform="translate(232, 115) rotate(-32)">
+          <g class="botanical-grow-item" data-stage="flower-bud" data-delay="3420" style="opacity: 0;">
+            <use href="#def-flower-bud-stalked"></use>
+          </g>
+        </g>
+
+        <!-- Blossom #4: 花梗包入 .botanical-blossom 内 -->
+        <g transform="translate(250, 118)">
+          <g class="botanical-blossom" data-delay="3580" style="opacity: 0;">
+            <path class="flower-stalk" d="M 0 0 Q -1.2 -3.2, -2 -6" stroke="#2D3D33" stroke-width="1.05" stroke-linecap="round"></path>
+            <g transform="translate(-2, -6) rotate(-16) scale(0.84)">
+              <g transform="rotate(108)"><g class="petal-unit"><use href="#def-under-petal"></use></g></g>
+              <g transform="rotate(0)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+              <g transform="rotate(72)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+              <g transform="rotate(144)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+              <g transform="rotate(216)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+              <g transform="rotate(288)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+              <g class="stamen-unit"><use href="#def-stamens"></use></g>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- ==================== 五、中腰垂果专枝 Twig 4 + 护果叶梢 4a ==================== -->
+      <g class="sub-twig-breeze-b" style="transform-origin: 318px 162px;">
+        <g class="fruit-weight-nod" style="transform-origin: 318px 162px;">
+          <g mask="url(#mask-twig-4)">
+            <path
+              d="M 320.2 161.4
+                 C 330.2 183.5, 336.2 199.6, 336 218
+                 C 335.8 238, 335.2 252, 332.8 266.2
+                 C 332.6 267, 331.4 266.9, 331.3 266
+                 C 332.6 251.8, 332.4 237.8, 332.2 218
+                 C 332 200.4, 325.8 184.6, 315.8 163 Z"
+              fill="url(#barkTwig)"></path>
+          </g>
+          <g mask="url(#mask-twig-4a)">
+            <path
+              d="M 335 216.8
+                 C 347 226.8, 356.2 237.2, 364.6 251.5
+                 C 365 252.2, 364 252.8, 363.4 252.2
+                 C 354.6 238.4, 345.2 228.8, 333.2 219.2 Z"
+              fill="url(#barkTwig)"></path>
+          </g>
+
+          <g transform="translate(334, 218) rotate(148)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="1940" style="opacity: 0;"><use href="#def-leaf-lg"></use></g>
+          </g>
+          <g transform="translate(335, 221) rotate(116)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="2060" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+          </g>
+          <g transform="translate(349, 234) rotate(18)">
+            <g class="botanical-grow-item" data-stage="leaf" data-delay="2160" style="opacity: 0;"><use href="#def-leaf-curled"></use></g>
+          </g>
+          <g transform="translate(364, 252) rotate(56)">
+            <g class="botanical-grow-item" data-stage="bud" data-delay="2260" style="opacity: 0;"><use href="#def-sprout-bud"></use></g>
+          </g>
+
+          <!-- Fruit #2 (332, 266) -->
+          <g transform="translate(332, 266)">
+            <g class="botanical-fruit" data-delay="4760" style="opacity: 0;">
+              <ellipse cx="-0.6" cy="9.4" rx="10.8" ry="9.6" transform="rotate(-4 -0.6 9.4)" fill="url(#fruitUnripeJade)"></ellipse>
+              <g class="fruit-ripe-coat" style="opacity: 0;">
+                <ellipse cx="-0.6" cy="9.4" rx="10.8" ry="9.6" transform="rotate(-4 -0.6 9.4)" fill="url(#fruitRipeVermilion)"></ellipse>
+                <path d="M -6.6 5.6 C -4.8 3.1, -1.6 2.3, 1.4 3.1" stroke="#FFFDFB" stroke-opacity="0.5" stroke-width="1.25" stroke-linecap="round"></path>
+                <circle cx="-1" cy="17.5" r="0.95" fill="#4A150D" fill-opacity="0.65"></circle>
+              </g>
+              <path
+                d="M -6.8 1.8 Q -0.4 -1.4, 5.6 1.6 Q 1.2 4.1, -0.4 5.4 Q -2.4 3.8, -6.8 1.8 Z"
+                fill="#23332A"
+                fill-opacity="0.92"></path>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- ==================== 六、远端下拂细梢 Twig 5 ==================== -->
+      <g class="sub-twig-breeze-a" style="transform-origin: 234px 202px;">
+        <g mask="url(#mask-twig-5)">
+          <path
+            d="M 235.2 203.2
+               C 223.2 215.2, 213 225.2, 202.8 233.2
+               C 190.6 242.2, 180.4 246.2, 168.2 248.7
+               C 167.4 248.8, 167.2 247.8, 167.9 247.4
+               C 179.8 244.4, 189.6 240, 201.2 230.8
+               C 211.2 222.8, 221 212.8, 232.8 200.8 Z"
+            fill="url(#barkTwig)"></path>
+        </g>
+        <g transform="translate(202, 232) rotate(136)">
+          <g class="botanical-grow-item" data-stage="leaf" data-delay="2140" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+        </g>
+        <g transform="translate(198, 234) rotate(168)">
+          <g class="botanical-grow-item" data-stage="leaf" data-delay="2240" style="opacity: 0;"><use href="#def-leaf-curled"></use></g>
+        </g>
+        <g transform="translate(168, 248) rotate(164)">
+          <g class="botanical-grow-item" data-stage="bud" data-delay="2360" style="opacity: 0;"><use href="#def-sprout-bud"></use></g>
+        </g>
+      </g>
+
+      <!-- ==================== 七、主干直属叶簇、主花簇与主干朱果 ==================== -->
+      <g transform="translate(494, 58) rotate(124)">
+        <g class="botanical-grow-item" data-stage="leaf" data-delay="1220" style="opacity: 0;"><use href="#def-leaf-lg"></use></g>
+      </g>
+      <g transform="translate(488, 62) rotate(154)">
+        <g class="botanical-grow-item" data-stage="leaf" data-delay="1340" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+      </g>
+
+      <g transform="translate(388, 134) rotate(-142)">
+        <g class="botanical-grow-item" data-stage="leaf" data-delay="1460" style="opacity: 0;"><use href="#def-leaf-lg"></use></g>
+      </g>
+      <g transform="translate(384, 136) rotate(-108)">
+        <g class="botanical-grow-item" data-stage="leaf" data-delay="1560" style="opacity: 0;"><use href="#def-leaf-curled"></use></g>
+      </g>
+      <g transform="translate(354, 150) rotate(118)">
+        <g class="botanical-grow-item" data-stage="leaf" data-delay="1640" style="opacity: 0;"><use href="#def-leaf-lg"></use></g>
+      </g>
+      <g transform="translate(350, 152) rotate(152)">
+        <g class="botanical-grow-item" data-stage="leaf" data-delay="1740" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+      </g>
+
+      <g transform="translate(270, 186) rotate(-138)">
+        <g class="botanical-grow-item" data-stage="leaf" data-delay="1860" style="opacity: 0;"><use href="#def-leaf-lg"></use></g>
+      </g>
+      <g transform="translate(265, 189) rotate(-104)">
+        <g class="botanical-grow-item" data-stage="leaf" data-delay="1960" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+      </g>
+      <g transform="translate(178, 197) rotate(-146)">
+        <g class="botanical-grow-item" data-stage="leaf" data-delay="2180" style="opacity: 0;"><use href="#def-leaf-sm"></use></g>
+      </g>
+      <g transform="translate(160, 192) rotate(154)">
+        <g class="botanical-grow-item" data-stage="leaf" data-delay="2270" style="opacity: 0;"><use href="#def-leaf-curled"></use></g>
+      </g>
+      <g transform="translate(144, 186) rotate(-158)">
+        <g class="botanical-grow-item" data-stage="bud" data-delay="2390" style="opacity: 0;"><use href="#def-sprout-bud"></use></g>
+      </g>
+
+      <g transform="translate(352, 149) rotate(-38)">
+        <g class="botanical-grow-item" data-stage="flower-bud" data-delay="2680" style="opacity: 0;">
+          <use href="#def-flower-bud-stalked"></use>
+        </g>
+      </g>
+
+      <!-- Hero Blossom #1: 花梗严格收归 .botanical-blossom 内部 -->
+      <g transform="translate(372, 142)">
+        <g class="botanical-blossom" data-delay="2740" style="opacity: 0;">
+          <path class="flower-stalk" d="M 0 0 Q -1.8 -3.4, -3 -6" stroke="#28382F" stroke-width="1.3" stroke-linecap="round"></path>
+          <g transform="translate(-3, -6) rotate(10) scale(1.12)">
+            <g transform="rotate(36)"><g class="petal-unit"><use href="#def-under-petal"></use></g></g>
+            <g transform="rotate(144)"><g class="petal-unit"><use href="#def-under-petal"></use></g></g>
+            <g transform="rotate(252)"><g class="petal-unit"><use href="#def-under-petal"></use></g></g>
+            <g transform="rotate(0)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+            <g transform="rotate(72)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+            <g transform="rotate(144)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+            <g transform="rotate(216)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+            <g transform="rotate(288)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+            <g class="stamen-unit"><use href="#def-stamens"></use></g>
+          </g>
+        </g>
+      </g>
+
+      <!-- Blossom #5: 花梗与侧姿花萼小弯钩全部收归 .botanical-blossom 内部 -->
+      <g transform="translate(196, 201)">
+        <g class="botanical-blossom" data-delay="3820" style="opacity: 0;">
+          <path class="flower-stalk" d="M 0 0 Q -1.2 -3.8, -2 -7" stroke="#2D3D33" stroke-width="1.05" stroke-linecap="round"></path>
+          <g transform="translate(-2, -7) rotate(-18) scale(0.8)">
+            <g transform="rotate(-56)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+            <g transform="rotate(-18)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+            <g transform="rotate(20)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+            <g transform="rotate(58)"><g class="petal-unit"><use href="#def-petal"></use></g></g>
+            <g class="stamen-unit"><use href="#def-stamens"></use></g>
+            <path
+              class="flower-calyx"
+              d="M -4.6 -0.4 Q 0 3.6, 4.6 -0.4"
+              fill="none"
+              stroke="#24362C"
+              stroke-width="1.7"
+              stroke-linecap="round"></path>
+          </g>
+        </g>
+      </g>
+
+      <!-- Fruit #4: 主干下悬朱果 (268, 187) -->
+      <g transform="translate(268, 187)">
+        <g class="botanical-fruit" data-delay="5120" style="opacity: 0;">
+          <path d="M 0 0 C 2.4 4.2, 4.2 8.2, 5.2 11.8" stroke="#2B3730" stroke-width="1.2" stroke-linecap="round"></path>
+          <ellipse cx="6.2" cy="18.8" rx="9.2" ry="8.4" transform="rotate(8 6.2 18.8)" fill="url(#fruitUnripeJade)"></ellipse>
+          <g class="fruit-ripe-coat" style="opacity: 0;">
+            <ellipse cx="6.2" cy="18.8" rx="9.2" ry="8.4" transform="rotate(8 6.2 18.8)" fill="url(#fruitRipeVermilion)"></ellipse>
+            <path d="M 1.4 15.4 C 3 13.4, 5.8 12.8, 8.4 13.6" stroke="#FFFDFB" stroke-opacity="0.48" stroke-width="1.1" stroke-linecap="round"></path>
+            <circle cx="7" cy="25.6" r="0.85" fill="#4A150D" fill-opacity="0.62"></circle>
+          </g>
+          <path
+            d="M 0.8 12.4 Q 5.8 9.8, 11 12.6 Q 7.4 14.5, 5.8 15.4 Q 4 14, 0.8 12.4 Z"
+            fill="#23332A"
+            fill-opacity="0.9"></path>
+        </g>
+      </g>
+
+      <!-- 微风落英 -->
+      <g transform="translate(362, 148)">
+        <g class="drifting-petal" data-delay="4750" style="opacity: 0;">
+          <path
+            d="M 0 0 C -3.5 -2.2, -5.2 -7.4, -2.1 -10.2 C 0 -11.8, 2.4 -10.2, 3.2 -6.8 C 3.8 -3.6, 2 -1, 0 0 Z"
+            fill="url(#petalPorcelain)"
+            stroke="#BA887D"
+            stroke-opacity="0.45"
+            stroke-width="0.5"></path>
+        </g>
+      </g>
+      <g transform="translate(438, 202)">
+        <g class="drifting-petal" data-delay="6150" style="opacity: 0;">
+          <path
+            d="M 0 0 C -3 -1.8, -4.4 -6.2, -1.8 -8.8 C 0 -10.2, 2.1 -8.8, 2.8 -5.8 C 3.2 -3, 1.6 -0.8, 0 0 Z"
+            fill="url(#petalPorcelain)"
+            stroke="#BA887D"
+            stroke-opacity="0.42"
+            stroke-width="0.5"></path>
+        </g>
+      </g>
+    </g>
+  </svg>
+</div>
+
+<script>
+  (function () {
+    const svg = document.getElementById('living-branch-svg');
+    if (!svg) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const branchMasks = Array.from(svg.querySelectorAll<SVGPathElement>('.branch-grow-mask'));
+    const growItems = Array.from(svg.querySelectorAll<SVGGElement>('.botanical-grow-item'));
+    const blossoms = Array.from(svg.querySelectorAll<SVGGElement>('.botanical-blossom'));
+    const fruits = Array.from(svg.querySelectorAll<SVGGElement>('.botanical-fruit'));
+    const weightNods = Array.from(svg.querySelectorAll<SVGGElement>('.fruit-weight-nod'));
+    const driftingPetals = Array.from(svg.querySelectorAll<SVGGElement>('.drifting-petal'));
+
+    // 若开启系统减弱动态效果：直接静态呈现花果盈枝完满态
+    if (reduceMotion) {
+      branchMasks.forEach((p) => {
+        p.setAttribute('opacity', '1');
+        p.setAttribute('stroke-dasharray', 'none');
+        p.setAttribute('stroke-dashoffset', '0');
+      });
+      growItems.forEach((el) => {
+        el.style.opacity = '1';
+      });
+      blossoms.forEach((b) => {
+        b.style.opacity = '1';
+      });
+      fruits.forEach((f) => {
+        f.style.opacity = '1';
+        const ripe = f.querySelector<SVGGElement>('.fruit-ripe-coat');
+        if (ripe) ripe.style.opacity = '1';
+      });
+      return;
+    }
+
+    // 1. 初始化变换枢轴到各自着枝原点 (0, 0)
+    growItems.forEach((el) => {
+      el.style.transformOrigin = '0px 0px';
+      el.style.transform = 'scale(0.05) rotate(-14deg)';
+    });
+
+    blossoms.forEach((blossom) => {
+      blossom.style.transformOrigin = '0px 0px';
+      blossom.querySelectorAll<SVGGElement>('.petal-unit').forEach((petal) => {
+        petal.style.transformOrigin = '0px 0px';
+        petal.style.opacity = '0';
+        petal.style.transform = 'scale(0.12)';
+      });
+      const stamen = blossom.querySelector<SVGGElement>('.stamen-unit');
+      if (stamen) {
+        stamen.style.transformOrigin = '0px 0px';
+        stamen.style.opacity = '0';
+        stamen.style.transform = 'scale(0.2)';
+      }
+    });
+
+    fruits.forEach((fruit) => {
+      fruit.style.transformOrigin = '0px 0px';
+      fruit.style.transform = 'scale(0.08)';
+    });
+
+    // 2. 启动四阶生命时序动画
+    requestAnimationFrame(() => {
+      // 第一阶 · 锥形毛笔锋抽枝（使用原生 CSS @keyframes 驱动 SVG stroke-dashoffset，Safari WebKit 与 Chrome Blink 100% 一致）
+      branchMasks.forEach((p) => {
+        const delay = Number(p.dataset.delay || 0);
+        const duration = Number(p.dataset.duration || 1200);
+        p.style.animationDuration = `${duration}ms`;
+        p.style.animationDelay = `${delay}ms`;
+        p.classList.add('is-drawing');
+      });
+
+      // 第二阶 · 破节发芽与攒聚新叶舒展（含带梗花蕾）
+      growItems.forEach((el) => {
+        const delay = Number(el.dataset.delay || 1400);
+        const stage = el.dataset.stage || 'leaf';
+        const duration = stage === 'flower-bud' ? 960 : stage === 'bud' ? 880 : 1140;
+        el.animate(
+          [
+            { opacity: 0, transform: 'scale(0.06) rotate(-14deg)' },
+            { opacity: 0.94, transform: 'scale(1.04) rotate(2deg)', offset: 0.74 },
+            { opacity: 1, transform: 'scale(1) rotate(0deg)' },
+          ],
+          {
+            duration,
+            delay,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards',
+          }
+        );
+      });
+
+      // 第三阶 · 花梗花托先行生出 → 五瓣素花逐瓣绽放 → 弧线金蕊吐芳
+      blossoms.forEach((blossom) => {
+        const baseDelay = Number(blossom.dataset.delay || 2740);
+        blossom.animate(
+          [
+            { opacity: 0, transform: 'scale(0.35)' },
+            { opacity: 1, transform: 'scale(1)' },
+          ],
+          {
+            duration: 360,
+            delay: Math.max(0, baseDelay - 120),
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards',
+          }
+        );
+
+        const petals = Array.from(blossom.querySelectorAll<SVGGElement>('.petal-unit'));
+        petals.forEach((petal, idx) => {
+          petal.animate(
+            [
+              { opacity: 0, transform: 'scale(0.14) translateY(1px)' },
+              { opacity: 0.96, transform: 'scale(1.05) translateY(0px)', offset: 0.76 },
+              { opacity: 1, transform: 'scale(1) translateY(0px)' },
+            ],
+            {
+              duration: 960,
+              delay: baseDelay + idx * 72,
+              easing: 'cubic-bezier(0.2, 0.95, 0.3, 1)',
+              fill: 'forwards',
+            }
+          );
+        });
+
+        const stamen = blossom.querySelector<SVGGElement>('.stamen-unit');
+        if (stamen) {
+          stamen.animate(
+            [
+              { opacity: 0, transform: 'scale(0.2) rotate(-12deg)' },
+              { opacity: 1, transform: 'scale(1) rotate(0deg)' },
+            ],
+            {
+              duration: 840,
+              delay: baseDelay + petals.length * 58 + 100,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              fill: 'forwards',
+            }
+          );
+        }
+      });
+
+      // 第四阶 · 青玉初果膨大 → 渐染朱砂丹柿色 + 果重微垂枝梢
+      fruits.forEach((fruit) => {
+        const delay = Number(fruit.dataset.delay || 4580);
+        fruit.animate(
+          [
+            { opacity: 0, transform: 'scale(0.08)' },
+            { opacity: 0.95, transform: 'scale(0.66)', offset: 0.45 },
+            { opacity: 1, transform: 'scale(1.03)', offset: 0.84 },
+            { opacity: 1, transform: 'scale(1)' },
+          ],
+          {
+            duration: 1680,
+            delay,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards',
+          }
+        );
+
+        const ripeCoat = fruit.querySelector<SVGGElement>('.fruit-ripe-coat');
+        if (ripeCoat) {
+          ripeCoat.animate(
+            [{ opacity: 0 }, { opacity: 1 }],
+            {
+              duration: 1450,
+              delay: delay + 620,
+              easing: 'ease-in-out',
+              fill: 'forwards',
+            }
+          );
+        }
+      });
+
+      // 果实成熟时，挂果柔枝受重力自然微沉 1.6°
+      weightNods.forEach((nodEl, idx) => {
+        nodEl.animate(
+          [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-1.6deg)' }],
+          {
+            duration: 2100,
+            delay: 4950 + idx * 240,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards',
+          }
+        );
+      });
+
+      // 落英随风轻舞
+      driftingPetals.forEach((petal, idx) => {
+        const delay = Number(petal.dataset.delay || 4800);
+
+        const playPetalDrift = () => {
+          petal.animate(
+            [
+              { opacity: 0, transform: 'translate(0px, 0px) rotate(0deg) scale(0.85)' },
+              { opacity: 0.84, transform: 'translate(-18px, 22px) rotate(28deg) scale(0.95)', offset: 0.22 },
+              { opacity: 0.7, transform: 'translate(-46px, 54px) rotate(-18deg) scale(0.92)', offset: 0.58 },
+              { opacity: 0, transform: 'translate(-78px, 92px) rotate(42deg) scale(0.82)' },
+            ],
+            {
+              duration: 5400,
+              easing: 'cubic-bezier(0.32, 0.08, 0.42, 0.96)',
+            }
+          );
+        };
+
+        setTimeout(() => {
+          playPetalDrift();
+          setInterval(playPetalDrift, 13500 + idx * 3200);
+        }, delay);
+      });
+    });
+  })();
+</script>

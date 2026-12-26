@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SanctuaryHeader from '../components/common/SanctuaryHeader.astro';
+import SanctuaryFooter from '../components/common/SanctuaryFooter.astro';
+import SanctuaryClientRuntime from '../components/common/SanctuaryClientRuntime.astro';
+import SkillCardRenderer from '../components/timeline/SkillCardRenderer.astro';
+import { indexEngine } from '../lib/storage/index-engine';
+
+const viewerName = Astro.locals.guestName || '访客';
+const isAdmin = Astro.locals.isAdmin;
+const siteName = Astro.locals.siteConfig?.siteName || 'AnyMlog';
+const hasQueryParam = Astro.url.searchParams.has('q');
+const rawQuery = (Astro.url.searchParams.get('q') || '').trim();
+if (hasQueryParam && !rawQuery) {
+  return Astro.redirect('/timeline', 302);
+}
+const results = rawQuery
+  ? await indexEngine.searchPosts(rawQuery, { includePrivate: isAdmin })
+  : [];
+---
+
+<BaseLayout
+  title={rawQuery ? `搜索「${rawQuery}」· ${siteName}` : `搜索 · ${siteName}`}
+  description={rawQuery ? `在 ${siteName} 中检索与「${rawQuery}」相关的内容。` : `检索 ${siteName} 的全部记录。`}
+  noindex={true}
+>
+  <div class="min-h-screen flex flex-col">
+    <!-- Single-row Top Navigation Bar (Desktop: search pre-filled; Mobile: native subpage App bar) -->
+    <SanctuaryHeader
+      initialQuery={rawQuery}
+      alwaysExpandedSearch={true}
+      mobileSubpage={{
+        title: rawQuery ? `搜索「${rawQuery}」` : '搜索',
+        backHref: '/timeline',
+      }}
+    />
+
+    <!-- Pure Single Centered Column (No right monthly wheel or tag sidebar per design spec) -->
+    <main class="sanctuary-page-enter flex-1 w-full max-w-2xl mx-auto px-page-margin py-gutter-xl flex flex-col">
+      <!-- Restrained Back Link at Top of Main -->
+      <div class="mb-gutter-md">
+        <a
+          id="btn-search-back"
+          href="/timeline"
+          class="inline-flex items-center gap-gutter-xs font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+        >
+          <span aria-hidden="true">←</span>
+          <span>返回</span>
+        </a>
+      </div>
+
+      {
+        rawQuery && results.length > 0 ? (
+          <>
+            <div class="pb-gutter-lg mb-gutter-xl border-b border-outline-variant">
+              <p class="font-body text-body-sm text-on-surface-variant">
+                寻得与「<span class="text-on-surface font-medium">{rawQuery}</span>」相关的记录，共{' '}
+                <span class="font-mono tabular-nums text-primary font-medium">{results.length}</span>{' '}
+                则
+              </p>
+            </div>
+
+            <section aria-label="搜索结果列表" class="flex flex-col">
+              {results.map((item, idx) => (
+                <SkillCardRenderer
+                  item={item}
+                  viewerName={viewerName}
+                  highlightQuery={rawQuery}
+                  includeYearInTimestamp={true}
+                  isLastInStream={idx === results.length - 1}
+                />
+              ))}
+            </section>
+          </>
+        ) : (
+          <section
+            aria-label="无搜索结果"
+            class="py-section my-section flex flex-col items-center justify-center text-center gap-gutter-md"
+          >
+            <p class="font-body text-body-lg text-on-surface-variant text-pretty max-w-md">
+              {rawQuery ? (
+                <>
+                  未寻见与「<span class="text-on-surface">{rawQuery}</span>
+                  」相关的碎念，不妨换个词再找找。
+                </>
+              ) : (
+                '请输入关键词搜索正文、标题、书名或地名。'
+              )}
+            </p>
+            <a
+              href="/timeline"
+              class="mt-gutter-sm inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:border-primary transition-colors duration-state-change"
+            >
+              返回内容列表
+            </a>
+          </section>
+        )
+      }
+    </main>
+
+    <SanctuaryFooter guestName={viewerName} />
+    <SanctuaryClientRuntime />
+  </div>
+
+  <script>
+    (function () {
+      const backLink = document.getElementById('btn-search-back');
+      backLink?.addEventListener('click', (e) => {
+        if (document.referrer) {
+          try {
+            const ref = new URL(document.referrer);
+            if (ref.host === window.location.host && ref.pathname !== '/search' && ref.pathname !== '/') {
+              e.preventDefault();
+              window.history.back();
+            }
+          } catch {
+            // Fallback to /timeline
+          }
+        }
+      });
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,85 @@
+---
+import type { LinkPreviewCard } from '../../lib/storage/types';
+
+interface Props {
+  cards?: LinkPreviewCard[];
+  theme?: 'light' | 'dark';
+}
+
+const { cards = [], theme = 'light' } = Astro.props;
+const isDark = theme === 'dark';
+---
+
+{
+  cards.length > 0 && (
+    <div class="link-preview-cards flex flex-col gap-2" data-no-card-nav="true">
+      {cards.map((card) => (
+        <a
+          href={card.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class:list={[
+            'group flex items-stretch overflow-hidden rounded-md border transition-colors no-underline',
+            isDark
+              ? 'bg-[#1B201D] border-white/10 hover:border-[#A9CFB9]/45'
+              : 'bg-surface-container-low border-outline-variant hover:border-primary/60',
+          ]}
+        >
+          {card.image && (
+            <div
+              class:list={[
+                'w-[104px] shrink-0 overflow-hidden border-r',
+                isDark ? 'bg-[#141715] border-white/10' : 'bg-surface-container border-outline-variant/60',
+              ]}
+            >
+              <img
+                src={card.image}
+                alt={card.title}
+                loading="lazy"
+                onerror="this.parentElement && (this.parentElement.style.display='none')"
+                class="w-full h-full object-cover block"
+              />
+            </div>
+          )}
+          <div class="flex-1 min-w-0 px-3.5 py-2.5 flex flex-col justify-between gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span
+                class:list={[
+                  'font-body text-[14px] font-medium truncate transition-colors',
+                  isDark ? 'text-[#ECEAE4] group-hover:text-[#A9CFB9]' : 'text-on-surface group-hover:text-primary',
+                ]}
+              >
+                {card.title}
+              </span>
+              <span
+                class:list={[
+                  'font-mono text-[13px] shrink-0 leading-none',
+                  isDark ? 'text-[#A9CFB9]' : 'text-on-surface-variant',
+                ]}
+                aria-hidden="true"
+              >↗</span>
+            </div>
+            {card.description && (
+              <p
+                class:list={[
+                  'font-body text-[12px] leading-snug line-clamp-2 m-0',
+                  isDark ? 'text-[#A7AEA9]' : 'text-on-surface-variant',
+                ]}
+              >
+                {card.description}
+              </p>
+            )}
+            <span
+              class:list={[
+                'font-mono text-[11px] truncate',
+                isDark ? 'text-[#A9CFB9]/90' : 'text-on-surface-variant/80',
+              ]}
+            >
+              {card.siteName || card.url}
+            </span>
+          </div>
+        </a>
+      ))}
+    </div>
+  )
+}

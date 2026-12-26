@@ -1,0 +1,537 @@
+---
+import AttachmentPreviewModal from './AttachmentPreviewModal.astro';
+---
+<AttachmentPreviewModal />
+<!-- Global Uncropped Original-Image Lightbox + Client Interaction Runtime -->
+<div
+  id="sanctuary-lightbox"
+  hidden
+  role="dialog"
+  aria-modal="true"
+  aria-label="原图灯箱预览"
+  class="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex flex-col items-center justify-between py-gutter-md sm:py-gutter-xl select-none"
+>
+  <div class="w-full max-w-5xl px-gutter-md sm:px-gutter-xl flex items-center justify-between text-surface/85 font-mono text-mono-sm">
+    <span id="lightbox-counter" class="tabular-nums">1 / 1</span>
+    <button
+      id="btn-lightbox-close"
+      type="button"
+      aria-label="关闭灯箱"
+      class="px-gutter-sm py-gutter-xs rounded text-surface/85 hover:text-surface hover:bg-surface/10 font-body text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface"
+    >关闭<span class="hidden sm:inline"> Esc</span></button>
+  </div>
+
+  <div
+    id="lightbox-stage"
+    class="relative flex-1 w-full flex items-center justify-center min-h-0 my-gutter-sm overflow-hidden"
+  >
+    <button
+      id="btn-lightbox-prev"
+      type="button"
+      aria-label="上一张"
+      class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-10 shrink-0 w-10 h-10 rounded-full bg-surface/20 hover:bg-surface/30 border border-surface/20 text-surface flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface"
+    >
+      <span class="material-symbols-outlined text-[22px]">chevron_left</span>
+    </button>
+
+    <div
+      id="lightbox-viewport"
+      class="w-full h-full overflow-hidden flex items-center"
+    >
+      <div
+        id="lightbox-track"
+        class="flex w-full h-full items-center will-change-transform"
+      ></div>
+    </div>
+
+    <button
+      id="btn-lightbox-next"
+      type="button"
+      aria-label="下一张"
+      class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-10 shrink-0 w-10 h-10 rounded-full bg-surface/20 hover:bg-surface/30 border border-surface/20 text-surface flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface"
+    >
+      <span class="material-symbols-outlined text-[22px]">chevron_right</span>
+    </button>
+  </div>
+
+  <p
+    id="lightbox-caption"
+    class="max-w-2xl px-gutter-md sm:px-gutter-xl text-center font-body text-body-sm text-surface/80 min-h-[20px]"
+  ></p>
+</div>
+
+<script>
+  import { initPostCardNavigation } from '../../scripts/post-card-nav';
+  import { initSanctuaryLightbox } from '../../scripts/lightbox-carousel';
+  import { closeAnimatedOverlay, openAnimatedOverlay } from '../../scripts/overlay-transition';
+  initPostCardNavigation();
+  (function () {
+    /* ==================== 1. Global Audio & Video Mutual Exclusion Bus ==================== */
+    const MEDIA_PLAY_EVENT = 'mrsong:media-play';
+
+    function announceMediaPlay(sourceId: string) {
+      window.dispatchEvent(new CustomEvent(MEDIA_PLAY_EVENT, { detail: { sourceId } }));
+    }
+
+    function formatClockSec(sec: number) {
+      const safe = Math.max(0, Math.floor(sec || 0));
+      const m = String(Math.floor(safe / 60)).padStart(2, '0');
+      const s = String(safe % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // Bind Custom 44-Bar Ink-Waveform Audio Cards (both Scroll & Folio variants)
+    document.querySelectorAll<HTMLElement>('.study-audio-card').forEach((card) => {
+      const audioId = card.dataset.mediaId || Math.random().toString(36).slice(2);
+      const audioEl = card.querySelector('audio') as HTMLAudioElement | null;
+      const playBtn = card.querySelector('.btn-audio-play') as HTMLButtonElement | null;
+      const speedBtn = card.querySelector('.btn-audio-speed') as HTMLButtonElement | null;
+      const timeDisplay = card.querySelector('.audio-time-display');
+      const waveformEl = card.querySelector('.audio-waveform') as HTMLElement | null;
+      const bars = Array.from(card.querySelectorAll<HTMLElement>('.waveform-bar'));
+      if (!audioEl || !playBtn || !timeDisplay || !waveformEl || bars.length === 0) return;
+
+      let fallbackDuration = Number(card.dataset.duration || 0);
+      const speeds = [1.0, 1.25, 1.5];
+      let speedIdx = 0;
+      let isDragging = false;
+
+      const isDarkCard = card.dataset.theme === 'dark';
+      const playedBarClass = isDarkCard ? 'bg-inverse-primary' : 'bg-primary';
+      const unplayedBarClass = isDarkCard ? 'folio-wave-unplayed' : 'bg-outline-variant';
+
+      function getDuration() {
+        return Number.isFinite(audioEl!.duration) && audioEl!.duration > 0
+          ? audioEl!.duration
+          : fallbackDuration || 1;
+      }
+
+      function syncBars(currentSec: number) {
+        const dur = getDuration();
+        const ratio = Math.max(0, Math.min(1, currentSec / dur));
+        const activeCount = Math.round(ratio * bars.length);
+        bars.forEach((bar, idx) => {
+          const played = idx < activeCount;
+          bar.classList.toggle(playedBarClass, played);
+          bar.classList.toggle(unplayedBarClass, !played);
+        });
+        timeDisplay!.textContent = `${formatClockSec(currentSec)} / ${formatClockSec(dur)}`;
+        waveformEl!.setAttribute('aria-valuenow', String(Math.round(currentSec)));
+      }
+
+      function setPlayIcon(playing: boolean) {
+        playBtn!.setAttribute('aria-pressed', String(playing));
+        const icon = playBtn!.querySelector('.material-symbols-outlined');
+        if (icon) {
+          icon.textContent = playing ? 'pause' : 'play_arrow';
+          icon.classList.toggle('ml-0.5', !playing);
+        }
+      }
+
+      audioEl.addEventListener('loadedmetadata', () => {
+        if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+          fallbackDuration = audioEl.duration;
+          syncBars(audioEl.currentTime);
+        }
+      });
+
+      audioEl.addEventListener('timeupdate', () => {
+        if (!isDragging) syncBars(audioEl.currentTime);
+      });
+
+      audioEl.addEventListener('play', () => {
+        announceMediaPlay(audioId);
+        setPlayIcon(true);
+      });
+
+      audioEl.addEventListener('pause', () => setPlayIcon(false));
+      audioEl.addEventListener('ended', () => {
+        audioEl.currentTime = 0;
+        syncBars(0);
+        setPlayIcon(false);
+      });
+
+      window.addEventListener(MEDIA_PLAY_EVENT, ((e: CustomEvent<{ sourceId: string }>) => {
+        if (e.detail?.sourceId !== audioId && !audioEl.paused) {
+          audioEl.pause();
+        }
+      }) as EventListener);
+
+      playBtn.addEventListener('click', () => {
+        if (audioEl.paused) {
+          audioEl.play().catch(() => {});
+        } else {
+          audioEl.pause();
+        }
+      });
+
+      function seekFromClientX(clientX: number) {
+        const rect = waveformEl!.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const targetTime = ratio * getDuration();
+        audioEl!.currentTime = targetTime;
+        syncBars(targetTime);
+      }
+
+      waveformEl.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        waveformEl.setPointerCapture?.(e.pointerId);
+        seekFromClientX(e.clientX);
+      });
+
+      waveformEl.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        seekFromClientX(e.clientX);
+      });
+
+      function stopDrag(e: PointerEvent) {
+        if (!isDragging) return;
+        isDragging = false;
+        try {
+          waveformEl!.releasePointerCapture?.(e.pointerId);
+        } catch {
+          // Ignore
+        }
+      }
+
+      waveformEl.addEventListener('pointerup', stopDrag);
+      waveformEl.addEventListener('pointercancel', stopDrag);
+
+      speedBtn?.addEventListener('click', () => {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        const val = speeds[speedIdx];
+        audioEl.playbackRate = val;
+        speedBtn.textContent = val === 1 ? '1.0x' : `${val}x`;
+      });
+    });
+
+    // Bind Silent-Poster Video Cards (Scroll Mode)
+    document.querySelectorAll<HTMLElement>('.study-video-card').forEach((wrapper) => {
+      const videoId = wrapper.dataset.mediaId || Math.random().toString(36).slice(2);
+      const videoEl = wrapper.querySelector('video') as HTMLVideoElement | null;
+      const overlay = wrapper.querySelector('.video-poster-overlay') as HTMLElement | null;
+      if (!videoEl) return;
+
+      overlay?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        overlay.hidden = true;
+        videoEl.controls = true;
+        videoEl.play().catch(() => {});
+      });
+
+      videoEl.addEventListener('play', () => {
+        announceMediaPlay(videoId);
+        if (overlay) overlay.hidden = true;
+        videoEl.controls = true;
+      });
+
+      window.addEventListener(MEDIA_PLAY_EVENT, ((e: CustomEvent<{ sourceId: string }>) => {
+        if (e.detail?.sourceId !== videoId && !videoEl.paused) {
+          videoEl.pause();
+        }
+      }) as EventListener);
+    });
+
+    // Bind Immersive Dark-Ink Video Stage (Mobile Folio Mode)
+    document.querySelectorAll<HTMLElement>('.folio-video-stage').forEach((stage) => {
+      const videoId = stage.dataset.mediaId || Math.random().toString(36).slice(2);
+      const videoEl = stage.querySelector<HTMLVideoElement>('.folio-video-el');
+      const playBtn = stage.querySelector<HTMLButtonElement>('.btn-folio-video-play');
+      const muteBtn = stage.querySelector<HTMLButtonElement>('.btn-folio-video-mute');
+      const scrubEl = stage.querySelector<HTMLElement>('.folio-video-scrub');
+      const progressFill = stage.querySelector<HTMLElement>('.folio-video-progress');
+      const timeDisplay = stage.querySelector<HTMLElement>('.folio-video-time');
+      if (!videoEl || !playBtn) return;
+
+      let fallbackDuration = Number(stage.dataset.duration || 0);
+      let isScrubbing = false;
+
+      function getDuration() {
+        return Number.isFinite(videoEl!.duration) && videoEl!.duration > 0
+          ? videoEl!.duration
+          : fallbackDuration || 1;
+      }
+
+      function syncVideoProgress(sec: number) {
+        const dur = getDuration();
+        const pct = Math.max(0, Math.min(100, (sec / dur) * 100));
+        if (progressFill) progressFill.style.width = `${pct}%`;
+        if (timeDisplay) {
+          timeDisplay.textContent = `${formatClockSec(sec)} / ${formatClockSec(dur)}`;
+        }
+        if (scrubEl) scrubEl.setAttribute('aria-valuenow', String(Math.round(sec)));
+      }
+
+      function syncPlayUi(playing: boolean) {
+        playBtn!.setAttribute('aria-pressed', String(playing));
+        const icon = playBtn!.querySelector('.material-symbols-outlined');
+        if (icon) {
+          icon.textContent = playing ? 'pause' : 'play_arrow';
+          icon.classList.toggle('ml-0.5', !playing);
+        }
+        playBtn!.classList.toggle('opacity-0', playing);
+        playBtn!.classList.toggle('pointer-events-none', playing);
+      }
+
+      function togglePlay() {
+        if (videoEl!.paused) {
+          videoEl!.play().catch(() => {});
+        } else {
+          videoEl!.pause();
+        }
+      }
+
+      playBtn.addEventListener('click', togglePlay);
+      videoEl.addEventListener('click', togglePlay);
+
+      videoEl.addEventListener('loadedmetadata', () => {
+        if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+          fallbackDuration = videoEl.duration;
+          syncVideoProgress(videoEl.currentTime);
+        }
+      });
+
+      videoEl.addEventListener('timeupdate', () => {
+        if (!isScrubbing) syncVideoProgress(videoEl.currentTime);
+      });
+
+      videoEl.addEventListener('play', () => {
+        announceMediaPlay(videoId);
+        syncPlayUi(true);
+      });
+      videoEl.addEventListener('pause', () => syncPlayUi(false));
+      videoEl.addEventListener('ended', () => {
+        videoEl.currentTime = 0;
+        syncVideoProgress(0);
+        syncPlayUi(false);
+      });
+
+      window.addEventListener(MEDIA_PLAY_EVENT, ((e: CustomEvent<{ sourceId: string }>) => {
+        if (e.detail?.sourceId !== videoId && !videoEl.paused) {
+          videoEl.pause();
+        }
+      }) as EventListener);
+
+      muteBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        videoEl.muted = !videoEl.muted;
+        muteBtn.setAttribute('aria-pressed', String(videoEl.muted));
+        const icon = muteBtn.querySelector('.material-symbols-outlined');
+        if (icon) icon.textContent = videoEl.muted ? 'volume_off' : 'volume_up';
+      });
+
+      if (scrubEl) {
+        function seekVideo(clientX: number) {
+          const rect = scrubEl!.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          const targetSec = ratio * getDuration();
+          videoEl!.currentTime = targetSec;
+          syncVideoProgress(targetSec);
+        }
+
+        scrubEl.addEventListener('pointerdown', (e) => {
+          isScrubbing = true;
+          scrubEl.setPointerCapture?.(e.pointerId);
+          seekVideo(e.clientX);
+        });
+        scrubEl.addEventListener('pointermove', (e) => {
+          if (!isScrubbing) return;
+          seekVideo(e.clientX);
+        });
+        const endScrub = (e: PointerEvent) => {
+          if (!isScrubbing) return;
+          isScrubbing = false;
+          try {
+            scrubEl.releasePointerCapture?.(e.pointerId);
+          } catch {
+            // Ignore
+          }
+        };
+        scrubEl.addEventListener('pointerup', endScrub);
+        scrubEl.addEventListener('pointercancel', endScrub);
+      }
+    });
+
+    // Folio Horizontal Gallery Carousels are bound in attachment-preview-modal.ts
+
+    /* ==================== 2. Uncropped Original-Image Lightbox ==================== */
+    initSanctuaryLightbox();
+
+    /* ==================== 3. Cross-View Synchronized Reactions & Comments ==================== */
+    function syncReactionAcrossSlug(
+      slug: string,
+      data: {
+        likesCount: number;
+        dislikesCount: number;
+        viewerReaction: 'like' | 'dislike' | null;
+      }
+    ) {
+      document
+        .querySelectorAll<HTMLElement>(`.post-card-root[data-post-slug="${CSS.escape(slug)}"]`)
+        .forEach((card) => {
+          const likeBtn = card.querySelector<HTMLButtonElement>('.react-like');
+          const dislikeBtn = card.querySelector<HTMLButtonElement>('.react-dislike');
+
+          if (likeBtn) {
+            const active = data.viewerReaction === 'like';
+            likeBtn.setAttribute('aria-pressed', String(active));
+            likeBtn.classList.toggle('text-accent', active);
+            likeBtn.classList.toggle('text-on-surface-variant', !active);
+            const icon = likeBtn.querySelector<HTMLElement>('.material-symbols-outlined');
+            if (icon) icon.style.fontVariationSettings = active ? "'FILL' 1" : "'FILL' 0";
+            const c = likeBtn.querySelector('.count');
+            if (c) c.textContent = String(data.likesCount);
+          }
+
+          if (dislikeBtn) {
+            const active = data.viewerReaction === 'dislike';
+            dislikeBtn.setAttribute('aria-pressed', String(active));
+            dislikeBtn.classList.toggle('text-on-surface', active);
+            dislikeBtn.classList.toggle('text-on-surface-variant', !active);
+            const icon = dislikeBtn.querySelector<HTMLElement>('.material-symbols-outlined');
+            if (icon) icon.style.fontVariationSettings = active ? "'FILL' 1" : "'FILL' 0";
+            const c = dislikeBtn.querySelector('.count');
+            if (c) c.textContent = String(data.dislikesCount);
+          }
+        });
+    }
+
+    function appendCommentAcrossSlug(
+      slug: string,
+      comment: { author: string; content: string; displayTime?: string; isAdmin?: boolean },
+      totalComments: number
+    ) {
+      document
+        .querySelectorAll<HTMLElement>(`.post-card-root[data-post-slug="${CSS.escape(slug)}"]`)
+        .forEach((card) => {
+          const ul = card.querySelector('.comments-list');
+          if (ul) {
+            const li = document.createElement('li');
+            li.className = 'flex items-baseline gap-gutter-sm text-body-sm font-body';
+            const authorSpan = document.createElement('span');
+            authorSpan.className = 'font-body font-medium text-body-sm text-primary shrink-0';
+            authorSpan.textContent = comment.author;
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'text-on-surface-variant flex-1 break-words';
+            textSpan.textContent = comment.content;
+
+            const timeSpan = document.createElement('span');
+            timeSpan.className =
+              'font-mono text-label-md text-on-surface-variant tabular-nums shrink-0';
+            timeSpan.textContent = comment.displayTime || '刚刚';
+
+            li.append(authorSpan, textSpan, timeSpan);
+            ul.appendChild(li);
+          }
+
+          card.querySelectorAll('.comment-count').forEach((el) => {
+            el.textContent = String(totalComments);
+          });
+        });
+
+      window.dispatchEvent(
+        new CustomEvent('mrsong:comment-added', {
+          detail: { slug, comment, totalComments },
+        })
+      );
+    }
+
+    // Expose comment sync helper for Folio Bottom-Sheet Comments Drawer
+    (window as unknown as Record<string, unknown>).__mrsongAppendCommentAcrossSlug =
+      appendCommentAcrossSlug;
+
+    document.querySelectorAll<HTMLElement>('.post-card-root').forEach((card) => {
+      const slug = card.dataset.postSlug || '';
+      const expandBtn = card.querySelector<HTMLButtonElement>('.btn-expand-content');
+      const clampBody = card.querySelector<HTMLElement>('.foldable-stream-body');
+      const expandedArticleBody = card.querySelector<HTMLElement>('.expanded-content');
+      const articleExcerpt = card.querySelector<HTMLElement>('.article-excerpt');
+      const extraGalleryItems = card.querySelectorAll<HTMLElement>('.extra-gallery-item');
+      const moreBadge = card.querySelector<HTMLElement>('.gallery-more-badge');
+      const commentsPanel = card.querySelector<HTMLElement>('.comments-panel');
+      const toggleCommentsBtn = card.querySelector<HTMLButtonElement>('.toggle-comments');
+      const likeBtn = card.querySelector<HTMLButtonElement>('.react-like');
+      const dislikeBtn = card.querySelector<HTMLButtonElement>('.react-dislike');
+      const commentForm = card.querySelector<HTMLFormElement>('.comment-form');
+
+      if (expandBtn) {
+        expandBtn.addEventListener('click', () => {
+          const isExpanded = expandBtn.getAttribute('aria-expanded') === 'true';
+          const next = !isExpanded;
+          expandBtn.setAttribute('aria-expanded', String(next));
+          const label = expandBtn.querySelector('span');
+          if (label) label.textContent = next ? '收起内容 ▴' : '展开所有内容 ▾';
+
+          if (clampBody) clampBody.classList.toggle('line-clamp-5', !next);
+          if (expandedArticleBody) expandedArticleBody.hidden = !next;
+          if (articleExcerpt) articleExcerpt.hidden = next;
+          extraGalleryItems.forEach((el) => {
+            el.hidden = !next;
+          });
+          if (moreBadge) moreBadge.hidden = next;
+          if (commentsPanel) {
+            if (next) openAnimatedOverlay(commentsPanel);
+            else closeAnimatedOverlay(commentsPanel, 200);
+          }
+          if (toggleCommentsBtn) toggleCommentsBtn.setAttribute('aria-expanded', String(next));
+        });
+      }
+
+      if (toggleCommentsBtn && commentsPanel) {
+        toggleCommentsBtn.addEventListener('click', () => {
+          const isOpen = !commentsPanel.hidden && commentsPanel.classList.contains('is-open');
+          const willShow = !isOpen;
+          if (willShow) openAnimatedOverlay(commentsPanel);
+          else closeAnimatedOverlay(commentsPanel, 200);
+          toggleCommentsBtn.setAttribute('aria-expanded', String(willShow));
+        });
+      }
+
+      async function sendReaction(reaction: 'like' | 'dislike') {
+        if (!slug) return;
+        const res = await fetch(`/api/interactions/${encodeURIComponent(slug)}/react`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reaction }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          syncReactionAcrossSlug(slug, data);
+        }
+      }
+
+      likeBtn?.addEventListener('click', () => sendReaction('like'));
+      dislikeBtn?.addEventListener('click', () => sendReaction('dislike'));
+
+      commentForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!slug) return;
+        const input = commentForm.querySelector('input') as HTMLInputElement | null;
+        const submitBtn = commentForm.querySelector(
+          'button[type="submit"]'
+        ) as HTMLButtonElement | null;
+        const content = (input?.value || '').trim();
+        if (!content) return;
+
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const res = await fetch(`/api/interactions/${encodeURIComponent(slug)}/comment`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content }),
+          });
+          const data = await res.json();
+          if (res.ok && data.ok && data.comment) {
+            if (input) input.value = '';
+            appendCommentAcrossSlug(slug, data.comment, data.totalComments);
+          }
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      });
+    });
+  })();
+</script>

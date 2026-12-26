@@ -1,0 +1,242 @@
+---
+import type { SiteConfig } from '../../lib/storage/site-config-repo';
+import type { ThemeDefinition } from '../../lib/storage/themes-repo';
+import StudioProseTab from './StudioProseTab.astro';
+
+interface Props {
+  initialSite: SiteConfig;
+  initialThemes: ThemeDefinition[];
+}
+
+const { initialSite, initialThemes } = Astro.props;
+const initialDataJson = JSON.stringify({
+  site: initialSite,
+  themes: initialThemes,
+});
+---
+
+<section
+  id="view-appearance"
+  hidden
+  data-initial-appearance={initialDataJson}
+  class="studio-view flex flex-col gap-gutter-lg"
+>
+  <!-- Page Header -->
+  <div class="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
+    <div>
+      <h1 class="font-headline text-headline-md text-on-surface">模板设置</h1>
+      <p class="font-body text-body-sm text-on-surface-variant mt-1">
+        切换博客主题模板，统一配置主题视觉、正文 Markdown 全标签样式与自定义 CSS
+      </p>
+    </div>
+    <div class="flex items-center gap-gutter-sm shrink-0">
+      <input id="theme-import-input" type="file" accept=".json,application/json" hidden />
+      <button
+        id="btn-import-theme"
+        type="button"
+        class="h-9 px-gutter-md rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+      >
+        导入主题包
+      </button>
+      <button
+        id="btn-clone-theme"
+        type="button"
+        class="h-9 px-gutter-md rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+      >
+        克隆当前主题
+      </button>
+    </div>
+  </div>
+
+  <!-- Theme Gallery (4-col desktop, 2-col tablet) -->
+  <div class="flex flex-col gap-gutter-sm">
+    <div id="theme-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md"></div>
+
+    <label class="inline-flex items-center gap-2 pt-1 cursor-pointer select-none font-body text-body-sm text-on-surface-variant">
+      <input
+        id="chk-apply-theme-copy"
+        type="checkbox"
+        class="w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-0"
+      />
+      <span>切换模板时同时套用该模板的推荐欢迎语（默认保留您当前的自定义文案）</span>
+    </label>
+  </div>
+
+  <!-- Segmented Tabs (Stitch v18: 无缝贴边拼接 主题视觉与门廊骨架 | 正文标签样式 | 自定义 CSS) -->
+  <div class="flex items-center justify-between gap-gutter-md flex-wrap">
+    <div class="inline-flex rounded border border-outline-variant bg-surface overflow-hidden divide-x divide-outline-variant">
+      <button
+        id="btn-app-tab-visual"
+        type="button"
+        class="px-gutter-md py-1.5 bg-transparent text-on-surface-variant hover:text-primary font-body text-label-md transition-colors"
+      >
+        主题视觉与门廊骨架
+      </button>
+      <button
+        id="btn-app-tab-prose"
+        type="button"
+        class="px-gutter-md py-1.5 bg-primary text-surface font-body text-label-md font-medium transition-colors"
+      >
+        正文标签样式
+      </button>
+      <button
+        id="btn-app-tab-css"
+        type="button"
+        class="px-gutter-md py-1.5 bg-transparent text-on-surface-variant hover:text-primary font-body text-label-md transition-colors"
+      >
+        自定义 CSS
+      </button>
+    </div>
+    <span id="appearance-feedback" class="font-body text-body-sm text-on-surface-variant"></span>
+  </div>
+
+  <!-- Tab: 正文标签样式 (Stitch v18) -->
+  <StudioProseTab />
+
+  <!-- Tab: 主题视觉与门廊骨架 -->
+  <div id="app-panel-visual" hidden class="flex flex-col gap-gutter-md">
+    <div
+      id="theme-builtin-readonly-banner"
+      hidden
+      class="rounded-md border border-outline-variant bg-surface-container-low px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
+    >
+      <p class="font-body text-body-sm text-on-surface-variant">
+        当前生效的是内置只读主题。点击右侧按钮克隆一份自定义副本后，即可自由修改配色、字体、门廊骨架与封面图。
+      </p>
+      <button
+        id="btn-clone-from-visual"
+        type="button"
+        class="h-9 px-gutter-md rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors shrink-0"
+      >
+        克隆为自定义主题
+      </button>
+    </div>
+
+    <form
+      id="theme-visual-form"
+      class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md"
+    >
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">主题名称</span>
+          <input id="theme-edit-name" type="text" maxlength="32" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">主题简介</span>
+          <input id="theme-edit-desc" type="text" maxlength="120" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">门廊骨架布局</span>
+          <select id="theme-edit-layout" class="studio-select h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary">
+            <option value="classic-branch">经典折枝居中（classic-branch）</option>
+            <option value="minimal-blank">极简留白居中（minimal-blank）</option>
+            <option value="centered-card">静谧居中卡片（centered-card）</option>
+            <option value="split-editorial">左图右文分栏（split-editorial）</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">明暗色模式</span>
+          <select id="theme-edit-scheme" class="studio-select h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary">
+            <option value="light">浅色模式（Light）</option>
+            <option value="dark">深色模式（Dark）</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">标题字体风格</span>
+          <select id="theme-edit-font" class="studio-select h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary">
+            <option value="serif">衬线宋体（Noto Serif SC）</option>
+            <option value="sans">现代无衬线（系统原生）</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">圆角风格</span>
+          <select id="theme-edit-radius" class="studio-select h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary">
+            <option value="sharp">利落微角（Sharp）</option>
+            <option value="soft">温润标准（Soft）</option>
+            <option value="rounded">柔和圆润（Rounded）</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Core 4 Color Pickers -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md pt-gutter-sm border-t border-outline-variant/60">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">页面底色</span>
+          <input id="theme-color-surface" type="color" class="h-10 w-full p-1 bg-surface border border-outline-variant rounded cursor-pointer" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">卡片容器底色</span>
+          <input id="theme-color-card" type="color" class="h-10 w-full p-1 bg-surface border border-outline-variant rounded cursor-pointer" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">品牌主色</span>
+          <input id="theme-color-primary" type="color" class="h-10 w-full p-1 bg-surface border border-outline-variant rounded cursor-pointer" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">印章强调色</span>
+          <input id="theme-color-accent" type="color" class="h-10 w-full p-1 bg-surface border border-outline-variant rounded cursor-pointer" />
+        </label>
+      </div>
+
+      <!-- Porch Cover Image (for split-editorial) -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
+        <div class="flex flex-col gap-0.5">
+          <span class="font-body text-label-md text-on-surface">分栏门廊封面图（split-editorial 生效）</span>
+          <span id="theme-cover-url-label" class="font-mono text-[11px] text-outline">默认杂志封面</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <input id="theme-cover-file-input" type="file" accept="image/*" hidden />
+          <button
+            id="btn-upload-theme-cover"
+            type="button"
+            class="h-9 px-3 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
+          >
+            上传封面图
+          </button>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-gutter-sm">
+        <button
+          id="btn-save-theme-visual"
+          type="submit"
+          class="h-10 px-gutter-lg rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+        >
+          保存主题视觉
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Tab 3: 自定义 CSS -->
+  <form
+    id="app-panel-css"
+    hidden
+    class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+      <h2 class="font-headline text-title-md text-on-surface">自定义附加 CSS</h2>
+      <span class="font-body text-[12px] text-outline">仅作用于前台页面；系统自动拦截 @import 与不安全表达式</span>
+    </div>
+    <textarea
+      id="theme-custom-css-editor"
+      rows="12"
+      spellcheck="false"
+      placeholder="/* 例如：微调正文行距或卡片圆角 */\n.prose-sanctuary { line-height: 1.9; }"
+      class="w-full p-gutter-md bg-surface-container-low border border-outline-variant rounded font-mono text-mono-sm text-on-surface leading-relaxed focus:outline-none focus:ring-0 focus:border-primary"
+    ></textarea>
+    <div class="flex justify-end">
+      <button
+        id="btn-save-theme-css"
+        type="submit"
+        class="h-10 px-gutter-lg rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+      >
+        保存自定义 CSS
+      </button>
+    </div>
+  </form>
+</section>

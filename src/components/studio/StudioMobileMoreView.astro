@@ -1,0 +1,193 @@
+---
+interface Props {
+  totalPostsCount: number;
+  activeThemeName: string;
+}
+
+const { totalPostsCount, activeThemeName } = Astro.props;
+---
+
+<section
+  id="view-mobile-more"
+  hidden
+  class="studio-view lg:hidden flex flex-col gap-gutter-lg pb-gutter-lg"
+>
+  <!-- Group 1: 站点概览 -->
+  <div class="flex flex-col gap-gutter-xs">
+    <h2 class="px-1 font-body text-label-md text-on-surface-variant">站点概览</h2>
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant/70 overflow-hidden">
+      <button
+        type="button"
+        data-mobile-subview="view-dashboard"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">bar_chart</span>
+          <span>数据概览</span>
+        </span>
+        <span class="inline-flex items-center gap-1 font-mono text-label-md text-on-surface-variant tabular-nums">
+          <span>{totalPostsCount} 篇</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+        </span>
+      </button>
+
+      <a
+        href="/timeline"
+        target="_blank"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">menu_book</span>
+          <span>查看网站主页 ↗</span>
+        </span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Group 2: 智能与连接 -->
+  <div class="flex flex-col gap-gutter-xs">
+    <h2 class="px-1 font-body text-label-md text-on-surface-variant">智能与连接</h2>
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant/70 overflow-hidden">
+      <button
+        type="button"
+        data-mobile-subview="view-system-prompt"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">tune</span>
+          <span>全局提示词</span>
+        </span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-subview="view-skills"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">auto_awesome</span>
+          <span>内容分类 Skill</span>
+        </span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-subview="view-llm"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">psychology</span>
+          <span>LLM 设置</span>
+        </span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-subview="view-mcp"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">hub</span>
+          <span>MCP 管理</span>
+        </span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-subview="view-headless-api"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">api</span>
+          <span>Headless API</span>
+        </span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Group 3: 基础设置 -->
+  <div class="flex flex-col gap-gutter-xs">
+    <h2 class="px-1 font-body text-label-md text-on-surface-variant">基础设置</h2>
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-md divide-y divide-outline-variant/70 overflow-hidden">
+      <button
+        type="button"
+        data-mobile-subview="view-site-info"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">badge</span>
+          <span>站点信息</span>
+        </span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-subview="view-appearance"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">palette</span>
+          <span>模板设置</span>
+        </span>
+        <span class="inline-flex items-center gap-1 font-body text-label-md text-on-surface-variant">
+          <span>{activeThemeName}</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-subview="view-studio-path"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">link</span>
+          <span>后台管理地址</span>
+        </span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-subview="view-password"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">lock</span>
+          <span>密码更新</span>
+        </span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-subview="view-backup"
+        class="w-full px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-left active:bg-surface-container-low transition-colors"
+      >
+        <span class="inline-flex items-center gap-gutter-sm text-on-surface font-body text-body-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">cloud_sync</span>
+          <span>数据备份与恢复</span>
+        </span>
+        <span class="inline-flex items-center gap-1 font-body text-label-md text-primary">
+          <span id="mobile-more-backup-subtitle">未配置</span>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Logout Card -->
+  <button
+    id="btn-mobile-more-logout"
+    type="button"
+    class="w-full py-3 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-md text-accent active:bg-surface-container-low transition-colors"
+  >
+    退出登录
+  </button>
+</section>

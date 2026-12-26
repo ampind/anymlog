@@ -1,0 +1,441 @@
+---
+interface Props {
+  siteOrigin: string;
+}
+
+const { siteOrigin } = Astro.props;
+const defaultCallbackUrl = `${siteOrigin}/api/studio/backup/oauth/callback`;
+---
+
+<section
+  id="view-backup"
+  hidden
+  class="studio-view flex flex-col gap-gutter-lg max-w-[880px]"
+  aria-labelledby="backup-page-title"
+>
+  <!-- Page Header (Desktop shows title; mobile subpage header already renders title) -->
+  <div class="flex flex-col gap-1 pb-gutter-md border-b border-outline-variant">
+    <h1 id="backup-page-title" class="hidden lg:block font-headline text-headline-md text-on-surface">
+      数据备份与恢复
+    </h1>
+    <p class="font-body text-body-sm text-on-surface-variant">
+      增量同步文章、媒体与站点配置至自有云盘，数据完全归自己掌控
+    </p>
+  </div>
+
+  <!-- 1. Status Overview Card -->
+  <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-md sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+    <div class="flex flex-col gap-1.5 min-w-0">
+      <div class="flex items-center gap-2">
+        <span id="backup-status-dot" class="w-2 h-2 rounded-full bg-outline shrink-0"></span>
+        <span id="backup-status-headline" class="font-body text-body-md font-medium text-on-surface truncate">
+          尚未配置云盘存储
+        </span>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] text-on-surface-variant tabular-nums">
+        <span id="backup-status-last">上次同步：暂无记录</span>
+        <span class="hidden sm:inline text-outline-variant">|</span>
+        <span id="backup-status-counts">0 篇文章 · 0 个媒体 · 0 份历史快照</span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 sm:flex items-center gap-2.5 shrink-0">
+      <button
+        id="btn-backup-run-now"
+        type="button"
+        class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors disabled:opacity-50"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sync</span>
+        <span>立即备份</span>
+      </button>
+      <a
+        id="btn-backup-export-local"
+        href="/api/studio/backup/export"
+        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+        <span>下载本地包</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 2. Storage Provider & Connection Config Card -->
+  <form id="backup-config-form" class="flex flex-col gap-gutter-lg">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-md sm:p-6 flex flex-col gap-5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="font-headline text-title-md text-on-surface">存储目标与连接配置</h2>
+        <span class="font-body text-[12px] text-on-surface-variant">直连个人网盘或对象存储，无需第三方中转</span>
+      </div>
+
+      <!-- 5 Provider Selector Buttons -->
+      <div id="backup-provider-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <button type="button" data-backup-provider="google_drive" class="backup-provider-btn px-3 py-2 rounded-md border border-outline-variant font-body text-label-md text-on-surface-variant hover:border-primary/60 transition-colors">
+          Google Drive
+        </button>
+        <button type="button" data-backup-provider="onedrive" class="backup-provider-btn px-3 py-2 rounded-md border border-outline-variant font-body text-label-md text-on-surface-variant hover:border-primary/60 transition-colors">
+          OneDrive
+        </button>
+        <button type="button" data-backup-provider="dropbox" class="backup-provider-btn px-3 py-2 rounded-md border border-outline-variant font-body text-label-md text-on-surface-variant hover:border-primary/60 transition-colors">
+          Dropbox
+        </button>
+        <button type="button" data-backup-provider="s3" class="backup-provider-btn px-3 py-2 rounded-md border border-outline-variant font-body text-label-md text-on-surface-variant hover:border-primary/60 transition-colors">
+          S3 兼容
+        </button>
+        <button type="button" data-backup-provider="webdav" class="backup-provider-btn col-span-2 sm:col-span-1 px-3 py-2 rounded-md border border-outline-variant font-body text-label-md text-on-surface-variant hover:border-primary/60 transition-colors">
+          WebDAV
+        </button>
+      </div>
+
+      <!-- OAuth Drive Config Panel (Google Drive / OneDrive / Dropbox) -->
+      <div id="backup-panel-oauth" class="flex flex-col gap-4">
+        <div class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">本机 OAuth 回调地址</span>
+          <div class="flex items-center gap-2">
+            <input
+              id="backup-oauth-callback-url"
+              type="text"
+              readonly
+              value={defaultCallbackUrl}
+              class="flex-1 min-w-0 h-10 px-3 rounded-md bg-surface-container-low border border-outline-variant font-mono text-[13px] text-on-surface select-all focus:outline-none focus:border-primary"
+            />
+            <button
+              id="btn-backup-copy-callback"
+              type="button"
+              class="shrink-0 h-10 px-3.5 rounded-md border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+            >
+              复制
+            </button>
+          </div>
+        </div>
+
+        <details class="rounded-md bg-surface-container-low border border-outline-variant/80 px-3.5 py-2.5">
+          <summary class="cursor-pointer font-body text-body-sm text-on-surface-variant select-none flex items-center justify-between">
+            <span>如何获取 Client ID 与 Secret？（3 步指引）</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
+          </summary>
+          <ol id="backup-oauth-guide-steps" class="mt-2.5 pl-4 list-decimal font-body text-[13px] leading-relaxed text-on-surface-variant space-y-1">
+            <li>前往对应云盘开发者控制台创建个人 OAuth 2.0 Web 应用（Google Drive 需启用 <strong>Google Drive API</strong>，测试模式下请在「受众群体 → 测试用户」添加本人邮箱）。</li>
+            <li>将上方「本机 OAuth 回调地址」完整粘贴到该应用的 Redirect URI 白名单中；如需正式发布应用，可直接填写本站公开页：隐私政策 <code class="font-mono text-[12px] text-on-surface select-all">{siteOrigin}/privacy</code>、服务条款 <code class="font-mono text-[12px] text-on-surface select-all">{siteOrigin}/terms</code>（均可在「站点信息」中自定义）。</li>
+            <li>复制生成的 Client ID 与 Client Secret 填入下方，点击「保存设置」后再点「关联账号」即可。</li>
+          </ol>
+        </details>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">Client ID</span>
+            <input
+              id="backup-oauth-client-id"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="填入应用 Client ID"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">Client Secret</span>
+            <input
+              id="backup-oauth-client-secret"
+              type="password"
+              autocomplete="new-password"
+              placeholder="填入应用 Client Secret"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+            />
+          </label>
+        </div>
+      </div>
+
+      <!-- S3 Compatible Panel -->
+      <div id="backup-panel-s3" hidden class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label class="flex flex-col gap-1.5 sm:col-span-2">
+          <span class="font-body text-label-md text-on-surface-variant">Endpoint（Cloudflare R2 / B2 / AWS S3 / OSS / MinIO）</span>
+          <input
+            id="backup-s3-endpoint"
+            type="url"
+            placeholder="https://<account-id>.r2.cloudflarestorage.com"
+            class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+          />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">Bucket 名称</span>
+          <input
+            id="backup-s3-bucket"
+            type="text"
+            placeholder="my-anymlog-backup"
+            class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+          />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">Region（R2 填 auto）</span>
+          <input
+            id="backup-s3-region"
+            type="text"
+            placeholder="auto"
+            class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+          />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">Access Key ID</span>
+          <input
+            id="backup-s3-access-key"
+            type="text"
+            autocomplete="off"
+            placeholder="Access Key ID"
+            class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+          />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">Secret Access Key</span>
+          <input
+            id="backup-s3-secret-key"
+            type="password"
+            autocomplete="new-password"
+            placeholder="Secret Access Key"
+            class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+          />
+        </label>
+      </div>
+
+      <!-- WebDAV Panel -->
+      <div id="backup-panel-webdav" hidden class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label class="flex flex-col gap-1.5 sm:col-span-2">
+          <span class="font-body text-label-md text-on-surface-variant">WebDAV 服务地址（Nextcloud / 坚果云 / 群晖 / Alist）</span>
+          <input
+            id="backup-webdav-endpoint"
+            type="url"
+            placeholder="https://dav.example.com/dav"
+            class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+          />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">用户名</span>
+          <input
+            id="backup-webdav-username"
+            type="text"
+            autocomplete="off"
+            placeholder="用户名或邮箱"
+            class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+          />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-on-surface-variant">密码 / 应用专用密码</span>
+          <input
+            id="backup-webdav-password"
+            type="password"
+            autocomplete="new-password"
+            placeholder="应用密码"
+            class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+          />
+        </label>
+      </div>
+
+      <!-- Common Remote Root Path -->
+      <label class="flex flex-col gap-1.5">
+        <span class="font-body text-label-md text-on-surface-variant">远端备份根目录</span>
+        <input
+          id="backup-remote-path"
+          type="text"
+          value="/AnyMlog-Backup"
+          placeholder="/AnyMlog-Backup"
+          class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+        />
+      </label>
+
+      <!-- Provider Connection Footer -->
+      <div class="pt-3 border-t border-outline-variant/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div id="backup-oauth-status-bar" class="flex flex-wrap items-center gap-2.5">
+          <span id="backup-oauth-account-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant font-mono text-[12px] text-on-surface-variant">
+            尚未关联账号
+          </span>
+          <button
+            id="btn-backup-oauth-connect"
+            type="button"
+            class="font-body text-label-md text-primary hover:underline"
+          >
+            关联账号
+          </button>
+          <button
+            id="btn-backup-oauth-disconnect"
+            type="button"
+            hidden
+            class="font-body text-label-md text-on-surface-variant hover:text-accent"
+          >
+            解除关联
+          </button>
+        </div>
+        <button
+          id="btn-backup-test"
+          type="button"
+          class="w-full sm:w-auto px-4 py-2 rounded-md border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+        >
+          测试连接
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. Strategy & End-to-End Encryption Card -->
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-md sm:p-6 flex flex-col gap-5">
+      <h2 class="font-headline text-title-md text-on-surface">备份策略与端到端加密</h2>
+
+      <!-- Toggle 1: Auto Incremental -->
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-outline-variant/60">
+        <div class="flex flex-col gap-1">
+          <span class="font-body text-body-md font-medium text-on-surface">有更新自动备份（增量镜像）</span>
+          <span class="font-body text-[13px] text-on-surface-variant">
+            发布文章、上传媒体、修改设置或收到留言后，合并 60 秒内的变更自动增量同步，不重复上传未改动文件
+          </span>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+          <input id="backup-auto-incremental" type="checkbox" checked class="sr-only peer" />
+          <div class="w-10 h-5 bg-outline-variant/80 rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+        </label>
+      </div>
+
+      <!-- Toggle 2: Scheduled Snapshot -->
+      <div class="flex flex-col gap-3 pb-4 border-b border-outline-variant/60">
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <span class="font-body text-body-md font-medium text-on-surface">定时历史快照</span>
+            <span class="font-body text-[13px] text-on-surface-variant">
+              仅打包文字与配置（不含大媒体），防误删且支持按日期回滚
+            </span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+            <input id="backup-scheduled-snapshot" type="checkbox" checked class="sr-only peer" />
+            <div class="w-10 h-5 bg-outline-variant/80 rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select
+            id="backup-schedule-freq"
+            class="h-9 px-2.5 rounded-md border border-outline-variant bg-surface-container-lowest font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
+          >
+            <option value="daily">每天</option>
+            <option value="weekly">每周日</option>
+          </select>
+          <input
+            id="backup-schedule-time"
+            type="time"
+            value="03:00"
+            class="h-9 px-2.5 rounded-md border border-outline-variant bg-surface-container-lowest font-mono text-body-sm text-on-surface focus:outline-none focus:border-primary"
+          />
+          <span id="backup-timezone-label" class="font-body text-[12px] text-on-surface-variant">跟随站点时区</span>
+          <select
+            id="backup-keep-snapshots"
+            class="h-9 px-2.5 rounded-md border border-outline-variant bg-surface-container-lowest font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
+          >
+            <option value="7">保留最近 7 份</option>
+            <option value="14" selected>保留最近 14 份</option>
+            <option value="30">保留最近 30 份</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Toggle 3: Include Drafts -->
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-outline-variant/60">
+        <div class="flex flex-col gap-1">
+          <span class="font-body text-body-md font-medium text-on-surface">备份范围：包含未发布草稿会话（data/drafts）</span>
+          <span class="font-body text-[13px] text-on-surface-variant">
+            默认关闭，仅同步已发布内容、媒体资源与站点配置
+          </span>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+          <input id="backup-include-drafts" type="checkbox" class="sr-only peer" />
+          <div class="w-10 h-5 bg-outline-variant/80 rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+        </label>
+      </div>
+
+      <!-- Toggle 4: End-to-End Encryption -->
+      <div class="flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <span class="font-body text-body-md font-medium text-on-surface">端到端加密（可选）：上传前本地 AES-256-GCM 加密</span>
+            <span class="font-body text-[13px] text-on-surface-variant">
+              默认明文同步，可在网盘直接浏览 Markdown 与照片；API Key 与访问暗号本身已加密
+            </span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+            <input id="backup-encrypt-enabled" type="checkbox" class="sr-only peer" />
+            <div class="w-10 h-5 bg-outline-variant/80 rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+
+        <div id="backup-encrypt-passphrase-wrap" hidden class="flex flex-col gap-1.5 pt-1">
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">独立备份加密口令</span>
+            <input
+              id="backup-encrypt-passphrase"
+              type="password"
+              autocomplete="new-password"
+              placeholder="设置高强度备份口令"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[13px] text-on-surface focus:outline-none focus:border-primary"
+            />
+          </label>
+          <p class="font-body text-[12px] text-accent">
+            请务必离线抄录此口令，遗忘后任何人都无法解密恢复云端密文。
+          </p>
+        </div>
+      </div>
+
+      <!-- MASTER_KEY Safety Callout -->
+      <div class="px-3.5 py-2.5 rounded-md bg-surface-container-low border-l-2 border-accent/70 font-body text-[13px] text-on-surface-variant leading-relaxed">
+        安全提示：<code class="font-mono text-[12px] text-on-surface">.env</code> 中的
+        <code class="font-mono text-[12px] text-on-surface">MASTER_KEY</code>
+        不会随备份上传至云盘，换机恢复前请单独妥善保管。
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button
+          id="btn-backup-save"
+          type="submit"
+          class="w-full sm:w-auto px-5 py-2 rounded-md bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors disabled:opacity-45"
+        >
+          保存设置
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <!-- 4. Snapshots & Logs Card (Dual Tab) -->
+  <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-md sm:p-6 flex flex-col gap-4">
+    <div class="flex items-center gap-6 border-b border-outline-variant">
+      <button
+        type="button"
+        data-backup-tab="snapshots"
+        class="backup-subtab pb-2.5 border-b-2 border-primary font-body text-body-sm font-medium text-on-surface transition-colors"
+      >
+        历史快照与恢复
+      </button>
+      <button
+        type="button"
+        data-backup-tab="logs"
+        class="backup-subtab pb-2.5 border-b-2 border-transparent font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors"
+      >
+        最近同步日志
+      </button>
+    </div>
+
+    <!-- Tab 1: Snapshots & Local Restore -->
+    <div id="backup-tab-snapshots" class="flex flex-col gap-4">
+      <div class="px-4 py-3 rounded-md bg-surface-container-low border border-outline-variant/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span class="font-body text-[13px] text-on-surface-variant">
+          已有本地备份压缩包（.tar.gz / .tar.gz.enc）？可直接导入还原
+        </span>
+        <label class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary hover:text-primary cursor-pointer transition-colors shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+          <span>从本地备份包恢复</span>
+          <input id="backup-restore-file-input" type="file" accept=".gz,.enc,.tar,.tgz" class="sr-only" />
+        </label>
+      </div>
+
+      <div id="backup-snapshots-list" class="flex flex-col divide-y divide-outline-variant/60">
+        <p class="py-6 text-center font-body text-body-sm text-on-surface-variant">暂无云端历史快照记录</p>
+      </div>
+    </div>
+
+    <!-- Tab 2: Sync Logs -->
+    <div id="backup-tab-logs" hidden class="flex flex-col divide-y divide-outline-variant/60">
+      <p class="py-6 text-center font-body text-body-sm text-on-surface-variant">暂无同步日志记录</p>
+    </div>
+  </div>
+</section>

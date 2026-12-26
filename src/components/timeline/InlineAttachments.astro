@@ -1,0 +1,207 @@
+---
+import type { PostMediaItem } from '../../lib/storage/types';
+import { formatFileSize, getAttachmentIconName } from '../../lib/media/attachments';
+
+interface Props {
+  files: PostMediaItem[];
+  mode?: 'list' | 'detail';
+}
+
+const { files, mode = 'list' } = Astro.props;
+
+const previewableFiles = files.filter((f) => f.previewable);
+const downloadOnlyFiles = files.filter((f) => !f.previewable);
+const orderedFiles = [...previewableFiles, ...downloadOnlyFiles];
+
+const maxBodyHeightClass = mode === 'detail' ? 'max-h-[500px]' : 'max-h-[280px]';
+
+function getDownloadHref(file: PostMediaItem): string {
+  const name = file.name || file.src.split('/').pop() || 'attachment';
+  const sep = file.src.includes('?') ? '&' : '?';
+  return `${file.src}${sep}download=1&name=${encodeURIComponent(name)}`;
+}
+---
+
+{
+  orderedFiles.length > 0 && (
+    <div class="flex flex-col gap-gutter-md" aria-label="条目附件">
+      {orderedFiles.map((file) => {
+        const displayName = file.name || file.src.split('/').pop() || '未命名文件';
+        const extUpper = (file.ext || 'FILE').toUpperCase();
+        const sizeLabel = file.sizeBytes ? formatFileSize(file.sizeBytes) : '';
+        const metaText = sizeLabel ? `${extUpper} · ${sizeLabel}` : extUpper;
+        const iconName = getAttachmentIconName(file.ext, file.previewKind);
+        const downloadHref = getDownloadHref(file);
+
+        if (!file.previewable) {
+          return (
+            <div class="min-h-[56px] bg-surface-container-low border border-dashed border-outline-variant rounded-md px-gutter-md py-gutter-xs flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm min-w-0 flex-1">
+                <div
+                  class="w-9 h-9 rounded bg-surface-container text-outline flex items-center justify-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <span class="material-symbols-outlined text-[20px]">{iconName}</span>
+                </div>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-body text-body-sm font-medium text-on-surface truncate">
+                    {displayName}
+                  </span>
+                  <span class="font-mono text-label-md text-on-surface-variant tabular-nums truncate">
+                    {metaText} · 仅支持下载
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                <a
+                  href={downloadHref}
+                  download={displayName}
+                  class="px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  下载
+                </a>
+              </div>
+            </div>
+          );
+        }
+
+        const isCodeOrText = file.previewKind === 'code' || file.previewKind === 'text';
+        const isPdf = file.previewKind === 'pdf';
+        const lines = file.previewLines && file.previewLines.length > 0 ? file.previewLines : [];
+
+        return (
+          <div
+            class:list={[
+              'w-full rounded-md border border-outline-variant overflow-hidden',
+              isCodeOrText ? 'bg-surface-container-low' : 'bg-surface-container-lowest',
+            ]}
+          >
+            <div class="min-h-[40px] px-gutter-md py-gutter-xs bg-surface-container-low border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs min-w-0 flex-1">
+                <span
+                  class="material-symbols-outlined text-[16px] text-primary shrink-0"
+                  aria-hidden="true"
+                >
+                  {iconName}
+                </span>
+                <span class="font-body text-[13px] font-medium text-on-surface truncate">
+                  {displayName}
+                </span>
+                <span class="font-mono text-label-md text-on-surface-variant tabular-nums shrink-0">
+                  {metaText}
+                </span>
+              </div>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                {isCodeOrText && (
+                  <button
+                    type="button"
+                    data-attachment-src={file.src}
+                    data-attachment-name={displayName}
+                    class="btn-copy-inline-code px-2 py-0.5 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    复制
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-attachment-src={file.src}
+                  data-attachment-name={displayName}
+                  data-attachment-ext={extUpper}
+                  data-attachment-size={sizeLabel}
+                  data-attachment-kind={file.previewKind || 'text'}
+                  class="btn-preview-attachment px-2 py-0.5 rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  展卷
+                </button>
+                <a
+                  href={downloadHref}
+                  download={displayName}
+                  class="px-2 py-0.5 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  下载
+                </a>
+              </div>
+            </div>
+
+            {isCodeOrText ? (
+              <div
+                class:list={[
+                  'relative overflow-hidden bg-surface-container-low px-gutter-md py-gutter-sm',
+                  maxBodyHeightClass,
+                ]}
+              >
+                <div class="flex gap-gutter-md font-mono text-mono-sm leading-relaxed overflow-x-auto">
+                  <div
+                    class="text-on-surface-variant/75 select-none text-right pr-gutter-sm border-r border-outline-variant shrink-0 tabular-nums"
+                    aria-hidden="true"
+                  >
+                    {(lines.length > 0 ? lines : ['1']).map((_, idx) => (
+                      <div>{idx + 1}</div>
+                    ))}
+                  </div>
+                  <pre class="inline-code-preview text-on-surface whitespace-pre m-0 flex-1">
+                    {lines.length > 0 ? lines.join('\n') : '（点击「展卷」查看完整内容）'}
+                  </pre>
+                </div>
+                <div
+                  class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface-container-low via-surface-container-low/90 to-transparent"
+                  aria-hidden="true"
+                />
+              </div>
+            ) : isPdf ? (
+              <div class="bg-surface-container-lowest">
+                <iframe
+                  src={`${file.src}#toolbar=0&navpanes=0`}
+                  title={displayName}
+                  loading="lazy"
+                  class:list={[
+                    'hidden sm:block w-full border-0 bg-surface-container-lowest',
+                    mode === 'detail' ? 'h-[480px]' : 'h-[300px]',
+                  ]}
+                />
+                <div class="sm:hidden px-gutter-md py-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-sm">
+                  <span
+                    class="material-symbols-outlined text-[28px] text-primary"
+                    aria-hidden="true"
+                  >
+                    picture_as_pdf
+                  </span>
+                  <p class="font-body text-body-sm text-on-surface-variant">
+                    PDF 文档（{metaText}），点击「展卷」或在新窗口阅读
+                  </p>
+                  <a
+                    href={file.src}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-gutter-md py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary"
+                  >
+                    新窗口阅读 PDF →
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div
+                class:list={[
+                  'relative overflow-hidden bg-surface-container-lowest px-gutter-lg py-gutter-md',
+                  maxBodyHeightClass,
+                ]}
+              >
+                <div
+                  class="prose-sanctuary font-body text-body-sm text-on-surface leading-relaxed overflow-x-auto"
+                  set:html={
+                    file.previewHtml ||
+                    '<p class="text-on-surface-variant">点击「展卷」查看完整文档内容。</p>'
+                  }
+                />
+                <div
+                  class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/90 to-transparent"
+                  aria-hidden="true"
+                />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  )
+}

@@ -1,0 +1,206 @@
+---
+import '../styles/global.css';
+import { getPublicSiteUrl } from '../lib/env';
+import { serializeSafeInlineJson } from '../lib/markdown';
+import { DEFAULT_PROSE_STYLE, normalizeProseStyle } from '../lib/markdown-prose';
+import { createDefaultSiteConfig, interpolateSiteCopy } from '../lib/storage/site-config-repo';
+import { BUILT_IN_THEMES, buildThemeStyleCss } from '../lib/storage/themes-repo';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  ogType?: 'website' | 'article';
+  ogImage?: string;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>> | null;
+  bodyClass?: string;
+  isStudio?: boolean;
+}
+
+const site = Astro.locals.siteConfig || createDefaultSiteConfig();
+const activeTheme = Astro.locals.activeTheme || BUILT_IN_THEMES[0];
+const studioPrefix = Astro.locals.studioPath || '/studio';
+const autoIsStudio =
+  Astro.url.pathname === studioPrefix ||
+  Astro.url.pathname.startsWith(`${studioPrefix}/`) ||
+  Astro.url.pathname === '/studio' ||
+  Astro.url.pathname.startsWith('/studio/');
+
+const defaultDesc =
+  site.seoDescription ||
+  interpolateSiteCopy(site.porch.tagline, { siteName: site.siteName, ownerName: site.ownerName });
+
+const {
+  title = site.siteName,
+  description = defaultDesc,
+  canonicalPath = Astro.url.pathname,
+  ogType = 'website',
+  ogImage,
+  noindex = false,
+  jsonLd = null,
+  bodyClass = 'bg-surface text-on-surface antialiased selection:bg-secondary-container selection:text-on-secondary-container',
+  isStudio = autoIsStudio,
+} = Astro.props;
+
+const allowIndex = Boolean(Astro.locals.allowSearchIndexing) && !isStudio && !noindex;
+const robotsContent = allowIndex ? 'index, follow' : 'noindex, nofollow, noarchive, nosnippet';
+const siteOrigin = getPublicSiteUrl(Astro.url);
+const canonicalUrl = `${siteOrigin}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
+const resolvedOgImage = ogImage
+  ? /^https?:\/\//i.test(ogImage)
+    ? ogImage
+    : `${siteOrigin}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`
+  : '';
+const jsonLdSafe = jsonLd ? serializeSafeInlineJson(jsonLd) : '';
+
+const resolvedProse = normalizeProseStyle(site.prose, DEFAULT_PROSE_STYLE);
+const themeCss = buildThemeStyleCss(activeTheme, { isStudio, prose: site.prose });
+const faviconHref = site.sealImage || `/favicon.svg?v=${encodeURIComponent(site.updatedAt || '2')}`;
+const surfaceRgbParts = (activeTheme.tokens.surface || '250 249 246').trim().split(/\s+/).map(Number);
+const themeColorHex =
+  surfaceRgbParts.length === 3 && surfaceRgbParts.every((n) => Number.isFinite(n))
+    ? '#' +
+      surfaceRgbParts
+        .map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0'))
+        .join('')
+    : '#FAF9F6';
+---
+
+<!DOCTYPE html>
+<html
+  lang="zh-CN"
+  data-theme={activeTheme.id}
+  data-color-scheme={activeTheme.colorScheme}
+  data-prose-highlight={resolvedProse.highlightStyle}
+  data-prose-h2={resolvedProse.h2Style}
+  data-prose-h3={resolvedProse.h3Style}
+  data-prose-ol={resolvedProse.olStyle}
+  data-prose-quote={resolvedProse.quoteStyle}
+  data-prose-callout={resolvedProse.calloutStyle}
+  data-prose-excerpt-quotes={resolvedProse.excerptQuotes ? 'on' : 'off'}
+  data-prose-code={resolvedProse.codeStyle}
+  data-prose-hr={resolvedProse.hrStyle}
+  class:list={[activeTheme.colorScheme === 'dark' && 'dark']}
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content={robotsContent} />
+    <meta name="theme-color" content={themeColorHex} />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content={site.siteName} />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href={faviconHref} />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    {!isStudio && <link rel="canonical" href={canonicalUrl} />}
+    {!isStudio && <meta property="og:site_name" content={site.siteName} />}
+    {!isStudio && <meta property="og:type" content={ogType} />}
+    {!isStudio && <meta property="og:title" content={title} />}
+    {!isStudio && description && <meta property="og:description" content={description} />}
+    {!isStudio && <meta property="og:url" content={canonicalUrl} />}
+    {!isStudio && resolvedOgImage && <meta property="og:image" content={resolvedOgImage} />}
+    {!isStudio && <meta name="twitter:card" content={resolvedOgImage ? 'summary_large_image' : 'summary'} />}
+    {!isStudio && <meta name="twitter:title" content={title} />}
+    {!isStudio && description && <meta name="twitter:description" content={description} />}
+    {!isStudio && jsonLdSafe && <script type="application/ld+json" is:inline set:html={jsonLdSafe} />}
+    <link rel="icon" type={site.sealImage ? 'image/png' : 'image/svg+xml'} href={faviconHref} />
+    <style id="sanctuary-theme-vars" is:inline set:html={themeCss}></style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600&family=Source+Code+Pro:wght@400;500&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      // 仅针对「门廊推门 → 步入门内」激活跨文档景深穿梭 View Transition，其余站内常规跳转保持利落直达
+      (function () {
+        var FLAG = 'mrsong_porch_enter';
+        function isRecentPorchEnter() {
+          try {
+            var ts = Number(sessionStorage.getItem(FLAG) || '0');
+            return ts > 0 && Date.now() - ts < 8000;
+          } catch (_) {
+            return false;
+          }
+        }
+        window.addEventListener('pageswap', function (e) {
+          if (!e.viewTransition) return;
+          if (window.location.pathname === '/' && isRecentPorchEnter()) {
+            document.documentElement.classList.add('vt-porch-door');
+          } else {
+            e.viewTransition.skipTransition();
+          }
+        });
+        window.addEventListener('pagereveal', function (e) {
+          var fromPorch = window.location.pathname !== '/' && isRecentPorchEnter();
+          if (fromPorch) {
+            try {
+              sessionStorage.removeItem(FLAG);
+            } catch (_) {}
+            document.documentElement.classList.add('from-porch-cascade');
+            if (e.viewTransition) {
+              // vt-porch-handled 常驻保留在当前文档生命周期内，防止转场结束移除 vt-porch-door 时重新触发 .sanctuary-page-enter 二次渐显闪烁
+              document.documentElement.classList.add('vt-porch-door', 'vt-porch-handled');
+              e.viewTransition.finished.finally(function () {
+                document.documentElement.classList.remove('vt-porch-door');
+              });
+            }
+          } else if (e.viewTransition) {
+            e.viewTransition.skipTransition();
+          }
+        });
+
+        // Prevent iOS Safari/Chrome page-level pinch-to-zoom across the entire app
+        // (lightbox image zoom is handled independently via CSS transform in lightbox-zoom.ts,
+        // so closing the lightbox never leaves the underlying page zoomed).
+        document.addEventListener(
+          'gesturestart',
+          function (e) {
+            e.preventDefault();
+          },
+          { passive: false }
+        );
+        document.addEventListener(
+          'gesturechange',
+          function (e) {
+            e.preventDefault();
+          },
+          { passive: false }
+        );
+        document.addEventListener(
+          'touchmove',
+          function (e) {
+            if (e.touches && e.touches.length > 1) {
+              e.preventDefault();
+            }
+          },
+          { passive: false }
+        );
+      })();
+    </script>
+  </head>
+  <body
+    class={bodyClass}
+    data-prose-surface={activeTheme.colorScheme === 'dark' && !isStudio ? 'dark' : undefined}
+  >
+    <slot />
+    {
+      !Astro.locals.isAdmin &&
+        !allowIndex &&
+        !Astro.url.pathname.startsWith(Astro.locals.studioPath || '/studio') && (
+          <a
+            href="/api/porch/trap"
+            rel="nofollow"
+            tabindex="-1"
+            aria-hidden="true"
+            class="fixed -left-[9999px] top-0 w-px h-px overflow-hidden opacity-0 pointer-events-none select-none"
+          >
+            归档索引
+          </a>
+        )
+    }
+  </body>
+</html>

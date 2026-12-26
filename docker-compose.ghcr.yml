@@ -1,0 +1,31 @@
+# AnyMlog 预构建镜像部署配置（免源码编译，首次打开网页自动进入 /setup 初始化向导）
+# 使用方式：
+#   1. 复制 .env.example 为 .env 并填入随机生成的 MASTER_KEY / GUEST_COOKIE_SECRET / ADMIN_COOKIE_SECRET
+#   2. docker compose -f docker-compose.ghcr.yml up -d
+#   3. 在浏览器打开 https://你的域名/setup 完成 3 步初始化
+
+services:
+  anymlog:
+    image: ${ANYMLOG_IMAGE:-ghcr.io/ampind/anymlog:latest}
+    container_name: ${ANYMLOG_CONTAINER_NAME:-anymlog-web}
+    restart: unless-stopped
+    ports:
+      - "${ANYMLOG_BIND_HOST:-127.0.0.1}:${ANYMLOG_PORT:-4321}:4321"
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=4321
+      - TZ=${TZ:-Asia/Shanghai}
+      - DATA_DIR=/app/data
+      - STUDIO_PATH=${STUDIO_PATH:-/studio}
+      - PUBLIC_SITE_URL=${PUBLIC_SITE_URL:-}
+      - MASTER_KEY=${MASTER_KEY:?Please set MASTER_KEY in .env}
+      - GUEST_COOKIE_SECRET=${GUEST_COOKIE_SECRET:?Please set GUEST_COOKIE_SECRET in .env}
+      - ADMIN_COOKIE_SECRET=${ADMIN_COOKIE_SECRET:?Please set ADMIN_COOKIE_SECRET in .env}
+    volumes:
+      - ${HOST_DATA_DIR:-./data}:/app/data
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"

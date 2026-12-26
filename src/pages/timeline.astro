@@ -1,0 +1,1456 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SanctuaryHeader from '../components/common/SanctuaryHeader.astro';
+import SanctuaryFooter from '../components/common/SanctuaryFooter.astro';
+import SanctuaryClientRuntime from '../components/common/SanctuaryClientRuntime.astro';
+import SkillCardRenderer from '../components/timeline/SkillCardRenderer.astro';
+import FolioCardRenderer from '../components/timeline/FolioCardRenderer.astro';
+import FolioCommentsSheet from '../components/timeline/FolioCommentsSheet.astro';
+import { indexEngine } from '../lib/storage/index-engine';
+import { formatCommentTime, serializeSafeInlineJson } from '../lib/markdown';
+
+const viewerName = Astro.locals.guestName || '访客';
+const isAdmin = Astro.locals.isAdmin;
+const siteName = Astro.locals.siteConfig?.siteName || 'AnyMlog';
+const canComment = Astro.locals.canComment ?? true;
+const closedCommentNotice =
+  Astro.locals.accessMode === 'passcode'
+    ? '共读暗号期间，仅开放共鸣，暂不接收新留言。'
+    : '敞门阅览期间，仅开放共鸣，暂不接收新留言。';
+const selectedTag = Astro.url.searchParams.get('tag') || 'all';
+const initialViewParam = Astro.url.searchParams.get('view') === 'folio' ? 'folio' : 'scroll';
+
+const [allPosts, activeTags, monthArchives] = await Promise.all([
+  indexEngine.getAllPostsHydrated({ includePrivate: isAdmin }),
+  indexEngine.getActiveTags({ includePrivate: isAdmin }),
+  indexEngine.getMonthArchives({ includePrivate: isAdmin }),
+]);
+
+// Group posts by YYYY-MM while preserving strict reverse chronological order
+const monthGroups: Array<{
+  yearMonth: string;
+  dividerLabel: string;
+  items: typeof allPosts;
+}> = [];
+
+for (const item of allPosts) {
+  const ym = item.post.yearMonth;
+  let grp = monthGroups.find((g) => g.yearMonth === ym);
+  if (!grp) {
+    const [y, m] = ym.split('-');
+    grp = {
+      yearMonth: ym,
+      dividerLabel: `${y} · ${m}`,
+      items: [],
+    };
+    monthGroups.push(grp);
+  }
+  grp.items.push(item);
+}
+
+const initialBrowsingMonth = monthArchives[0]?.yearMonth || '';
+const isMonthCompact = monthArchives.length <= 7;
+const hasTagOverflow = activeTags.length + 1 > 8;
+
+// Hydrated comments map for Mobile Folio Bottom-Sheet Drawer
+type InitialCommentEntry = { author: string; content: string; replyTo?: string; isAdmin?: boolean; displayTime: string };
+const initialCommentsMap: Record<string, InitialCommentEntry[]> = {};
+
+for (const item of allPosts) {
+  if (item.post.visibility === 'private') continue;
+  initialCommentsMap[item.post.slug] = item.interaction.comments.map((cmt) => ({
+    author: cmt.author,
+    content: cmt.content,
+    replyTo: cmt.replyTo,
+    isAdmin: cmt.isAdmin,
+    displayTime: formatCommentTime(cmt.createdAt),
+  }));
+}
+const timelineSite = Astro.locals.siteConfig;
+const isTagFiltered = selectedTag !== 'all';
+const tagMatchCount = isTagFiltered
+  ? allPosts.filter((i) => i.post.tags.includes(selectedTag)).length
+  : allPosts.length;
+const timelineTitle = isTagFiltered ? `#${selectedTag} · ${siteName}` : `时间线 · ${siteName}`;
+const timelineDesc = isTagFiltered
+  ? `${siteName}关于「#${selectedTag}」的全部记录与文章（共 ${tagMatchCount} 篇）。`
+  : timelineSite?.seoDescription || timelineSite?.porch.tagline || `${siteName}的时间线记录。`;
+---
+
+<BaseLayout title={timelineTitle} description={timelineDesc} canonicalPath="/timeline">
+  <div id="timeline-shell" class="min-h-[100dvh] flex flex-col">
+    <!-- 60px Sticky Header (Desktop inline search | Mobile「卷轴 | 册页」+「🔍 检索」Top-Sheet) -->
+    <SanctuaryHeader
+      timelineMobileNav={{
+        totalPostsCount: allPosts.length,
+        selectedTag,
+        initialMonth: initialBrowsingMonth,
+        activeTags,
+        monthArchives,
+      }}
+    />
+
+    <!-- ==================== VIEW A: 卷轴 (Traditional Chronological Stream, Desktop & Mobile) ==================== -->
+    <div id="scroll-view-wrapper" class="flex-1 flex flex-col">
+      <div
+        id="list-top-marker"
+        style="height: 0px; opacity: 0;"
+        class="lg:hidden overflow-hidden flex items-center justify-center gap-3 select-none"
+        aria-live="polite"
+      >
+        <span class="w-8 h-px bg-outline-variant/70" aria-hidden="true" />
+        <span
+          id="list-top-marker-label"
+          class="font-body text-[12px] text-on-surface-variant/65 tracking-wider transition-colors"
+        >
+          下拉刷新
+        </span>
+        <span class="w-8 h-px bg-outline-variant/70" aria-hidden="true" />
+      </div>
+      <main
+        id="timeline-main"
+        data-initial-tag={selectedTag}
+        data-initial-month={initialBrowsingMonth}
+        data-initial-view={initialViewParam}
+        class:list={[
+          'sanctuary-page-enter flex-1 w-full max-w-2xl mx-auto px-page-margin flex flex-col gap-gutter-lg',
+          allPosts.length === 0 ? 'py-0 lg:py-gutter-xl' : 'py-gutter-xl',
+        ]}
+      >
+        {
+          allPosts.length === 0 ? (
+            <section class="flex-1 flex flex-col items-center justify-center text-center gap-gutter-sm">
+              <p class="font-headline text-body-lg text-on-surface-variant">
+                此间尚是一页白宣，静候落墨。
+              </p>
+            </section>
+          ) : (
+            <>
+              <div id="timeline-stream" class="flex flex-col">
+              {monthGroups.map((group, gIdx) => (
+                <section
+                  id={`month-${group.yearMonth}`}
+                  data-month-section={group.yearMonth}
+                  class="month-group-section flex flex-col scroll-mt-24"
+                >
+                  <div class="month-divider flex items-center gap-gutter-md pb-gutter-lg">
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                      {group.dividerLabel}
+                    </span>
+                    <div class="flex-1 h-px bg-outline-variant" />
+                  </div>
+
+                  {group.items.map((item, idx) => {
+                    const isVeryLast =
+                      gIdx === monthGroups.length - 1 && idx === group.items.length - 1;
+                    return (
+                      <SkillCardRenderer
+                        item={item}
+                        viewerName={viewerName}
+                        isLastInStream={isVeryLast}
+                      />
+                    );
+                  })}
+                </section>
+              ))}
+            </div>
+            <div
+              id="timeline-end-marker"
+              class="pt-gutter-sm pb-gutter-md flex items-center justify-center gap-3 select-none"
+              aria-label="没有更多内容了"
+            >
+              <span class="w-10 h-px bg-outline-variant/70" aria-hidden="true" />
+              <span class="font-body text-[12px] text-on-surface-variant/65 tracking-wider">
+                没有更多内容了
+              </span>
+              <span class="w-10 h-px bg-outline-variant/70" aria-hidden="true" />
+            </div>
+            </>
+          )
+        }
+      </main>
+
+      <SanctuaryFooter guestName={viewerName} hasDesktopSidebar={allPosts.length > 0} />
+    </div>
+
+    <!-- ==================== VIEW B: 单屏 (Fixed Viewport top:60px -> bottom:0, Immune to List ScrollY) ==================== -->
+    <div
+      id="folio-view-wrapper"
+      hidden
+      class="lg:hidden fixed inset-x-0 top-[60px] bottom-0 z-20 flex flex-col overflow-hidden bg-[#141715]"
+    >
+      {
+        allPosts.length === 0 ? (
+          <div class="folio-snap-container pt-[54px] flex items-center justify-center px-page-margin text-center">
+            <p class="font-headline text-body-lg text-[#ECEAE4]/65">
+              此间尚是一页白宣，静候落墨。
+            </p>
+          </div>
+        ) : (
+          <div
+            id="folio-snap-container"
+            aria-label="移动端全屏流"
+            class="folio-snap-container w-full overflow-y-auto snap-y snap-mandatory no-scrollbar flex flex-col"
+          >
+            <div
+              id="folio-top-marker"
+              class="pt-[54px] h-[104px] shrink-0 bg-[#141715] flex items-center justify-center gap-2.5 select-none"
+              aria-label="已经是最新的内容了"
+            >
+              <span class="w-7 h-px bg-white/15" aria-hidden="true" />
+              <span class="font-body text-[11px] text-[#ECEAE4]/45 tracking-wider">
+                已经是最新的内容了
+              </span>
+              <span class="w-7 h-px bg-white/15" aria-hidden="true" />
+            </div>
+            {allPosts.map((item) => (
+              <FolioCardRenderer item={item} viewerName={viewerName} />
+            ))}
+            <div
+              id="folio-end-marker"
+              class="h-14 shrink-0 bg-[#141715] flex items-center justify-center gap-2.5 select-none"
+              aria-label="没有更多内容了"
+            >
+              <span class="w-7 h-px bg-white/15" aria-hidden="true" />
+              <span class="font-body text-[11px] text-[#ECEAE4]/45 tracking-wider">
+                没有更多内容了
+              </span>
+              <span class="w-7 h-px bg-white/15" aria-hidden="true" />
+            </div>
+          </div>
+        )
+      }
+    </div>
+  </div>
+
+  <!-- ==================== Mobile Folio Full-Screen Article Reader Overlay (展卷阅读，宣纸浅底) ==================== -->
+  <div
+    id="folio-article-modal"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="folio-article-modal-title"
+    class="lg:hidden fixed inset-0 z-40 bg-surface flex flex-col"
+  >
+    <header class="h-[60px] shrink-0 px-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm bg-surface">
+      <span
+        id="folio-article-modal-title"
+        class="font-headline text-title-md text-on-surface truncate"
+      >
+        长文展卷
+      </span>
+      <button
+        id="btn-close-folio-article"
+        type="button"
+        class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded border border-outline-variant font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary shrink-0 transition-colors"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+        <span>合卷</span>
+      </button>
+    </header>
+    <div
+      id="folio-article-modal-body"
+      class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-md"
+    />
+  </div>
+
+  <!-- ==================== Mobile Folio Half-Screen Comments Drawer (老友闲话 Bottom Sheet) ==================== -->
+  <FolioCommentsSheet
+    viewerName={viewerName}
+    canComment={canComment}
+    closedNoticeText={closedCommentNotice}
+  />
+
+  <script
+    id="folio-initial-comments-json"
+    type="application/json"
+    set:html={serializeSafeInlineJson(initialCommentsMap)}
+  />
+
+  <!-- Strictly Fixed Two-Tier Right Sidebar in Viewport Whitespace (Desktop lg+ only, outside any transform container!) -->
+  {
+    allPosts.length > 0 && (
+      <aside
+        aria-label="时间与标签索引"
+        class="hidden lg:flex flex-col items-stretch gap-gutter-xl fixed top-24 left-[calc(50%+368px)] w-48 z-20"
+      >
+        {/* Upper Tier: Adaptive Monthly Index (Compact when <= 7 months, 9-item Centered Wheel when > 7) */}
+        <div class="relative flex items-stretch">
+          <div
+            id="month-rail-hit"
+            role="scrollbar"
+            aria-controls="month-wheel-viewport"
+            aria-orientation="vertical"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            aria-label="时间列表滚动条"
+            tabindex={monthArchives.length > 1 ? 0 : -1}
+            data-compact={isMonthCompact ? 'true' : 'false'}
+            class:list={[
+              'ink-rail-hit w-3.5 shrink-0 select-none relative flex justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm',
+              monthArchives.length > 1 ? 'cursor-ns-resize' : 'cursor-default',
+            ]}
+          >
+            <div class="wheel-hairline h-full" aria-hidden="true" />
+            <div
+              id="month-rail-thumb"
+              class:list={['ink-rail-thumb', isMonthCompact && '!h-[20px]']}
+              style={isMonthCompact ? 'top: 4px;' : 'top: 0px;'}
+              hidden={monthArchives.length <= 1}
+              aria-hidden="true"
+            />
+          </div>
+
+          <nav
+            id="month-wheel-viewport"
+            aria-label="按月翻阅"
+            data-compact={isMonthCompact ? 'true' : 'false'}
+            class:list={[
+              'month-wheel-viewport flex-1 pl-gutter-sm flex flex-col select-none',
+              !isMonthCompact && 'is-scrollable h-[252px] overflow-y-auto',
+            ]}
+          >
+            {!isMonthCompact && <div aria-hidden="true" class="h-[112px] shrink-0" />}
+            {monthArchives.map((m, idx) => (
+              <div
+                data-wheel-idx={String(idx)}
+                data-month={m.yearMonth}
+                data-target={`month-${m.yearMonth}`}
+                aria-current={idx === 0 ? 'true' : 'false'}
+                style={`opacity: ${idx === 0 ? '1' : isMonthCompact ? '0.72' : idx === 1 ? '0.80' : idx === 2 ? '0.60' : idx === 3 ? '0.42' : '0.25'};`}
+                class:list={[
+                  'month-wheel-item h-[28px] shrink-0 flex items-center gap-gutter-sm',
+                  idx === 0 ? 'font-medium text-primary' : 'text-on-surface',
+                ]}
+              >
+                <button
+                  type="button"
+                  class="month-select-btn inline-flex items-center gap-gutter-sm font-body text-label-md hover:text-primary rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <span
+                    class:list={[
+                      'month-dot rounded-full transition-all',
+                      idx === 0 ? 'w-1.5 h-1.5 bg-primary' : 'w-1 h-1 bg-outline-variant',
+                    ]}
+                  />
+                  <span class="tabular-nums">{m.label}</span>
+                </button>
+                <button
+                  type="button"
+                  hidden
+                  class="month-jump-inline font-body text-label-md text-accent underline underline-offset-4 decoration-accent/60 hover:decoration-accent transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm shrink-0"
+                >
+                  翻阅
+                </button>
+              </div>
+            ))}
+            {!isMonthCompact && <div aria-hidden="true" class="h-[112px] shrink-0" />}
+          </nav>
+        </div>
+
+        {/* Lower Tier: Adaptive Single-Column Bookmark Tag List (max-h-[224px]) + Draggable Ink Rail */}
+        <section aria-label="标签筛选" class="w-full flex flex-col items-stretch">
+          <div class="relative flex items-stretch">
+            <div
+              id="tag-rail-hit"
+              role="scrollbar"
+              aria-controls="sidebar-tag-viewport"
+              aria-orientation="vertical"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              aria-label="标签列表滚动条"
+              tabindex={hasTagOverflow ? 0 : -1}
+              class:list={[
+                'ink-rail-hit w-3.5 shrink-0 select-none relative flex justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm',
+                hasTagOverflow ? 'cursor-ns-resize' : 'cursor-default',
+              ]}
+            >
+              <div class="wheel-hairline h-full" aria-hidden="true" />
+              <div
+                id="tag-rail-thumb"
+                class="ink-rail-thumb"
+                style="top: 0px;"
+                hidden={!hasTagOverflow}
+                aria-hidden="true"
+              />
+            </div>
+
+            <nav
+              id="sidebar-tag-viewport"
+              aria-label="桌面端标签目录"
+              class:list={[
+                'tag-scroll-viewport flex-1 max-h-[224px] overflow-y-auto pl-gutter-sm flex flex-col select-none',
+                hasTagOverflow && 'has-overflow',
+              ]}
+            >
+              <button
+                aria-pressed={selectedTag === 'all' ? 'true' : 'false'}
+                data-tag="all"
+                type="button"
+                class:list={[
+                  'tag-filter h-[28px] shrink-0 flex items-center justify-between font-body text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm',
+                  selectedTag === 'all'
+                    ? 'font-medium text-primary'
+                    : 'text-on-surface-variant hover:text-primary',
+                ]}
+              >
+                <span class="inline-flex items-center gap-gutter-sm">
+                  <span
+                    class="tag-active-dot bg-accent shrink-0"
+                    hidden={selectedTag !== 'all'}
+                    aria-hidden="true"
+                  />
+                  <span>全部</span>
+                </span>
+                <span
+                  class:list={[
+                    'tag-count font-mono text-label-md tabular-nums',
+                    selectedTag === 'all' ? 'text-primary' : 'text-on-surface-variant',
+                  ]}
+                >
+                  {allPosts.length}
+                </span>
+              </button>
+
+              {activeTags.map((t) => {
+                const isTagSelected = selectedTag === t.tag;
+                return (
+                  <button
+                    aria-pressed={isTagSelected ? 'true' : 'false'}
+                    data-tag={t.tag}
+                    type="button"
+                    class:list={[
+                      'tag-filter h-[28px] shrink-0 flex items-center justify-between font-body text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm',
+                      isTagSelected
+                        ? 'font-medium text-primary'
+                        : 'text-on-surface-variant hover:text-primary',
+                    ]}
+                  >
+                    <span class="inline-flex items-center gap-gutter-sm">
+                      <span
+                        class="tag-active-dot bg-accent shrink-0"
+                        hidden={!isTagSelected}
+                        aria-hidden="true"
+                      />
+                      <span>#{t.tag}</span>
+                    </span>
+                    <span
+                      class:list={[
+                        'tag-count font-mono text-label-md tabular-nums',
+                        isTagSelected ? 'text-primary' : 'text-on-surface-variant',
+                      ]}
+                    >
+                      {t.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </section>
+
+        {/* Desktop Back-to-Top Icon Button (Aligned with ink rail below tag list) */}
+        <div class="pt-gutter-xs">
+          <button
+            id="btn-back-to-top-desktop"
+            type="button"
+            aria-label="回到顶部"
+            title="回到顶部"
+            aria-hidden="true"
+            tabindex="-1"
+            data-visible="false"
+            class="btn-back-to-top w-9 h-9 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary hover:bg-surface-container-low flex items-center justify-center opacity-0 pointer-events-none transition-[opacity,color,border-color,background-color] duration-300 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+              arrow_upward
+            </span>
+          </button>
+        </div>
+      </aside>
+    )
+  }
+
+  <SanctuaryClientRuntime />
+
+  <script>
+    import { renderFolioSheetComments } from '../scripts/folio-comments-render';
+    import { initListTopPullHint } from '../scripts/list-pull-hint';
+    import { closeAnimatedOverlay, openAnimatedOverlay } from '../scripts/overlay-transition';
+    initListTopPullHint();
+    (function () {
+      const timelineShell = document.getElementById('timeline-shell');
+      const mainEl = document.getElementById('timeline-main');
+      const scrollWrapper = document.getElementById('scroll-view-wrapper');
+      const folioWrapper = document.getElementById('folio-view-wrapper');
+      const folioSnapContainer = document.getElementById('folio-snap-container');
+      const mobileSheet = document.getElementById('mobile-retrieval-sheet');
+      const mobileSheetBtn = document.getElementById('btn-mobile-search-sheet');
+      const mobileSheetLabel = document.getElementById('mobile-search-sheet-label');
+      const mobileSheetBackdrop = document.getElementById('mobile-retrieval-backdrop');
+      const mobileSearchForm = document.getElementById('mobile-search-form') as HTMLFormElement | null;
+      const mobileSearchInput = document.getElementById('mobile-search-input') as HTMLInputElement | null;
+      const viewModeBtns = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('.mobile-view-mode-btn')
+      );
+
+      // Hoist all Folio overlay & bottom-sheet DOM references above any syncViewModeUi() invocation (avoids TDZ ReferenceError!)
+      const articleModal = document.getElementById('folio-article-modal');
+      const articleModalTitle = document.getElementById('folio-article-modal-title');
+      const articleModalBody = document.getElementById('folio-article-modal-body');
+      const closeArticleBtn = document.getElementById('btn-close-folio-article');
+
+      const commentsSheet = document.getElementById('folio-comments-sheet');
+      const commentsBackdrop = document.getElementById('comments-sheet-backdrop');
+      const commentsHeader = document.getElementById('comments-sheet-header');
+      const closeCommentsBtn = document.getElementById('btn-close-comments-sheet');
+      const commentsTitle = document.getElementById('comments-sheet-title');
+      const commentsList = document.getElementById('comments-sheet-list');
+      const commentsForm = document.getElementById('comments-sheet-form') as HTMLFormElement | null;
+      const commentsInput = document.getElementById('comments-sheet-input') as HTMLInputElement | null;
+      const commentsSubmit = document.getElementById('comments-sheet-submit') as HTMLButtonElement | null;
+      const commentsJsonEl = document.getElementById('folio-initial-comments-json');
+
+      type SheetCommentItem = {
+        author: string;
+        content: string;
+        replyTo?: string;
+        isAdmin?: boolean;
+        displayTime: string;
+      };
+
+      let commentsStore: Record<string, SheetCommentItem[]> = {};
+      if (commentsJsonEl?.textContent) {
+        try {
+          commentsStore = JSON.parse(commentsJsonEl.textContent);
+        } catch {
+          commentsStore = {};
+        }
+      }
+      let activeCommentsSlug = '';
+
+      let activeTag = mainEl?.dataset.initialTag || 'all';
+      let currentBrowsingMonth = mainEl?.dataset.initialMonth || '';
+      let isSmoothJumping = false;
+      let mobileViewMode: 'scroll' | 'folio' = 'scroll';
+      let savedListScrollY = 0;
+      let activeFolioSlug = '';
+
+      const VIEW_STORAGE_KEY = 'mrsong_mobile_view';
+      const desktopMedia = window.matchMedia('(min-width: 1024px)');
+
+      function pauseAllActiveMedia() {
+        document.querySelectorAll<HTMLMediaElement>('audio, video').forEach((media) => {
+          if (!media.paused) media.pause();
+        });
+      }
+
+      /* ==================== 1. Mobile Compact 4-Section Pill Filter Panel (02e Dark / 02f Light, Instant Apply) ==================== */
+      const mobileSheetIcon = document.getElementById('mobile-search-sheet-icon');
+      const mobileSheetDot = document.getElementById('mobile-search-sheet-dot');
+      const mobileTagPills = Array.from(document.querySelectorAll<HTMLButtonElement>('.mobile-tag-pill'));
+      const mobileTimePills = Array.from(document.querySelectorAll<HTMLButtonElement>('.mobile-time-pill'));
+      const mobileFilterResetBtn = document.getElementById('btn-mobile-filter-reset');
+      let activeMobileMonth = 'all';
+
+      function syncMobileFilterPills() {
+        mobileTagPills.forEach((btn) => {
+          const on = (btn.dataset.tag || 'all') === activeTag;
+          btn.classList.toggle('is-selected', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+        mobileTimePills.forEach((btn) => {
+          const on = (btn.dataset.month || 'all') === activeMobileMonth;
+          btn.classList.toggle('is-selected', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+        const hasFilter =
+          activeTag !== 'all' ||
+          activeMobileMonth !== 'all' ||
+          Boolean(mobileSearchInput?.value.trim());
+        mobileFilterResetBtn?.classList.toggle('is-active', hasFilter);
+        if (mobileSheetDot) mobileSheetDot.hidden = activeTag === 'all';
+      }
+
+      function setMobileSheetOpen(open: boolean) {
+        if (!mobileSheet || !mobileSheetBtn) return;
+        mobileSheetBtn.setAttribute('aria-expanded', String(open));
+        if (mobileSheetIcon) mobileSheetIcon.textContent = open ? 'close' : 'search';
+        if (open) {
+          document.documentElement.classList.add('is-mobile-filter-open');
+          syncMobileFilterPills();
+          openAnimatedOverlay(mobileSheet);
+        } else {
+          closeAnimatedOverlay(mobileSheet, 240, () => {
+            document.documentElement.classList.remove('is-mobile-filter-open');
+          });
+        }
+      }
+
+      mobileSheetBtn?.addEventListener('click', () => {
+        if (!mobileSheet) return;
+        const isOpen = !mobileSheet.hidden && mobileSheet.classList.contains('is-open');
+        setMobileSheetOpen(!isOpen);
+      });
+
+      mobileSheetBackdrop?.addEventListener('click', () => setMobileSheetOpen(false));
+
+      mobileSearchInput?.addEventListener('input', () => syncMobileFilterPills());
+
+      mobileSearchForm?.addEventListener('submit', (e) => {
+        const q = (mobileSearchInput?.value || '').trim();
+        if (!q) {
+          e.preventDefault();
+          setMobileSheetOpen(false);
+        }
+      });
+
+      function updateMobileSheetTrigger(tag: string) {
+        if (!mobileSheetBtn || !mobileSheetLabel) return;
+        const isFiltered = tag !== 'all';
+        mobileSheetLabel.textContent = isFiltered ? `#${tag} ▾` : '检索';
+        if (mobileSheetDot) mobileSheetDot.hidden = !isFiltered;
+        syncMobileFilterPills();
+      }
+
+      function highlightMobileMonthPill(_yearMonth: string) {
+        // Explicit user selection in #mobile-time-pills takes precedence
+      }
+
+      /* ==================== 2. Mobile Dual-Mode Switcher (列表 ⇄ 单屏，彻底归零视口滚动偏移) ==================== */
+      function findCurrentReadingSlugInList(): string {
+        if (window.scrollY <= 40) return '';
+        const items = Array.from(
+          document.querySelectorAll<HTMLElement>('#scroll-view-wrapper .timeline-item:not([hidden])')
+        );
+        for (const el of items) {
+          const rect = el.getBoundingClientRect();
+          if (rect.bottom > 110) {
+            return el.dataset.postSlug || '';
+          }
+        }
+        return '';
+      }
+
+      function paintViewModePill() {
+        const topHeader = document.getElementById('sanctuary-top-header');
+        const modeGroup = document.getElementById('mobile-view-mode-group');
+        if (modeGroup) {
+          modeGroup.setAttribute('data-active-mode', mobileViewMode);
+        }
+        document.querySelectorAll<HTMLButtonElement>('.mobile-view-mode-btn').forEach((btn) => {
+          const isActive = btn.dataset.viewMode === mobileViewMode;
+          btn.setAttribute('aria-pressed', String(isActive));
+          btn.style.backgroundColor = isActive ? '#163828' : 'transparent';
+          btn.style.color = isActive ? '#FFFFFF' : '#414844';
+        });
+
+        // Force iOS WebKit CoreAnimation compositor layer backing-store flush after scroll/lock transitions
+        if (modeGroup) {
+          modeGroup.style.transform = 'translateZ(0)';
+          modeGroup.style.opacity = '0.999';
+          void modeGroup.offsetHeight;
+          requestAnimationFrame(() => {
+            modeGroup.style.opacity = '';
+            modeGroup.style.transform = '';
+            if (topHeader) void topHeader.offsetHeight;
+          });
+        }
+      }
+      function snapFolioToSlug(slug: string) {
+        if (!folioSnapContainer) return;
+        const targetPage = slug
+          ? folioSnapContainer.querySelector<HTMLElement>(
+              `.folio-page:not([hidden])[data-post-slug="${CSS.escape(slug)}"]`
+            )
+          : folioSnapContainer.querySelector<HTMLElement>('.folio-page:not([hidden])');
+        folioSnapContainer.scrollTo({
+          top: targetPage ? targetPage.offsetTop : 0,
+          behavior: 'auto',
+        });
+      }
+
+      const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      const defaultThemeColor = themeColorMeta?.getAttribute('content') || '#FAF9F6';
+
+      function syncViewModeUi(handoffSlug = '', restoreListScroll = false) {
+        const isDesktop = desktopMedia.matches;
+        const showFolio = !isDesktop && mobileViewMode === 'folio';
+
+        if (showFolio) {
+          if (scrollWrapper) scrollWrapper.hidden = true;
+          timelineShell?.classList.remove('min-h-[100dvh]');
+          document.documentElement.classList.add('is-folio-mode');
+          themeColorMeta?.setAttribute('content', '#141715');
+          window.scrollTo(0, 0);
+          if (folioWrapper) folioWrapper.hidden = false;
+
+          if (handoffSlug) {
+            activeFolioSlug = handoffSlug;
+          }
+          snapFolioToSlug(activeFolioSlug);
+
+          // Guard against iOS momentum scroll tick & dynamic toolbar expansion firing right after switch
+          requestAnimationFrame(() => {
+            if (window.scrollY !== 0) window.scrollTo(0, 0);
+            snapFolioToSlug(activeFolioSlug);
+            paintViewModePill();
+          });
+        } else {
+          document.documentElement.classList.remove('is-folio-mode');
+          themeColorMeta?.setAttribute('content', defaultThemeColor);
+          timelineShell?.classList.add('min-h-[100dvh]');
+          if (folioWrapper) folioWrapper.hidden = true;
+          if (scrollWrapper) scrollWrapper.hidden = false;
+          closeArticleModal();
+          closeCommentsSheet();
+
+          if (restoreListScroll && savedListScrollY > 0) {
+            window.scrollTo(0, savedListScrollY);
+          }
+          requestAnimationFrame(() => {
+            paintViewModePill();
+          });
+        }
+
+        paintViewModePill();
+      }
+
+      function setMobileViewMode(nextMode: 'scroll' | 'folio', persist = true) {
+        if (mobileViewMode === nextMode) {
+          setMobileSheetOpen(false);
+          return;
+        }
+
+        pauseAllActiveMedia();
+        let handoffSlug = '';
+        const leavingListForFolio = mobileViewMode === 'scroll' && nextMode === 'folio';
+        const leavingFolioForList = mobileViewMode === 'folio' && nextMode === 'scroll';
+
+        if (leavingListForFolio && scrollWrapper && !scrollWrapper.hidden) {
+          savedListScrollY = window.scrollY;
+          handoffSlug = findCurrentReadingSlugInList();
+        }
+
+        mobileViewMode = nextMode;
+        setMobileSheetOpen(false);
+        syncViewModeUi(handoffSlug, leavingFolioForList);
+
+        if (persist) {
+          try {
+            localStorage.setItem(VIEW_STORAGE_KEY, nextMode);
+          } catch {
+            // Ignore storage quota errors
+          }
+          const url = new URL(window.location.href);
+          if (nextMode === 'folio') url.searchParams.set('view', 'folio');
+          else url.searchParams.delete('view');
+          window.history.replaceState({}, '', url);
+        }
+      }
+
+      viewModeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetMode = btn.dataset.viewMode === 'folio' ? 'folio' : 'scroll';
+          setMobileViewMode(targetMode, true);
+        });
+      });
+
+      desktopMedia.addEventListener('change', () => {
+        if (desktopMedia.matches) {
+          setMobileSheetOpen(false);
+          pauseAllActiveMedia();
+        }
+        syncViewModeUi();
+      });
+
+      /* ==================== 3. Smooth Scroll & Month Jumping (Both Scroll & Folio) ==================== */
+      function animateWindowScrollTo(targetY: number, durationMs = 680) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          window.scrollTo(0, targetY);
+          return;
+        }
+        const startY = window.scrollY;
+        const delta = targetY - startY;
+        if (Math.abs(delta) < 2) return;
+        isSmoothJumping = true;
+        const startTime = performance.now();
+
+        function step(now: number) {
+          const t = Math.min(1, (now - startTime) / durationMs);
+          const eased = 1 - Math.pow(1 - t, 5);
+          window.scrollTo(0, startY + delta * eased);
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            setTimeout(() => {
+              isSmoothJumping = false;
+            }, 80);
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
+      function scrollToMonthLatestPost(monthSectionId: string) {
+        const sec = document.getElementById(monthSectionId);
+        if (!sec) return;
+        const firstPost = sec.querySelector<HTMLElement>('.timeline-item:not([hidden])') || sec;
+        const anchorEl = sec.querySelector<HTMLElement>('.month-divider') || firstPost;
+        const rect = anchorEl.getBoundingClientRect();
+        const targetY = Math.max(0, window.scrollY + rect.top - 84);
+        animateWindowScrollTo(targetY, 680);
+      }
+
+      function scrollFolioToMonth(yearMonth: string) {
+        if (!folioSnapContainer || !yearMonth) return;
+        const targetPage =
+          folioSnapContainer.querySelector<HTMLElement>(
+            `.folio-page:not([hidden])[data-year-month="${CSS.escape(yearMonth)}"]`
+          ) || folioSnapContainer.querySelector<HTMLElement>('.folio-page:not([hidden])');
+        if (targetPage) {
+          folioSnapContainer.scrollTo({
+            top: targetPage.offsetTop,
+            behavior: 'smooth',
+          });
+        }
+      }
+
+      /* ==================== 4. Unified Tag Filtering & Drum Confirm/Reset ==================== */
+      function persistTagToUrl(tag: string) {
+        const url = new URL(window.location.href);
+        if (tag === 'all') url.searchParams.delete('tag');
+        else url.searchParams.set('tag', tag);
+        window.history.replaceState({}, '', url);
+      }
+
+      function applyTagFilter(nextTag: string, resetFolioScroll = true) {
+        if (nextTag !== activeTag) {
+          savedListScrollY = 0;
+        }
+        activeTag = nextTag;
+        updateMobileSheetTrigger(activeTag);
+        tagDrum.selectByData('tag', activeTag, false);
+
+        document.querySelectorAll<HTMLElement>('.tag-filter').forEach((chip) => {
+          const isActive = chip.dataset.tag === activeTag;
+          const countSpan = chip.querySelector('.tag-count');
+          const dot = chip.querySelector<HTMLElement>('.tag-active-dot');
+
+          chip.setAttribute('aria-pressed', String(isActive));
+          chip.classList.toggle('text-primary', isActive);
+          chip.classList.toggle('font-medium', isActive);
+          chip.classList.toggle('text-on-surface-variant', !isActive);
+          if (dot) dot.hidden = !isActive;
+          if (countSpan) {
+            countSpan.classList.toggle('text-primary', isActive);
+            countSpan.classList.toggle('text-on-surface-variant', !isActive);
+          }
+        });
+
+        // Filter List Timeline Cards
+        document.querySelectorAll<HTMLElement>('.timeline-item').forEach((item) => {
+          const tags = (item.dataset.tags || '').split(',').filter(Boolean);
+          const match = activeTag === 'all' || tags.includes(activeTag);
+          item.hidden = !match;
+        });
+
+        document.querySelectorAll<HTMLElement>('.month-group-section').forEach((sec) => {
+          const hasVisible = Array.from(sec.querySelectorAll<HTMLElement>('.timeline-item')).some(
+            (el) => !el.hidden
+          );
+          sec.hidden = !hasVisible;
+        });
+
+        // Filter Single-Screen Folio Pages & sync outer end-of-feed markers
+        let visibleFolioCount = 0;
+        document.querySelectorAll<HTMLElement>('.folio-page').forEach((page) => {
+          const tags = (page.dataset.tags || '').split(',').filter(Boolean);
+          const match = activeTag === 'all' || tags.includes(activeTag);
+          page.hidden = !match;
+          if (match) visibleFolioCount += 1;
+        });
+        const endMarker = document.getElementById('timeline-end-marker');
+        if (endMarker) endMarker.hidden = visibleFolioCount === 0;
+        const folioTopMarker = document.getElementById('folio-top-marker');
+        if (folioTopMarker) folioTopMarker.hidden = visibleFolioCount === 0;
+        const folioEndMarker = document.getElementById('folio-end-marker');
+        if (folioEndMarker) folioEndMarker.hidden = visibleFolioCount === 0;
+
+        if (resetFolioScroll && folioSnapContainer && !desktopMedia.matches && mobileViewMode === 'folio') {
+          pauseAllActiveMedia();
+          activeFolioSlug = '';
+          snapFolioToSlug('');
+        }
+      }
+
+      if (activeTag !== 'all') {
+        applyTagFilter(activeTag, false);
+      }
+
+      mobileTagPills.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetTag = btn.dataset.tag || 'all';
+          applyTagFilter(targetTag, activeMobileMonth === 'all');
+          persistTagToUrl(targetTag);
+          syncMobileFilterPills();
+        });
+      });
+
+      mobileTimePills.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetMonth = btn.dataset.month || 'all';
+          const targetSectionId = btn.dataset.target || '';
+          activeMobileMonth = targetMonth;
+          syncMobileFilterPills();
+          if (targetMonth === 'all') {
+            if (!desktopMedia.matches && mobileViewMode === 'folio' && folioSnapContainer) {
+              pauseAllActiveMedia();
+              const firstVisible = folioSnapContainer.querySelector<HTMLElement>('.folio-page:not([hidden])');
+              folioSnapContainer.scrollTo({
+                top: firstVisible ? firstVisible.offsetTop : 0,
+                behavior: 'smooth',
+              });
+            } else {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            return;
+          }
+          currentBrowsingMonth = targetMonth;
+          if (!desktopMedia.matches && mobileViewMode === 'folio') {
+            pauseAllActiveMedia();
+            scrollFolioToMonth(targetMonth);
+          } else {
+            const targetSec = document.getElementById(targetSectionId);
+            if (targetSec && !targetSec.hidden) {
+              scrollToMonthLatestPost(targetSectionId);
+            } else {
+              const firstVisibleSec = document.querySelector<HTMLElement>(
+                '.month-group-section:not([hidden])'
+              );
+              if (firstVisibleSec?.id) scrollToMonthLatestPost(firstVisibleSec.id);
+            }
+          }
+        });
+      });
+
+      mobileFilterResetBtn?.addEventListener('click', () => {
+        activeMobileMonth = 'all';
+        if (mobileSearchInput) mobileSearchInput.value = '';
+        applyTagFilter('all', true);
+        persistTagToUrl('all');
+        syncMobileFilterPills();
+        if (desktopMedia.matches || mobileViewMode === 'scroll') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      document.querySelectorAll<HTMLElement>('.tag-filter').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          applyTagFilter(chip.dataset.tag || 'all');
+          persistTagToUrl(activeTag);
+        });
+      });
+
+      /* ==================== 5. Folio Active Page Observer (Auto-Pause Offscreen Media + Sync Month) ==================== */
+      if (folioSnapContainer && 'IntersectionObserver' in window) {
+        const folioPages = Array.from(folioSnapContainer.querySelectorAll<HTMLElement>('.folio-page'));
+        const folioObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              const pageEl = entry.target as HTMLElement;
+              if (!entry.isIntersecting || entry.intersectionRatio < 0.55) {
+                pageEl.querySelectorAll<HTMLMediaElement>('audio, video').forEach((m) => {
+                  if (!m.paused) m.pause();
+                });
+              } else {
+                activeFolioSlug = pageEl.dataset.postSlug || '';
+                const ym = pageEl.dataset.yearMonth || '';
+                if (ym) {
+                  currentBrowsingMonth = ym;
+                  highlightMobileMonthPill(ym);
+                }
+              }
+            });
+          },
+          { root: folioSnapContainer, threshold: [0.2, 0.6] }
+        );
+        folioPages.forEach((p) => folioObserver.observe(p));
+
+        // Keep active Folio page strictly aligned when iOS Safari/Chrome expands or collapses toolbars
+        let isTouchingFolio = false;
+        folioSnapContainer.addEventListener(
+          'touchstart',
+          () => {
+            isTouchingFolio = true;
+          },
+          { passive: true }
+        );
+        const endFolioTouch = () => {
+          isTouchingFolio = false;
+        };
+        folioSnapContainer.addEventListener('touchend', endFolioTouch, { passive: true });
+        folioSnapContainer.addEventListener('touchcancel', endFolioTouch, { passive: true });
+
+        if ('ResizeObserver' in window) {
+          let lastFolioHeight = folioSnapContainer.clientHeight;
+          const ro = new ResizeObserver(() => {
+            if (desktopMedia.matches || mobileViewMode !== 'folio') return;
+            const nextH = folioSnapContainer.clientHeight;
+            if (nextH > 0 && nextH !== lastFolioHeight) {
+              lastFolioHeight = nextH;
+              if (!isTouchingFolio && activeFolioSlug) {
+                snapFolioToSlug(activeFolioSlug);
+              }
+            }
+          });
+          ro.observe(folioSnapContainer);
+        }
+      }
+
+      /* ==================== 6. Mobile Folio Full-Screen Article Reader Overlay (展卷 / 合卷) ==================== */
+      function openArticleModalFromPage(page: HTMLElement | null) {
+        const tpl = page?.querySelector<HTMLTemplateElement>('.folio-article-template');
+        if (!page || !tpl || !articleModal || !articleModalBody) return;
+        if (articleModalTitle) {
+          articleModalTitle.textContent = page.dataset.postTitle || '长文展卷';
+        }
+        articleModalBody.innerHTML = '';
+        articleModalBody.appendChild(tpl.content.cloneNode(true));
+        openAnimatedOverlay(articleModal);
+        articleModalBody.scrollTop = 0;
+      }
+
+      function closeArticleModal() {
+        if (!articleModal || (articleModal.hidden && !articleModal.classList.contains('is-open'))) return;
+        closeAnimatedOverlay(articleModal, 230, () => {
+          if (articleModalBody) articleModalBody.innerHTML = '';
+        });
+      }
+
+      // Bind both delegated click and clean touch-tap (immune to iOS scroll-snap deceleration swallowing first tap)
+      let tapStartX = 0;
+      let tapStartY = 0;
+      let tapTargetBtn: HTMLElement | null = null;
+
+      folioSnapContainer?.addEventListener(
+        'touchstart',
+        (e) => {
+          const target = e.target as HTMLElement | null;
+          const btn = target?.closest<HTMLElement>('.btn-open-folio-article, .open-comments-sheet') || null;
+          tapTargetBtn = btn;
+          if (btn && e.touches[0]) {
+            tapStartX = e.touches[0].clientX;
+            tapStartY = e.touches[0].clientY;
+          }
+        },
+        { passive: true }
+      );
+
+      folioSnapContainer?.addEventListener(
+        'touchend',
+        (e) => {
+          if (!tapTargetBtn || !e.changedTouches[0]) return;
+          const dx = Math.abs(e.changedTouches[0].clientX - tapStartX);
+          const dy = Math.abs(e.changedTouches[0].clientY - tapStartY);
+          const btn = tapTargetBtn;
+          tapTargetBtn = null;
+          if (dx < 12 && dy < 12) {
+            e.preventDefault();
+            if (btn.classList.contains('btn-open-folio-article')) {
+              openArticleModalFromPage(btn.closest<HTMLElement>('.folio-page'));
+            } else if (btn.classList.contains('open-comments-sheet')) {
+              openCommentsSheet(btn.dataset.postSlug || '');
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      document.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement | null;
+        const openBtn = target?.closest<HTMLElement>('.btn-open-folio-article');
+        if (openBtn) {
+          openArticleModalFromPage(openBtn.closest<HTMLElement>('.folio-page'));
+        }
+      });
+
+      closeArticleBtn?.addEventListener('click', closeArticleModal);
+
+      /* ==================== 7. Mobile Folio Half-Screen Comments Drawer (Bottom Sheet) ==================== */
+      function renderSheetComments(slug: string) {
+        renderFolioSheetComments(commentsList, commentsTitle, commentsStore[slug] || []);
+      }
+
+      function openCommentsSheet(slug: string) {
+        if (!commentsSheet || !slug) return;
+        activeCommentsSlug = slug;
+        renderSheetComments(slug);
+        openAnimatedOverlay(commentsSheet);
+      }
+
+      function closeCommentsSheet() {
+        if (!commentsSheet || (commentsSheet.hidden && !commentsSheet.classList.contains('is-open'))) return;
+        activeCommentsSlug = '';
+        closeAnimatedOverlay(commentsSheet, 250);
+      }
+
+      document.querySelectorAll<HTMLButtonElement>('.open-comments-sheet').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const slug = btn.dataset.postSlug || '';
+          openCommentsSheet(slug);
+        });
+      });
+
+      closeCommentsBtn?.addEventListener('click', closeCommentsSheet);
+      commentsBackdrop?.addEventListener('click', closeCommentsSheet);
+
+      // Pull-down gesture on drag handle header to dismiss Bottom Sheet
+      let sheetTouchStartY = 0;
+      commentsHeader?.addEventListener(
+        'touchstart',
+        (e) => {
+          sheetTouchStartY = e.changedTouches[0]?.clientY || 0;
+        },
+        { passive: true }
+      );
+      commentsHeader?.addEventListener(
+        'touchend',
+        (e) => {
+          const dy = (e.changedTouches[0]?.clientY || 0) - sheetTouchStartY;
+          if (dy > 42) closeCommentsSheet();
+        },
+        { passive: true }
+      );
+
+      // Keep store synchronized if user comments from Scroll mode
+      window.addEventListener('mrsong:comment-added', ((
+        e: CustomEvent<{
+          slug: string;
+          comment: { author: string; content: string; displayTime?: string; isAdmin?: boolean };
+          totalComments: number;
+        }>
+      ) => {
+        const { slug, comment } = e.detail || {};
+        if (!slug || !comment) return;
+        const list = commentsStore[slug] || [];
+        list.push({
+          author: comment.author,
+          content: comment.content,
+          isAdmin: comment.isAdmin,
+          displayTime: comment.displayTime || '刚刚',
+        });
+        commentsStore[slug] = list;
+        if (activeCommentsSlug === slug && commentsSheet && !commentsSheet.hidden) {
+          renderSheetComments(slug);
+        }
+      }) as EventListener);
+
+      commentsForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!activeCommentsSlug || !commentsInput) return;
+        const content = commentsInput.value.trim();
+        if (!content) return;
+
+        if (commentsSubmit) commentsSubmit.disabled = true;
+        try {
+          const res = await fetch(
+            `/api/interactions/${encodeURIComponent(activeCommentsSlug)}/comment`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ content }),
+            }
+          );
+          const data = await res.json();
+          if (res.ok && data.ok && data.comment) {
+            commentsInput.value = '';
+            const syncFn = (window as unknown as Record<string, unknown>)
+              .__mrsongAppendCommentAcrossSlug as
+              | ((
+                  s: string,
+                  c: { author: string; content: string; displayTime?: string; isAdmin?: boolean },
+                  total: number
+                ) => void)
+              | undefined;
+            if (syncFn) {
+              syncFn(activeCommentsSlug, data.comment, data.totalComments);
+            }
+            if (commentsList) {
+              commentsList.scrollTop = commentsList.scrollHeight;
+            }
+          }
+        } finally {
+          if (commentsSubmit) commentsSubmit.disabled = false;
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (mobileSheet && !mobileSheet.hidden) setMobileSheetOpen(false);
+          if (commentsSheet && !commentsSheet.hidden) closeCommentsSheet();
+          if (articleModal && !articleModal.hidden) closeArticleModal();
+        }
+      });
+
+      /* ==================== 8. Desktop Draggable Ink-Rail & 9-Item Monthly Wheel ==================== */
+      function bindInkRail(
+        railHit: HTMLElement | null,
+        thumb: HTMLElement | null,
+        getProgress: () => number,
+        setProgress: (p: number) => void
+      ): () => void {
+        if (!railHit || !thumb) return () => {};
+
+        function getMetrics() {
+          const pad = railHit!.dataset.compact === 'true' ? 4 : 0;
+          const thumbHeight = thumb!.offsetHeight || (pad ? 20 : 32);
+          const trackSpan = Math.max(0, railHit!.clientHeight - thumbHeight - pad * 2);
+          return { pad, thumbHeight, trackSpan };
+        }
+
+        function sync() {
+          if (thumb!.hidden) return;
+          const { pad, trackSpan } = getMetrics();
+          const progress = Math.max(0, Math.min(1, getProgress()));
+          thumb!.style.top = `${Math.round(pad + progress * trackSpan)}px`;
+          railHit!.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+        }
+
+        function updateFromClientY(clientY: number) {
+          if (thumb!.hidden) return;
+          const rect = railHit!.getBoundingClientRect();
+          const { pad, thumbHeight } = getMetrics();
+          const trackSpan = Math.max(1, rect.height - thumbHeight - pad * 2);
+          const offset = clientY - rect.top - pad - thumbHeight / 2;
+          const progress = Math.max(0, Math.min(1, offset / trackSpan));
+          setProgress(progress);
+          sync();
+        }
+
+        railHit.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          railHit.classList.add('is-dragging');
+          railHit.setPointerCapture?.(e.pointerId);
+          updateFromClientY(e.clientY);
+        });
+
+        railHit.addEventListener('pointermove', (e) => {
+          if (!railHit.classList.contains('is-dragging')) return;
+          updateFromClientY(e.clientY);
+        });
+
+        function stopDrag(e: PointerEvent) {
+          if (!railHit!.classList.contains('is-dragging')) return;
+          railHit!.classList.remove('is-dragging');
+          try {
+            railHit!.releasePointerCapture?.(e.pointerId);
+          } catch {
+            // Ignore
+          }
+        }
+
+        railHit.addEventListener('pointerup', stopDrag);
+        railHit.addEventListener('pointercancel', stopDrag);
+
+        railHit.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const step = e.key === 'ArrowDown' ? 0.12 : -0.12;
+            setProgress(Math.max(0, Math.min(1, getProgress() + step)));
+            sync();
+          }
+        });
+
+        sync();
+        return sync;
+      }
+
+      const sidebarTagViewport = document.getElementById('sidebar-tag-viewport');
+      sidebarTagViewport?.addEventListener(
+        'wheel',
+        (e) => {
+          if (Math.abs(e.deltaY) < 1) return;
+          if (sidebarTagViewport.scrollHeight <= sidebarTagViewport.clientHeight) return;
+          e.preventDefault();
+          sidebarTagViewport.scrollTop += e.deltaY;
+        },
+        { passive: false }
+      );
+
+      const syncTagRail = bindInkRail(
+        document.getElementById('tag-rail-hit'),
+        document.getElementById('tag-rail-thumb'),
+        () => {
+          if (!sidebarTagViewport) return 0;
+          const maxScroll = sidebarTagViewport.scrollHeight - sidebarTagViewport.clientHeight;
+          return maxScroll > 0 ? sidebarTagViewport.scrollTop / maxScroll : 0;
+        },
+        (progress) => {
+          if (!sidebarTagViewport) return;
+          const maxScroll = sidebarTagViewport.scrollHeight - sidebarTagViewport.clientHeight;
+          sidebarTagViewport.scrollTop = progress * Math.max(0, maxScroll);
+        }
+      );
+
+      sidebarTagViewport?.addEventListener('scroll', syncTagRail);
+
+      const wheelViewport = document.getElementById('month-wheel-viewport');
+      const isMonthCompactMode = wheelViewport?.dataset.compact === 'true';
+      const wheelItems = Array.from(document.querySelectorAll<HTMLElement>('.month-wheel-item'));
+      let focusedIdx = 0;
+      let syncMonthRail = () => {};
+
+      function updateWheelFocus(newIdx: number, scrollViewport = true) {
+        if (wheelItems.length === 0) return;
+        focusedIdx = Math.max(0, Math.min(wheelItems.length - 1, newIdx));
+
+        wheelItems.forEach((item, idx) => {
+          const dist = Math.abs(idx - focusedIdx);
+          const isFocused = dist === 0;
+          const dot = item.querySelector('.month-dot');
+          const inlineJump = item.querySelector<HTMLElement>('.month-jump-inline');
+          const isDifferentMonth = item.dataset.month !== currentBrowsingMonth;
+
+          let opacity = isMonthCompactMode ? '0.72' : '0.25';
+          if (dist === 0) opacity = '1';
+          else if (!isMonthCompactMode) {
+            if (dist === 1) opacity = '0.80';
+            else if (dist === 2) opacity = '0.60';
+            else if (dist === 3) opacity = '0.42';
+          }
+
+          item.style.opacity = opacity;
+          item.setAttribute('aria-current', isFocused ? 'true' : 'false');
+          item.classList.toggle('font-medium', isFocused);
+          item.classList.toggle('text-primary', isFocused);
+          item.classList.toggle('text-on-surface', !isFocused);
+
+          if (dot) {
+            dot.classList.toggle('w-1.5', isFocused);
+            dot.classList.toggle('h-1.5', isFocused);
+            dot.classList.toggle('bg-primary', isFocused);
+            dot.classList.toggle('w-1', !isFocused);
+            dot.classList.toggle('h-1', !isFocused);
+            dot.classList.toggle('bg-outline-variant', !isFocused);
+          }
+
+          if (inlineJump) {
+            if (isFocused && isDifferentMonth) {
+              inlineJump.hidden = false;
+              inlineJump.style.opacity = '1';
+            } else {
+              inlineJump.hidden = true;
+            }
+          }
+        });
+
+        if (scrollViewport && wheelViewport && !isMonthCompactMode) {
+          wheelViewport.scrollTo({
+            top: focusedIdx * 28,
+            behavior: 'smooth',
+          });
+        }
+        syncMonthRail();
+      }
+
+      syncMonthRail = bindInkRail(
+        document.getElementById('month-rail-hit'),
+        document.getElementById('month-rail-thumb'),
+        () => (wheelItems.length > 1 ? focusedIdx / (wheelItems.length - 1) : 0),
+        (progress) => {
+          const targetIdx = Math.round(progress * Math.max(0, wheelItems.length - 1));
+          if (targetIdx !== focusedIdx) {
+            updateWheelFocus(targetIdx, true);
+          }
+        }
+      );
+
+      wheelItems.forEach((item, idx) => {
+        const selectBtn = item.querySelector('.month-select-btn');
+        const inlineJump = item.querySelector<HTMLElement>('.month-jump-inline');
+
+        selectBtn?.addEventListener('click', () => {
+          if (item.dataset.month === currentBrowsingMonth && window.scrollY > 180) {
+            currentBrowsingMonth = '';
+          }
+          updateWheelFocus(idx, true);
+        });
+
+        inlineJump?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const targetMonth = item.dataset.month || '';
+          currentBrowsingMonth = targetMonth;
+          highlightMobileMonthPill(targetMonth);
+          inlineJump.style.opacity = '0';
+          setTimeout(() => {
+            inlineJump.hidden = true;
+          }, 180);
+
+          if (activeTag !== 'all') {
+            applyTagFilter('all');
+          }
+          scrollToMonthLatestPost(item.dataset.target || '');
+        });
+      });
+
+      let wheelCooldown = false;
+      wheelViewport?.addEventListener(
+        'wheel',
+        (e) => {
+          if (isMonthCompactMode || Math.abs(e.deltaY) < 3) return;
+          e.preventDefault();
+          if (wheelCooldown) return;
+          wheelCooldown = true;
+          const dir = e.deltaY > 0 ? 1 : -1;
+          updateWheelFocus(focusedIdx + dir, true);
+          setTimeout(() => {
+            wheelCooldown = false;
+          }, 90);
+        },
+        { passive: false }
+      );
+
+      // Reverse sync currentBrowsingMonth when scrolling main timeline in Scroll mode
+      const monthSections = Array.from(
+        document.querySelectorAll<HTMLElement>('.month-group-section')
+      );
+      if (monthSections.length > 0 && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            if (isSmoothJumping || (!desktopMedia.matches && mobileViewMode === 'folio')) return;
+            const visible = entries
+              .filter((e) => e.isIntersecting)
+              .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            if (visible[0]) {
+              const ym = (visible[0].target as HTMLElement).dataset.monthSection || '';
+              if (ym && ym !== currentBrowsingMonth) {
+                currentBrowsingMonth = ym;
+                highlightMobileMonthPill(ym);
+                const idx = wheelItems.findIndex((w) => w.dataset.month === ym);
+                if (idx !== -1) {
+                  updateWheelFocus(idx, true);
+                }
+              }
+            }
+          },
+          { rootMargin: '-90px 0px -65% 0px', threshold: 0 }
+        );
+        monthSections.forEach((sec) => observer.observe(sec));
+      }
+
+      // Hydrate preferred mobile view mode after all modals, sheets, and listeners are initialized
+      const urlMode = mainEl?.dataset.initialView;
+      let savedMode: string | null = null;
+      try {
+        savedMode = localStorage.getItem(VIEW_STORAGE_KEY);
+      } catch {
+        savedMode = null;
+      }
+      if (urlMode === 'folio' || savedMode === 'folio') {
+        mobileViewMode = 'folio';
+      }
+      syncViewModeUi();
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,340 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PROVIDER_DEFAULTS } from '../lib/storage/llm-providers';
+
+const PROVIDER_LABELS: Record<string, string> = {
+  deepseek: 'DeepSeek',
+  openai: 'OpenAI',
+  'google gemini': 'Google Gemini',
+  minimax_cn: 'MiniMax (国内)',
+  minimax: 'MiniMax (国际)',
+  qwen: '通义千问 (国际)',
+  qwen_cn: '通义千问 (国内)',
+  kimi: 'Kimi (国际)',
+  kimi_cn: 'Kimi (国内)',
+  glm: '智谱 GLM (国际)',
+  glm_cn: '智谱 GLM (国内)',
+  custom_openai: 'OpenAI 兼容接口',
+  custom_anthropic: 'Anthropic 兼容接口',
+};
+
+const detectedOrigin = `${Astro.url.protocol}//${Astro.url.host}`;
+const providerEntries = Object.entries(PROVIDER_DEFAULTS).map(([id, p]) => ({
+  id,
+  label: PROVIDER_LABELS[id] || id,
+  defaultBaseUrl: p.baseUrl,
+  defaultModel: p.defaultModel,
+}));
+const commonTimeZones = [
+  'Asia/Shanghai',
+  'Asia/Hong_Kong',
+  'Asia/Taipei',
+  'Asia/Tokyo',
+  'Asia/Singapore',
+  'Europe/London',
+  'Europe/Berlin',
+  'America/New_York',
+  'America/Los_Angeles',
+  'Australia/Sydney',
+  'UTC',
+];
+---
+
+<BaseLayout
+  title="欢迎使用 AnyMlog · 初始化向导"
+  description="AI 驱动写作的轻博客，对话即成文，数据自动备份至自有云盘。"
+  noindex={true}
+  isStudio={true}
+  bodyClass="bg-surface text-on-surface font-body antialiased selection:bg-secondary-container selection:text-on-secondary-container min-h-screen flex flex-col"
+>
+  <main class="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
+    <div class="w-full max-w-[560px] flex flex-col items-center gap-6">
+      <!-- Top Brand & Slogan -->
+      <header class="flex flex-col items-center text-center gap-2">
+        <div
+          class="w-9 h-9 rounded-md bg-accent text-on-primary flex items-center justify-center font-headline text-title-md leading-none select-none"
+          aria-hidden="true"
+        >
+          A
+        </div>
+        <h1 class="font-headline text-headline-md sm:text-headline-lg text-on-surface mt-1">
+          欢迎使用 AnyMlog
+        </h1>
+        <p class="font-body text-body-sm text-on-surface-variant">
+          AI 驱动写作的轻博客，对话即成文，数据自动备份至自有云盘。
+        </p>
+      </header>
+
+      <!-- Symmetric 3-Step Progress Bar -->
+      <nav aria-label="初始化步骤" class="w-full flex items-center gap-2 sm:gap-3 px-1">
+        <button type="button" data-step-nav="1" class="setup-step-indicator inline-flex items-center gap-1.5 shrink-0">
+          <span class="setup-step-dot w-6 h-6 rounded-full bg-primary text-on-primary font-mono text-[12px] flex items-center justify-center">1</span>
+          <span class="setup-step-label font-body text-[13px] font-medium text-on-surface">基础设置</span>
+        </button>
+        <div class="flex-1 h-px bg-outline-variant" aria-hidden="true"></div>
+        <button type="button" data-step-nav="2" class="setup-step-indicator inline-flex items-center gap-1.5 shrink-0">
+          <span class="setup-step-dot w-6 h-6 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-mono text-[12px] flex items-center justify-center">2</span>
+          <span class="setup-step-label font-body text-[13px] text-on-surface-variant">管理员密码</span>
+        </button>
+        <div class="flex-1 h-px bg-outline-variant" aria-hidden="true"></div>
+        <button type="button" data-step-nav="3" class="setup-step-indicator inline-flex items-center gap-1.5 shrink-0">
+          <span class="setup-step-dot w-6 h-6 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-mono text-[12px] flex items-center justify-center">3</span>
+          <span class="setup-step-label font-body text-[13px] text-on-surface-variant">AI 设置（选填）</span>
+        </button>
+      </nav>
+
+      <!-- Main Setup Card -->
+      <form
+        id="setup-wizard-form"
+        data-providers={JSON.stringify(providerEntries)}
+        class="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-7 flex flex-col gap-5"
+        novalidate
+      >
+        <!-- Step 1: 基础设置 -->
+        <section id="setup-step-1" class="setup-step-panel flex flex-col gap-5">
+          <div class="flex items-center justify-between pb-3.5 border-b border-outline-variant/80">
+            <h2 class="font-headline text-title-md text-on-surface">基础设置</h2>
+            <span class="px-2 py-0.5 rounded bg-secondary-container/60 font-mono text-[12px] text-primary">1 / 3</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-body text-label-md text-on-surface-variant">网站名称</span>
+              <input
+                id="setup-site-name"
+                type="text"
+                maxlength="32"
+                value="AnyMlog"
+                class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-[16px] sm:text-body-sm text-on-surface focus:outline-none focus:border-primary"
+              />
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-body text-label-md text-on-surface-variant">作者署名</span>
+              <input
+                id="setup-owner-name"
+                type="text"
+                maxlength="32"
+                value="AnyMlog"
+                class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-[16px] sm:text-body-sm text-on-surface focus:outline-none focus:border-primary"
+              />
+            </label>
+          </div>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">站点访问域名</span>
+            <input
+              id="setup-site-url"
+              type="url"
+              value={detectedOrigin}
+              placeholder="https://blog.example.com"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[16px] sm:text-[13px] text-on-surface focus:outline-none focus:border-primary"
+            />
+            <span class="font-body text-[12px] text-on-surface-variant">用于生成 OAuth 回调地址、分享链接与隐私政策页</span>
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">站点时区</span>
+            <select
+              id="setup-timezone"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-[16px] sm:text-body-sm text-on-surface focus:outline-none focus:border-primary"
+            >
+              {commonTimeZones.map((tz) => (
+                <option value={tz} selected={tz === 'Asia/Shanghai'}>{tz}</option>
+              ))}
+            </select>
+            <span class="font-body text-[12px] text-on-surface-variant">文章归档月份、定时备份与 AI 日期换算均跟随此时区</span>
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">联系邮箱（选填）</span>
+            <input
+              id="setup-contact-email"
+              type="email"
+              maxlength="120"
+              placeholder="you@example.com"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[16px] sm:text-[13px] text-on-surface focus:outline-none focus:border-primary"
+            />
+            <span class="font-body text-[12px] text-on-surface-variant">自动展示在公开的隐私政策与服务条款页中</span>
+          </label>
+
+          <div class="pt-3 border-t border-outline-variant/60 flex justify-end">
+            <button
+              id="btn-setup-next-1"
+              type="button"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-md bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+            >
+              下一步：设置管理员密码 →
+            </button>
+          </div>
+        </section>
+
+        <!-- Step 2: 管理员密码 -->
+        <section id="setup-step-2" hidden class="setup-step-panel flex flex-col gap-5">
+          <div class="flex items-center justify-between pb-3.5 border-b border-outline-variant/80">
+            <h2 class="font-headline text-title-md text-on-surface">管理员密码</h2>
+            <span class="px-2 py-0.5 rounded bg-secondary-container/60 font-mono text-[12px] text-primary">2 / 3</span>
+          </div>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">管理员密码</span>
+            <input
+              id="setup-admin-password"
+              type="password"
+              autocomplete="new-password"
+              placeholder="至少 8 位字符"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[16px] sm:text-body-sm text-on-surface focus:outline-none focus:border-primary"
+            />
+            <span class="font-body text-[12px] text-on-surface-variant">建议使用字母与数字组合，最少 8 位</span>
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">确认管理员密码</span>
+            <input
+              id="setup-admin-password-confirm"
+              type="password"
+              autocomplete="new-password"
+              placeholder="再次输入管理员密码"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[16px] sm:text-body-sm text-on-surface focus:outline-none focus:border-primary"
+            />
+          </label>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="setup-studio-path" class="font-body text-label-md text-on-surface-variant">
+                后台管理路径（选填）
+              </label>
+              <button
+                id="btn-setup-random-path"
+                type="button"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant bg-surface-container-low font-body text-[12px] text-primary hover:border-primary transition-colors"
+              >
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">casino</span>
+                <span>随机生成</span>
+              </button>
+            </div>
+            <div class="flex items-stretch rounded-md border border-outline-variant bg-surface-container-lowest overflow-hidden focus-within:border-primary">
+              <span class="inline-flex items-center px-3 bg-surface-container-low border-r border-outline-variant font-mono text-body-sm text-on-surface-variant select-none">/</span>
+              <input
+                id="setup-studio-path"
+                type="text"
+                maxlength="32"
+                value="studio"
+                class="flex-1 min-w-0 h-10 px-3 bg-transparent border-0 font-mono text-[16px] sm:text-[13px] text-on-surface focus:outline-none"
+              />
+            </div>
+            <span class="font-body text-[12px] text-on-surface-variant">自定义路径可隐藏默认 /studio 入口，仅支持小写字母、数字、-、_</span>
+          </div>
+
+          <div class="pt-3 border-t border-outline-variant/60 flex flex-col-reverse sm:flex-row items-center justify-between gap-2.5">
+            <button
+              id="btn-setup-prev-2"
+              type="button"
+              class="w-full sm:w-auto px-4 py-2 rounded-md border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+            >
+              ← 上一步
+            </button>
+            <button
+              id="btn-setup-next-2"
+              type="button"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-md bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+            >
+              下一步：AI 设置 →
+            </button>
+          </div>
+        </section>
+
+        <!-- Step 3: AI 设置（选填） -->
+        <section id="setup-step-3" hidden class="setup-step-panel flex flex-col gap-5">
+          <div class="flex items-center justify-between pb-3.5 border-b border-outline-variant/80">
+            <h2 class="font-headline text-title-md text-on-surface">AI 设置（选填）</h2>
+            <span class="px-2 py-0.5 rounded bg-secondary-container/60 font-mono text-[12px] text-primary">3 / 3</span>
+          </div>
+
+          <div class="px-3.5 py-2.5 rounded-md bg-secondary-container/50 border border-primary/15 font-body text-[13px] leading-relaxed text-on-surface">
+            通过对话即可写博客，把你的碎片想法理顺成文。暂未准备大模型 API 也可先跳过，后续随时在后台配置。
+          </div>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">模型服务商</span>
+            <select
+              id="setup-llm-provider"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-[16px] sm:text-body-sm text-on-surface focus:outline-none focus:border-primary"
+            >
+              {providerEntries.map((p) => (
+                <option value={p.id}>{p.label}</option>
+              ))}
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">API Base URL</span>
+            <input
+              id="setup-llm-baseurl"
+              type="url"
+              placeholder="https://api.openai.com/v1"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[16px] sm:text-[13px] text-on-surface focus:outline-none focus:border-primary"
+            />
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">模型名称</span>
+            <input
+              id="setup-llm-model"
+              type="text"
+              placeholder="deepseek-chat / gpt-4o"
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[16px] sm:text-[13px] text-on-surface focus:outline-none focus:border-primary"
+            />
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-label-md text-on-surface-variant">API Key</span>
+            <input
+              id="setup-llm-apikey"
+              type="password"
+              autocomplete="new-password"
+              placeholder="sk-..."
+              class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[16px] sm:text-[13px] text-on-surface focus:outline-none focus:border-primary"
+            />
+          </label>
+
+          <div class="pt-3 border-t border-outline-variant/60 flex flex-col-reverse sm:flex-row items-center justify-between gap-2.5">
+            <button
+              id="btn-setup-prev-3"
+              type="button"
+              class="w-full sm:w-auto px-4 py-2 rounded-md border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+            >
+              ← 上一步
+            </button>
+            <div class="w-full sm:w-auto flex flex-col sm:flex-row items-center gap-2.5">
+              <button
+                id="btn-setup-skip-finish"
+                type="button"
+                class="w-full sm:w-auto px-4 py-2 rounded-md border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+              >
+                跳过，直接完成
+              </button>
+              <button
+                id="btn-setup-finish"
+                type="submit"
+                class="w-full sm:w-auto px-5 py-2.5 rounded-md bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+              >
+                完成初始化并进入后台
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <p id="setup-error-banner" hidden role="alert" class="font-body text-body-sm text-accent text-center"></p>
+      </form>
+
+      <p class="font-body text-[12px] text-on-surface-variant text-center">
+        以上所有设置完成后，均可随时在后台管理页自由修改。
+      </p>
+    </div>
+  </main>
+
+  <script>
+    import { initSetupWizard } from '../scripts/setup-wizard';
+    initSetupWizard();
+  </script>
+</BaseLayout>

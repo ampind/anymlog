@@ -1,0 +1,507 @@
+---
+import { toShanghaiDateParts } from '../../lib/storage/posts-repo';
+import type { AccessControlAdminView, BannedIpEntry, GuestsData } from '../../lib/storage/types';
+
+interface Props {
+  guestsData: GuestsData;
+  accessControl: AccessControlAdminView;
+}
+
+const { guestsData, accessControl } = Astro.props;
+const activeMode = accessControl.mode;
+const bannedIps = guestsData.bannedIps || [];
+
+function formatAdminDate(iso: string): string {
+  const { year, month, day, hour, minute } = toShanghaiDateParts(iso);
+  return `${year}-${month}-${day} ${hour}:${minute}`;
+}
+
+function formatBannedReason(entry: BannedIpEntry): string {
+  if (entry.triggerReason) return entry.triggerReason;
+  if (entry.reasonName) return `曾填「${entry.reasonName}」`;
+  return '';
+}
+---
+
+<section
+  id="view-guests"
+  hidden
+  data-active-access-mode={activeMode}
+  class="studio-view flex flex-col gap-gutter-lg"
+  aria-labelledby="guests-title"
+>
+  <!-- 1. 页头 -->
+  <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+    <h1 id="guests-title" class="font-headline text-[22px] leading-snug text-on-surface">
+      访问准入限制
+    </h1>
+    <span class="font-body text-label-md text-on-surface-variant">
+      三种访问方式严格互斥，切换或更新暗号后旧通行证即时失效
+    </span>
+  </div>
+
+  <!-- 2. 顶部核心卡片：访问方式三选一（水平三栏单选卡片组，移动端按 Stitch v11 04e 保持 3 等分紧凑卡） -->
+  <div role="radiogroup" aria-label="访问准入方式" class="grid grid-cols-3 gap-2 md:gap-gutter-md">
+    <!-- ① 访客白名单 -->
+    <button
+      type="button"
+      role="radio"
+      aria-checked={activeMode === 'whitelist' ? 'true' : 'false'}
+      data-access-mode="whitelist"
+      class:list={[
+        'access-mode-card text-left rounded-md border p-2.5 md:p-gutter-md flex flex-col gap-1 md:gap-gutter-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary',
+        activeMode === 'whitelist'
+          ? 'border-primary bg-secondary-container/35 md:bg-surface-container-lowest'
+          : 'border-outline-variant bg-surface-container-lowest md:bg-surface-container-low hover:border-primary/60',
+      ]}
+    >
+      <div class="flex items-center justify-between gap-gutter-xs">
+        <div class="flex items-center gap-gutter-xs min-w-0">
+          <span class="font-headline text-[14px] md:text-title-md text-on-surface truncate">
+            <span class="hidden md:inline">① </span>访客白名单
+          </span>
+          <span
+            id="card-whitelist-count-pill"
+            class="hidden md:inline-block px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-mono text-[11px] text-on-surface-variant tabular-nums shrink-0"
+          >
+            {guestsData.whitelist.length} 位 · 需审批
+          </span>
+        </div>
+        <span
+          class:list={[
+            'mode-active-badge items-center gap-1.5 font-body text-[12px] text-primary shrink-0',
+            activeMode === 'whitelist' ? 'inline-flex' : 'hidden',
+          ]}
+        >
+          <span class="w-2 h-2 md:w-1.5 md:h-1.5 rounded-full bg-primary" aria-hidden="true" />
+          <span class="hidden md:inline">当前生效</span>
+        </span>
+      </div>
+      <p class="md:hidden font-body text-[11px] text-on-surface-variant">名字验证</p>
+      <p class="hidden md:block font-body text-label-md text-on-surface-variant leading-relaxed">
+        凭白名单名字验证访问，未在名单内的访客可提交申请候审
+      </p>
+    </button>
+
+    <!-- ② 通行暗号 -->
+    <button
+      type="button"
+      role="radio"
+      aria-checked={activeMode === 'passcode' ? 'true' : 'false'}
+      data-access-mode="passcode"
+      class:list={[
+        'access-mode-card text-left rounded-md border p-2.5 md:p-gutter-md flex flex-col gap-1 md:gap-gutter-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary',
+        activeMode === 'passcode'
+          ? 'border-primary bg-secondary-container/35 md:bg-surface-container-lowest'
+          : 'border-outline-variant bg-surface-container-lowest md:bg-surface-container-low hover:border-primary/60',
+      ]}
+    >
+      <div class="flex items-center justify-between gap-gutter-xs">
+        <span class="font-headline text-[14px] md:text-title-md text-on-surface truncate">
+          <span class="hidden md:inline">② </span>通行暗号
+        </span>
+        <span
+          class:list={[
+            'mode-active-badge items-center gap-1.5 font-body text-[12px] text-primary shrink-0',
+            activeMode === 'passcode' ? 'inline-flex' : 'hidden',
+          ]}
+        >
+          <span class="w-2 h-2 md:w-1.5 md:h-1.5 rounded-full bg-primary" aria-hidden="true" />
+          <span class="hidden md:inline">当前生效</span>
+        </span>
+      </div>
+      <p class="md:hidden font-body text-[11px] text-on-surface-variant">周期口令</p>
+      <p class="hidden md:block font-body text-label-md text-on-surface-variant leading-relaxed">
+        凭统一通行暗号访问，适合社群定期轮换，不开放访客申请
+      </p>
+    </button>
+
+    <!-- ③ 敞门开放 -->
+    <button
+      type="button"
+      role="radio"
+      aria-checked={activeMode === 'open' ? 'true' : 'false'}
+      data-access-mode="open"
+      class:list={[
+        'access-mode-card text-left rounded-md border p-2.5 md:p-gutter-md flex flex-col gap-1 md:gap-gutter-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary',
+        activeMode === 'open'
+          ? 'border-primary bg-secondary-container/35 md:bg-surface-container-lowest'
+          : 'border-outline-variant bg-surface-container-lowest md:bg-surface-container-low hover:border-primary/60',
+      ]}
+    >
+      <div class="flex items-center justify-between gap-gutter-xs">
+        <span class="font-headline text-[14px] md:text-title-md text-on-surface truncate">
+          <span class="hidden md:inline">③ </span>免密开放
+        </span>
+        <span
+          class:list={[
+            'mode-active-badge items-center gap-1.5 font-body text-[12px] text-primary shrink-0',
+            activeMode === 'open' ? 'inline-flex' : 'hidden',
+          ]}
+        >
+          <span class="w-2 h-2 md:w-1.5 md:h-1.5 rounded-full bg-primary" aria-hidden="true" />
+          <span class="hidden md:inline">当前生效</span>
+        </span>
+      </div>
+      <p class="md:hidden font-body text-[11px] text-on-surface-variant">静默防爬</p>
+      <p class="hidden md:block font-body text-label-md text-on-surface-variant leading-relaxed">
+        免密直达文章阅读，开启站内静默防爬保护，允许共鸣点赞、默认关闭访客留言
+      </p>
+    </button>
+  </div>
+
+  <!-- ==================== 3A. 仅在「通行暗号」模式展示的配置面板 ==================== -->
+  <div
+    id="panel-passcode-config"
+    hidden={activeMode !== 'passcode'}
+    class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+  >
+    <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+      <h2 class="font-headline text-[18px] leading-snug text-on-surface">当前通行暗号</h2>
+      <span id="passcode-meta-label" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+        版本 v{accessControl.passcodeVersion} · 更新于 {formatAdminDate(accessControl.passcodeUpdatedAt)}
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-gutter-sm">
+      <div class="relative flex-1 min-w-[240px]">
+        <input
+          id="studio-passcode-input"
+          type="text"
+          maxlength="48"
+          autocomplete="off"
+          data-1p-ignore="true"
+          data-lpignore="true"
+          data-bwignore="true"
+          data-form-type="other"
+          value={accessControl.passcode}
+          aria-label="当前通行暗号"
+          class="w-full h-10 pl-gutter-md pr-9 bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+        />
+        <button
+          id="btn-toggle-passcode-eye"
+          type="button"
+          aria-label="切换暗号显隐"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors focus:outline-none"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+        </button>
+      </div>
+      <button
+        id="btn-copy-passcode"
+        type="button"
+        class="h-10 inline-flex items-center gap-1.5 px-gutter-md rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors shrink-0 focus:outline-none"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+        <span>一键复制</span>
+      </button>
+      <button
+        id="btn-update-passcode"
+        type="button"
+        class="h-10 inline-flex items-center px-gutter-lg rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors shrink-0 focus:outline-none"
+      >
+        <span>更新暗号</span>
+      </button>
+    </div>
+
+    <div class="pt-gutter-sm border-t border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+      <p class="font-body text-label-md text-on-surface-variant leading-relaxed min-w-0">
+        修改并保存新暗号后，此前已通过旧暗号进入的所有浏览器会话将立即失效。<br class="hidden sm:inline" />
+        原有的「故人白名单（<span class="preserved-whitelist-count tabular-nums">{guestsData.whitelist.length}</span> 位）」已妥善保留，切回白名单模式即可恢复。
+      </p>
+      <div class="flex items-center gap-gutter-md shrink-0 self-end sm:self-auto">
+        <span id="passcode-action-feedback" class="font-body text-label-md text-primary" />
+        <button
+          type="button"
+          hidden={bannedIps.length === 0}
+          aria-expanded="false"
+          class="btn-toggle-shared-banned font-body text-label-md text-primary hover:underline underline-offset-4 transition-colors tabular-nums"
+        >
+          已封禁 {bannedIps.length} 个 IP ▾
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3B. 仅在「敞门开放」模式展示的防爬防线面板 ==================== -->
+  <div
+    id="panel-anticrawl-config"
+    hidden={activeMode !== 'open'}
+    class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+  >
+    <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+      <h2 class="font-headline text-[18px] leading-snug text-on-surface">免密开放与防爬防线</h2>
+      <span class="inline-flex items-center gap-1.5 font-body text-label-md text-primary">
+        <span class="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
+        <span>静默防护运行中</span>
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 border border-outline-variant rounded bg-surface-container-lowest divide-y md:divide-y-0 divide-outline-variant">
+      <div class="px-gutter-md py-gutter-sm md:border-b md:border-r border-outline-variant flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">check_circle</span>
+        <span class="font-body text-body-sm text-on-surface">WebCrypto 静默算力校验（拦截脚本与抓页工具）</span>
+      </div>
+      <div class="px-gutter-md py-gutter-sm md:border-b border-outline-variant flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">check_circle</span>
+        <span class="font-body text-body-sm text-on-surface">AI 爬虫与无头浏览器特征拒绝</span>
+      </div>
+      <div class="px-gutter-md py-gutter-sm md:border-r border-outline-variant flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">check_circle</span>
+        <span class="font-body text-body-sm text-on-surface">隐形蜜罐链接自动封禁 IP</span>
+      </div>
+      <div class="px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">check_circle</span>
+        <span class="font-body text-body-sm text-on-surface">单 IP 批量翻页速率限制</span>
+      </div>
+    </div>
+
+    <label class="px-gutter-md py-gutter-sm rounded border border-outline-variant bg-surface-container-lowest flex items-start gap-gutter-sm cursor-pointer select-none">
+      <input
+        id="chk-open-direct-timeline"
+        type="checkbox"
+        checked={Boolean(accessControl.openDirectToTimeline)}
+        class="mt-0.5 w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-0"
+      />
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <span class="font-body text-body-sm font-medium text-on-surface">
+          访问站点根域名时直接进入列表页（跳过欢迎页）
+        </span>
+        <span class="font-body text-[12px] text-on-surface-variant leading-relaxed">
+          默认关闭（先展示欢迎页）。开启后，访客打开根域名将跳过欢迎页直接进入时间线列表，站内防爬保护依然正常生效。
+        </span>
+      </div>
+    </label>
+
+    <label class="px-gutter-md py-gutter-sm rounded border border-outline-variant bg-surface-container-lowest flex items-start gap-gutter-sm cursor-pointer select-none">
+      <input
+        id="chk-open-allow-indexing"
+        type="checkbox"
+        checked={Boolean(accessControl.allowSearchIndexing)}
+        class="mt-0.5 w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-0"
+      />
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <span class="font-body text-body-sm font-medium text-on-surface">
+          允许搜索引擎与 AI 引擎收录公开内容（SEO / GEO）
+        </span>
+        <span class="font-body text-[12px] text-on-surface-variant leading-relaxed">
+          默认关闭（全站 noindex）。开启后仅在免密开放模式下对公开文章放行正规搜索与 AI 检索爬虫，并启用 /sitemap.xml 与 /llms.txt；私密帖、搜索页与后台永远保持 noindex 且不可见。
+        </span>
+      </div>
+    </label>
+
+    <div class="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+      <span class="font-body text-label-md text-on-surface-variant">
+        访客点开文章链接静默校验后直接阅读 · 允许共鸣点赞 · 已关闭访客新留言
+      </span>
+      <button
+        type="button"
+        hidden={bannedIps.length === 0}
+        aria-expanded="false"
+        class="btn-toggle-shared-banned font-body text-label-md text-primary hover:underline underline-offset-4 transition-colors tabular-nums"
+      >
+        已自动/手动封禁 {bannedIps.length} 个 IP ▾
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 3C. 仅在「故人白名单」模式展示的申请与名册面板 ==================== -->
+  <div
+    id="panel-whitelist-config"
+    hidden={activeMode !== 'whitelist'}
+    class="flex flex-col gap-gutter-lg"
+  >
+    <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <h2 class="font-headline text-title-lg text-on-surface">待审核 · 访客申请</h2>
+        <div class="flex items-center gap-gutter-md">
+          <span id="pending-count-label" class="font-mono text-mono-sm text-accent tabular-nums">
+            {guestsData.pendingKnocks.length} 条待审
+          </span>
+          <button
+            id="btn-ignore-all"
+            type="button"
+            hidden={guestsData.pendingKnocks.length === 0}
+            class="px-gutter-sm py-0.5 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors"
+          >
+            全部忽略
+          </button>
+        </div>
+      </div>
+
+      <ul id="pending-list" class="divide-y divide-outline-variant">
+        {
+          guestsData.pendingKnocks.length === 0 ? (
+            <li class="py-gutter-md font-body text-body-sm text-on-surface-variant">
+              暂无待审核的访客申请。
+            </li>
+          ) : (
+            guestsData.pendingKnocks.map((knk) => (
+              <li
+                class="py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
+                data-knock-id={knk.id}
+                data-knock-ip={knk.ip || ''}
+              >
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="guest-name font-body font-medium text-title-md text-on-surface">
+                      {knk.name}
+                    </span>
+                    {knk.count > 1 && (
+                      <span class="px-1.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant font-body text-label-md text-on-surface-variant tabular-nums">
+                        申请 {knk.count} 次
+                      </span>
+                    )}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                    <span>{formatAdminDate(knk.knockedAt)} 申请</span>
+                    <span aria-hidden="true">·</span>
+                    <span class="font-body">{knk.region || '未知地域'}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{knk.ip || '未记录 IP'}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  {knk.ip && (
+                    <button
+                      type="button"
+                      class="btn-ban-ip px-gutter-xs py-gutter-xs font-body text-label-md text-on-surface-variant hover:text-accent transition-colors"
+                    >
+                      封禁 IP
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    class="btn-ignore-knock px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-on-surface transition-colors"
+                  >
+                    忽略
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-approve-knock px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+                  >
+                    放行
+                  </button>
+                </div>
+              </li>
+            ))
+          )
+        }
+      </ul>
+
+      <div class="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+        <p class="font-body text-label-md text-on-surface-variant opacity-80">
+          已开启防刷保护：单 IP 每小时限申请 3 次，同名或异常高频请求将自动合并拦截。
+        </p>
+        <button
+          id="btn-toggle-banned-ips"
+          type="button"
+          hidden={bannedIps.length === 0}
+          aria-expanded="false"
+          class="btn-toggle-shared-banned font-mono text-label-md text-on-surface-variant hover:text-accent transition-colors tabular-nums"
+        >
+          已封禁 {bannedIps.length} 个 IP ▾
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <h2 class="font-headline text-title-lg text-on-surface">已通过 · 访客白名单</h2>
+        <span id="whitelist-count-label" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+          {guestsData.whitelist.length} 位访客
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <form id="manual-add-guest-form" class="flex-1 flex flex-wrap items-center gap-gutter-sm">
+          <input
+            id="manual-guest-name"
+            type="text"
+            placeholder="输入中英文名字（如：陆远 / Claire）"
+            class="flex-1 min-w-[200px] h-9 px-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
+          />
+          <button
+            type="submit"
+            class="h-9 px-gutter-md rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors shrink-0"
+          >
+            直接添入名册
+          </button>
+        </form>
+        <input
+          id="whitelist-filter-input"
+          type="text"
+          placeholder="搜索白名单名字..."
+          class="w-44 h-9 px-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:border-primary"
+        />
+      </div>
+
+      <ul id="whitelist-list" class="divide-y divide-outline-variant">
+        {
+          guestsData.whitelist.map((g) => (
+            <li
+              class="whitelist-row py-gutter-sm flex items-center justify-between gap-gutter-md"
+              data-guest-name={g.name}
+            >
+              <div class="flex items-center gap-gutter-md">
+                <span class="font-body font-medium text-body-md text-on-surface">{g.name}</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant">
+                  {g.addedAt.slice(0, 10)} 加入
+                </span>
+              </div>
+              <button
+                type="button"
+                class="btn-remove-guest px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-accent hover:border-accent transition-colors"
+              >
+                移除
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+
+  <!-- 共享折叠展开的封禁 IP 清单（跟随当前激活模式面板在底部展开） -->
+  <div
+    id="banned-ips-drawer"
+    hidden
+    class="rounded-md bg-surface-container-lowest border border-outline-variant px-gutter-md"
+  >
+    <ul id="banned-ips-list" class="divide-y divide-outline-variant">
+      {
+        bannedIps.map((b) => {
+          const reason = formatBannedReason(b);
+          return (
+            <li
+              class="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm"
+              data-banned-ip={b.ip}
+            >
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                <span class="text-on-surface">{b.ip}</span>
+                {b.region && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span class="font-body">{b.region}</span>
+                  </>
+                )}
+                {reason && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span class="font-body text-label-md">{reason}</span>
+                  </>
+                )}
+              </div>
+              <button
+                type="button"
+                class="btn-unban-ip font-body text-label-md text-primary hover:underline underline-offset-4 shrink-0"
+              >
+                解除封禁
+              </button>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</section>

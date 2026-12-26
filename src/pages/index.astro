@@ -1,0 +1,432 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LivingBranchArt from '../components/porch/LivingBranchArt.astro';
+import { createOpenPassChallenge } from '../lib/auth/anti-crawler';
+import { createPorchVisitChallenge, sanitizeInternalRedirect } from '../lib/auth/porch-guard';
+import { getClientIp } from '../lib/auth/rate-limit';
+import { getPublicSiteUrl } from '../lib/env';
+import { createDefaultSiteConfig, interpolateSiteCopy } from '../lib/storage/site-config-repo';
+import { BUILT_IN_THEMES } from '../lib/storage/themes-repo';
+
+const accessMode = Astro.locals.accessMode || 'whitelist';
+if (accessMode === 'open' && Astro.locals.openDirectToTimeline) {
+  return Astro.redirect('/timeline', 302);
+}
+const site = Astro.locals.siteConfig || createDefaultSiteConfig();
+const activeTheme = Astro.locals.activeTheme || BUILT_IN_THEMES[0];
+const porchLayout = activeTheme.porchLayout || 'classic-branch';
+const isSplit = porchLayout === 'split-editorial';
+const isCard = porchLayout === 'centered-card';
+const isMinimal = porchLayout === 'minimal-blank';
+const showBranchArt =
+  porchLayout === 'classic-branch' && activeTheme.porchArt?.mode !== 'none';
+const editorialCoverUrl =
+  activeTheme.porchArt?.imageUrl || '/themes/warm-editorial-cover.jpg';
+
+const copyVars = { siteName: site.siteName, ownerName: site.ownerName };
+const t = (tpl: string) => interpolateSiteCopy(tpl, copyVars);
+const taglineText = t(site.porch.tagline);
+const verifyPromptLines = t(site.porch.verifyPrompt).split('\n').filter(Boolean);
+const knockPromptText = t(site.porch.knockPrompt);
+const knockReceiptText = t(site.porch.knockReceipt);
+const passcodePromptText = t(site.porch.passcodePrompt);
+const welcomeTemplate = site.porch.welcomeBack
+  .replace(/\{siteName\}/g, site.siteName)
+  .replace(/\{ownerName\}/g, site.ownerName);
+
+const sealChar = Array.from(site.sealText || '松')[0] || '松';
+const sealImage = site.sealImage || null;
+
+const hasActivePass = Boolean(Astro.locals.guestName);
+const rememberedDisplayFriend = Astro.locals.isAdmin
+  ? site.ownerName
+  : Astro.locals.displayGuestName || '';
+const rawRedirect = Astro.url.searchParams.get('redirect') || '';
+const safeRedirect = sanitizeInternalRedirect(rawRedirect, '/timeline');
+const clientIp = getClientIp(Astro.request, Astro.clientAddress);
+const porchChallenge =
+  accessMode === 'open'
+    ? createOpenPassChallenge(clientIp)
+    : createPorchVisitChallenge(clientIp);
+
+const sealBoxClass = isMinimal
+  ? 'w-9 h-9 rounded border border-on-surface/20 bg-surface text-on-surface flex items-center justify-center mb-gutter-lg select-none'
+  : isCard
+    ? 'w-9 h-9 rounded bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mb-gutter-lg select-none'
+    : 'w-8 h-8 rounded-sm bg-accent text-on-primary flex items-center justify-center mb-gutter-lg select-none';
+const porchPageTitle = site.seoSubtitle ? `${site.siteName} · ${site.seoSubtitle}` : site.siteName;
+const porchDescription = site.seoDescription || taglineText;
+const siteOrigin = getPublicSiteUrl(Astro.url);
+const homeJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: site.siteName,
+      url: siteOrigin,
+      description: porchDescription,
+      inLanguage: 'zh-CN',
+    },
+    {
+      '@type': 'Person',
+      name: site.ownerName,
+      url: siteOrigin,
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={porchPageTitle}
+  description={porchDescription}
+  canonicalPath="/"
+  ogImage={isSplit ? editorialCoverUrl : undefined}
+  jsonLd={homeJsonLd}
+  bodyClass="bg-surface text-on-surface antialiased selection:bg-secondary-container selection:text-on-secondary-container relative overflow-x-hidden"
+>
+  <!-- 完整门廊空间容器（支持 4 套内置门廊骨架，推门时整体随景深退开） -->
+  <div id="porch-scene" class="porch-push-through relative min-h-screen w-full overflow-hidden">
+    {showBranchArt && <LivingBranchArt />}
+
+    <main
+      id="porch-root"
+      data-access-mode={accessMode}
+      data-porch-layout={porchLayout}
+      data-has-active-pass={hasActivePass ? 'true' : 'false'}
+      data-remembered-friend={rememberedDisplayFriend}
+      data-redirect-to={safeRedirect}
+      data-porch-ticket={porchChallenge.ticket}
+      data-porch-nonce={porchChallenge.nonce}
+      data-porch-diff={String(porchChallenge.difficulty)}
+      data-epigraph={taglineText}
+      data-welcome-template={welcomeTemplate}
+      data-knock-receipt={knockReceiptText}
+      class:list={[
+        'relative z-10 min-h-screen',
+        isSplit
+          ? 'grid grid-cols-1 lg:grid-cols-2'
+          : 'flex flex-col items-center justify-center px-page-margin py-gutter-xl',
+      ]}
+    >
+      {
+        isSplit && (
+          <div class="p-gutter-lg lg:p-10 flex items-center justify-center bg-surface">
+            <div
+              id="porch-editorial-frame"
+              class="w-full h-[38vh] lg:h-[calc(100vh-80px)] p-2.5 bg-surface-container-lowest border border-outline-variant/60 rounded-sm overflow-hidden"
+              style="opacity: 0;"
+            >
+              <img
+                id="porch-editorial-img"
+                src={editorialCoverUrl}
+                alt={site.siteName}
+                class="w-full h-full object-cover block"
+              />
+            </div>
+          </div>
+        )
+      }
+
+      <div
+        class:list={[
+          isSplit
+            ? 'flex flex-col justify-center px-page-margin py-gutter-xl lg:px-16 xl:px-24'
+            : 'w-full flex flex-col items-center justify-center',
+        ]}
+      >
+        <section
+          id="porch-card-shell"
+          aria-label="门廊"
+          class:list={[
+            'w-full flex flex-col',
+            isSplit
+              ? 'max-w-md items-start text-left'
+              : isCard
+                ? 'max-w-[440px] items-center text-center bg-surface-container-low border border-outline-variant rounded-lg px-8 py-12 sm:px-10 sm:py-14'
+                : 'max-w-md items-center text-center',
+          ]}
+        >
+          <!-- 常驻共享锚点：站点印章/图标 + 站点主标题 -->
+          <header
+            id="porch-anchor"
+            class:list={[
+              'porch-anchor flex flex-col mb-gutter-md',
+              isSplit ? 'items-start' : 'items-center',
+            ]}
+          >
+            <div id="porch-seal" class={sealBoxClass} style="opacity: 0;" aria-hidden="true">
+              {
+                sealImage ? (
+                  <img src={sealImage} alt={site.siteName} class="w-full h-full object-cover rounded-sm" />
+                ) : (
+                  <span class="font-headline text-title-md leading-none">{sealChar}</span>
+                )
+              }
+            </div>
+            <h1
+              id="porch-title"
+              class:list={[
+                'font-display text-on-surface text-balance',
+                isMinimal
+                  ? 'text-[34px] sm:text-[42px] font-bold tracking-tight leading-tight'
+                  : 'text-display-lg-mobile sm:text-display-lg',
+              ]}
+              style="opacity: 0;"
+            >
+              {site.siteName}
+            </h1>
+          </header>
+
+          <!-- 四幕层叠虚化舞台（高度自适应平滑过渡 + 上下错向雾散凝结） -->
+          <div id="porch-stage" class="porch-stage">
+            <!-- 第一幕：初见欢迎态 -->
+            <div
+              id="state-a"
+              class:list={[
+                'porch-panel is-active w-full flex flex-col gap-gutter-lg',
+                isSplit ? 'items-start' : 'items-center',
+              ]}
+            >
+              <p
+                id="porch-epigraph"
+                aria-label={taglineText}
+                class:list={[
+                  'text-on-surface-variant leading-relaxed',
+                  isMinimal ? 'font-body text-[15px]' : 'font-headline text-body-lg',
+                ]}
+              >
+                {taglineText}
+              </p>
+
+              <div id="porch-enter-wrap" class="pt-gutter-md" style="opacity: 0;">
+                <button
+                  id="btn-enter"
+                  type="button"
+                  class="magnetic-btn inline-flex items-center justify-center px-gutter-xl py-gutter-sm bg-primary text-on-primary rounded font-body text-label-lg hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                >
+                  <span>{site.porch.enterButton}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 第二幕：认人鉴权态 -->
+            <div
+              id="state-b"
+              class:list={[
+                'porch-panel w-full flex flex-col gap-gutter-lg',
+                isSplit ? 'items-start' : 'items-center',
+              ]}
+              aria-hidden="true"
+            >
+              <p
+                data-panel-stagger="0"
+                class="font-body text-body-md text-on-surface-variant max-w-sm leading-relaxed"
+              >
+                {verifyPromptLines.map((line, idx) => (
+                  <>
+                    {idx > 0 && <br />}
+                    {line}
+                  </>
+                ))}
+              </p>
+
+              <form
+                id="auth-form"
+                data-panel-stagger="1"
+                class:list={[
+                  'w-full max-w-xs flex flex-col gap-gutter-md',
+                  isSplit ? 'items-start' : 'items-center',
+                ]}
+                novalidate
+              >
+                <label class="w-full flex flex-col gap-gutter-xs text-left">
+                  <span class="sr-only">您的名字</span>
+                  <input
+                    id="guest-name-input"
+                    type="text"
+                    maxlength="24"
+                    inputmode="text"
+                    autocomplete="off"
+                    placeholder={site.porch.verifyPlaceholder}
+                    class:list={[
+                      'w-full h-10 px-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:border-primary transition-colors duration-state-change',
+                      isSplit ? 'text-left' : 'text-center',
+                    ]}
+                  />
+                </label>
+                <!-- 隐形防爬虫蜜罐字段（对真实访客与读屏器完全隐藏） -->
+                <div
+                  aria-hidden="true"
+                  class="absolute -left-[9999px] top-auto w-px h-px overflow-hidden opacity-0 pointer-events-none"
+                >
+                  <label for="guest-website-hp">Website</label>
+                  <input
+                    id="guest-website-hp"
+                    name="website"
+                    type="text"
+                    tabindex="-1"
+                    autocomplete="off"
+                  />
+                </div>
+                <p id="auth-hint" hidden class="font-body text-body-sm text-accent"></p>
+
+                <button
+                  id="btn-verify-submit"
+                  type="submit"
+                  class="magnetic-btn inline-flex items-center justify-center px-gutter-xl py-gutter-sm bg-primary text-on-primary rounded font-body text-label-lg hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                >
+                  <span>{site.porch.verifyButton}</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- 第二幕（分支 B2）：通行暗号验证态 -->
+            <div
+              id="state-passcode"
+              class:list={[
+                'porch-panel w-full flex flex-col gap-gutter-md',
+                isSplit ? 'items-start' : 'items-center',
+              ]}
+              aria-hidden="true"
+            >
+              <p
+                data-panel-stagger="0"
+                class="font-body text-[15px] text-on-surface-variant leading-relaxed"
+              >
+                {passcodePromptText}
+              </p>
+
+              <form
+                id="passcode-form"
+                data-panel-stagger="1"
+                class:list={[
+                  'w-full flex flex-col gap-gutter-sm mt-gutter-xs',
+                  isSplit ? 'items-start' : 'items-center',
+                ]}
+                novalidate
+              >
+                <div class="relative w-[320px] max-w-full">
+                  <label for="porch-passcode-input" class="sr-only">通行暗号</label>
+                  <input
+                    id="porch-passcode-input"
+                    type="password"
+                    maxlength="48"
+                    autocomplete="one-time-code"
+                    data-1p-ignore="true"
+                    data-lpignore="true"
+                    data-bwignore="true"
+                    data-form-type="other"
+                    placeholder={site.porch.passcodePlaceholder}
+                    class="w-full h-10 pl-gutter-md pr-9 bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:border-primary transition-colors duration-state-change"
+                  />
+                  <button
+                    id="btn-porch-toggle-passcode"
+                    type="button"
+                    aria-label="切换暗号显隐"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded flex items-center justify-center text-outline hover:text-primary transition-colors focus:outline-none"
+                  >
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      visibility
+                    </span>
+                  </button>
+                </div>
+
+                <p id="porch-passcode-error" hidden class="font-body text-[12px] text-accent">
+                  暗号未对上，请核对最新暗号后再试
+                </p>
+
+                <div class="pt-gutter-xs">
+                  <button
+                    id="btn-passcode-submit"
+                    type="submit"
+                    class="magnetic-btn inline-flex items-center justify-center px-gutter-xl py-gutter-sm bg-primary text-on-primary rounded font-body text-label-lg hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                  >
+                    <span>{site.porch.passcodeButton}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 第三幕（分支 B）：初次叩门态 -->
+            <div
+              id="state-c"
+              class:list={[
+                'porch-panel w-full flex flex-col gap-gutter-lg',
+                isSplit ? 'items-start' : 'items-center',
+              ]}
+              aria-hidden="true"
+            >
+              <p
+                data-panel-stagger="0"
+                class="font-body text-body-md text-on-surface-variant max-w-sm leading-relaxed"
+              >
+                {knockPromptText}
+              </p>
+
+              <div
+                data-panel-stagger="1"
+                class:list={['flex flex-col gap-gutter-md', isSplit ? 'items-start' : 'items-center']}
+              >
+                <button
+                  id="btn-knock"
+                  type="button"
+                  class="magnetic-btn inline-flex items-center justify-center px-gutter-xl py-gutter-sm bg-primary text-on-primary rounded font-body text-label-lg hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                >
+                  <span>{site.porch.knockButton}</span>
+                </button>
+
+                <button
+                  id="btn-back-edit-name"
+                  type="button"
+                  class="font-body text-label-md text-on-surface-variant/80 hover:text-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:underline"
+                >
+                  ← {site.porch.knockRetryLink}
+                </button>
+              </div>
+            </div>
+
+            <!-- 第三幕（分支 B 回执）：叩门回执态 -->
+            <div
+              id="state-c-done"
+              class:list={[
+                'porch-panel w-full flex flex-col gap-gutter-lg',
+                isSplit ? 'items-start' : 'items-center',
+              ]}
+              aria-hidden="true"
+            >
+              <div
+                class="px-gutter-lg py-gutter-md bg-surface-container-low border border-outline-variant rounded-md"
+              >
+                <p id="knock-done-msg" class="font-headline text-body-md text-primary">
+                  {knockReceiptText}
+                </p>
+              </div>
+            </div>
+
+            <!-- 第三幕（分支 A）& 第四幕起点：老友迎客词逐字凝墨 → 无缝推门入室 -->
+            <div
+              id="state-welcome-friend"
+              class:list={[
+                'porch-panel w-full flex flex-col gap-gutter-lg',
+                isSplit ? 'items-start' : 'items-center',
+              ]}
+              aria-hidden="true"
+            >
+              <p
+                id="welcome-greeting"
+                class="font-headline text-body-lg text-on-surface-variant cursor-pointer"
+                title="轻点即刻进入"
+              >
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    import { initPorchClient } from '../scripts/porch-client';
+    initPorchClient();
+  </script>
+</BaseLayout>

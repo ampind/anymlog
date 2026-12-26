@@ -1,0 +1,76 @@
+<!-- Global Attachment Full-Screen Preview Modal (展卷阅读器) -->
+<div
+  id="attachment-preview-modal"
+  hidden
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="attachment-preview-title"
+  class="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-gutter-lg"
+>
+  <div
+    id="attachment-preview-backdrop"
+    class="absolute inset-0 bg-on-surface/55 backdrop-blur-xs"
+    aria-hidden="true"
+  >
+  </div>
+
+  <div
+    class="relative z-10 w-full h-full sm:h-auto sm:max-h-[88vh] sm:max-w-3xl bg-surface sm:rounded-lg border-0 sm:border border-outline-variant flex flex-col overflow-hidden"
+  >
+    <header
+      class="min-h-[52px] shrink-0 px-gutter-md sm:px-gutter-lg py-gutter-sm bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-gutter-sm"
+    >
+      <div class="min-w-0 flex-1 flex flex-col">
+        <h3
+          id="attachment-preview-title"
+          class="font-headline text-title-md text-on-surface truncate"
+        >
+          附件预览
+        </h3>
+        <span
+          id="attachment-preview-meta"
+          class="font-mono text-label-md text-on-surface-variant tabular-nums"
+        >
+        </span>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <button
+          id="btn-attachment-preview-copy"
+          type="button"
+          hidden
+          class="px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
+        >
+          复制全文
+        </button>
+        <a
+          id="btn-attachment-preview-download"
+          href="#"
+          download
+          class="px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-primary hover:border-primary transition-colors"
+        >
+          下载原文件
+        </a>
+        <button
+          id="btn-attachment-preview-close"
+          type="button"
+          aria-label="关闭附件预览"
+          class="px-gutter-sm py-1 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
+        >
+          关闭<span class="hidden sm:inline"> Esc</span>
+        </button>
+      </div>
+    </header>
+
+    <div
+      id="attachment-preview-body"
+      class="flex-1 min-h-0 overflow-y-auto px-gutter-md sm:px-gutter-xl py-gutter-lg bg-surface"
+    >
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initAttachmentPreviewModal } from '../../scripts/attachment-preview-modal';
+  initAttachmentPreviewModal();
+</script>

@@ -1,0 +1,62 @@
+---
+interface Props {
+  pendingCount: number;
+}
+
+const { pendingCount } = Astro.props;
+---
+
+<nav
+  id="studio-mobile-tabbar"
+  aria-label="移动端后台底部导航"
+  class="studio-mobile-tabbar lg:hidden shrink-0 z-30 bg-surface/[0.92] backdrop-blur-md border-t border-[#E6E3DC] grid grid-cols-4 items-stretch"
+>
+  <button
+    type="button"
+    data-mobile-tab="view-publish"
+    aria-current="page"
+    class="mobile-tab-btn relative flex flex-col items-center justify-center gap-0.5 h-[56px] text-primary font-semibold transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+  >
+    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">edit_note</span>
+    <span class="font-body text-[11px] leading-none">发布</span>
+  </button>
+
+  <button
+    type="button"
+    data-mobile-tab="view-posts"
+    aria-current="false"
+    class="mobile-tab-btn relative flex flex-col items-center justify-center gap-0.5 h-[56px] text-[#686E6A] font-normal hover:text-primary transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+  >
+    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">article</span>
+    <span class="font-body text-[11px] leading-none">内容</span>
+  </button>
+
+  <button
+    type="button"
+    data-mobile-tab="view-guests"
+    aria-current="false"
+    class="mobile-tab-btn relative flex flex-col items-center justify-center gap-0.5 h-[56px] text-[#686E6A] font-normal hover:text-primary transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+  >
+    <span class="relative inline-flex items-center justify-center">
+      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">how_to_reg</span>
+      <span
+        id="mobile-pending-badge"
+        hidden={pendingCount === 0}
+        class="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-accent text-on-primary font-mono text-[10px] leading-4 text-center tabular-nums"
+      >
+        {pendingCount}
+      </span>
+    </span>
+    <span class="font-body text-[11px] leading-none">准入</span>
+  </button>
+
+  <button
+    type="button"
+    data-mobile-tab="view-mobile-more"
+    aria-current="false"
+    class="mobile-tab-btn relative flex flex-col items-center justify-center gap-0.5 h-[56px] text-[#686E6A] font-normal hover:text-primary transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+  >
+    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">tune</span>
+    <span class="font-body text-[11px] leading-none">更多</span>
+  </button>
+</nav>

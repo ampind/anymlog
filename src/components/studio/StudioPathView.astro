@@ -1,0 +1,117 @@
+---
+interface Props {
+  currentPath: string;
+  siteOrigin: string;
+}
+
+const { currentPath, siteOrigin } = Astro.props;
+const fullCurrentUrl = `${siteOrigin}${currentPath}`;
+---
+
+<section id="view-studio-path" hidden class="studio-view flex flex-col gap-gutter-lg" aria-labelledby="admin-path-title">
+  <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+    <h1 id="admin-path-title" class="font-headline text-headline-md text-on-surface">后台管理地址</h1>
+    <p class="font-body text-body-sm text-on-surface-variant">
+      修改管理后台的访问路径，隐藏默认 /studio 入口以降低暴露风险
+    </p>
+  </div>
+
+  <form
+    id="studio-path-form"
+    class="w-full max-w-[560px] bg-surface-container-lowest border border-outline-variant rounded-md p-6 sm:p-8 flex flex-col gap-6"
+  >
+    <!-- a) 当前入口只读展示条 -->
+    <div class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface-variant">当前后台地址</span>
+      <div class="flex items-center justify-between gap-gutter-sm px-3.5 py-2.5 rounded bg-surface-container-low border border-outline-variant">
+        <code
+          id="current-studio-url-text"
+          data-origin={siteOrigin}
+          data-current-path={currentPath}
+          class="font-mono text-body-sm text-on-surface select-all truncate"
+        >{fullCurrentUrl}</code>
+        <button
+          id="btn-copy-studio-url"
+          type="button"
+          class="shrink-0 px-2.5 py-1 rounded border border-outline-variant bg-surface-container-lowest font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors focus:outline-none focus:border-primary"
+        >
+          复制
+        </button>
+      </div>
+    </div>
+
+    <!-- b) 新后台路径输入区 -->
+    <div class="flex flex-col gap-gutter-xs">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <label for="studio-new-path-input" class="font-body text-label-md text-on-surface-variant">
+          新后台路径
+        </label>
+        <button
+          id="btn-random-studio-path"
+          type="button"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant bg-surface-container-low font-body text-label-md text-primary hover:border-primary hover:bg-surface transition-colors focus:outline-none focus:border-primary"
+        >
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">casino</span>
+          <span>随机生成</span>
+        </button>
+      </div>
+      <div class="flex items-stretch rounded border border-outline-variant bg-surface-container-lowest overflow-hidden focus-within:border-primary transition-colors">
+        <span
+          class="inline-flex items-center px-3 bg-surface-container-low border-r border-outline-variant font-mono text-body-sm text-on-surface-variant select-none"
+        >/</span>
+        <input
+          id="studio-new-path-input"
+          type="text"
+          maxlength="32"
+          autocomplete="off"
+          spellcheck="false"
+          value={currentPath.replace(/^\/+/, '')}
+          placeholder="my-desk-88"
+          class="flex-1 min-w-0 h-10 px-3 bg-transparent border-0 font-mono text-body-sm text-on-surface focus:outline-none focus:ring-0"
+        />
+      </div>
+      <div class="flex flex-col gap-0.5 pt-0.5">
+        <span class="font-mono text-[12px] text-on-surface-variant truncate">
+          生效后将访问：<span id="studio-new-path-preview" class="text-primary">{fullCurrentUrl}</span>
+        </span>
+        <span class="font-body text-[12px] text-on-surface-variant">
+          仅支持小写字母、数字、-、_（2–32 位）
+        </span>
+      </div>
+    </div>
+
+    <!-- c) 风险提示淡底条 -->
+    <div class="px-3.5 py-2.5 rounded bg-surface-container-low border border-accent/30 flex items-start gap-2.5">
+      <span class="material-symbols-outlined text-[17px] text-accent shrink-0 mt-0.5" aria-hidden="true">info</span>
+      <p class="font-body text-[13px] leading-relaxed text-on-surface-variant">
+        保存后旧地址将立即返回 404，请先收藏或复制新地址；如遗忘可在服务器
+        <code class="font-mono text-[12px] px-1 py-0.5 rounded bg-surface-container text-on-surface">data/config/site.json</code>
+        中找回。
+      </p>
+    </div>
+
+    <!-- d) 安全确认输入 -->
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-body text-label-md text-on-surface-variant">当前管理员密码</span>
+      <input
+        id="studio-path-password-input"
+        type="password"
+        autocomplete="current-password"
+        placeholder="请输入当前密码以确认修改"
+        class="h-10 px-3.5 bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary"
+      />
+    </label>
+
+    <!-- e) 底部操作区 -->
+    <div class="pt-gutter-xs flex items-center justify-between gap-gutter-md">
+      <span id="studio-path-feedback" class="font-body text-label-md text-on-surface-variant"></span>
+      <button
+        id="btn-save-studio-path"
+        type="submit"
+        class="px-5 py-2 rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors shrink-0"
+      >
+        保存并前往新地址
+      </button>
+    </div>
+  </form>
+</section>

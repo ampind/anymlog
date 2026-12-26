@@ -1,0 +1,47 @@
+---
+---
+
+<div
+  id="studio-style-memory-card"
+  class="max-w-4xl bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+>
+  <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+    <div class="flex flex-col gap-0.5">
+      <div class="flex items-center gap-2">
+        <h2 class="font-headline text-title-md text-on-surface">个人文风记忆</h2>
+        <code class="font-mono text-mono-sm text-primary">data/config/STYLE_MEMORY.md</code>
+      </div>
+      <p class="font-body text-body-sm text-on-surface-variant">
+        发布文章时若人工修改过 AI 初稿，后台会自动提炼待确认的文风偏好；经你采纳后自动注入每次起草与划词改写
+      </p>
+    </div>
+  </div>
+
+  <!-- Pending Style Suggestions -->
+  <div id="style-suggestions-wrap" hidden class="flex flex-col gap-2">
+    <div class="font-body text-label-md text-primary flex items-center gap-1.5">
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+      <span>待确认文风建议（点击采纳后写入下方记忆）</span>
+    </div>
+    <ul id="style-suggestions-list" class="flex flex-col gap-2"></ul>
+  </div>
+
+  <textarea
+    id="style-memory-editor"
+    rows="7"
+    spellcheck="false"
+    placeholder="每行一条文风偏好，例如：&#10;- 句式尽量克制短促，避免“综上所述”“值得注意的是”等过渡套话&#10;- 标题不超过 12 字，不用感叹号"
+    class="w-full p-gutter-md bg-surface-container-lowest border border-outline-variant rounded font-mono text-mono-sm leading-relaxed text-on-surface focus:outline-none focus:border-primary resize-y"
+  ></textarea>
+
+  <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-md">
+    <span id="style-memory-feedback" class="font-body text-body-sm text-on-surface-variant"></span>
+    <button
+      id="btn-save-style-memory"
+      type="button"
+      class="px-gutter-lg py-gutter-xs rounded bg-primary text-on-primary font-body text-label-md hover:opacity-90 transition-opacity disabled:opacity-45"
+    >
+      保存文风记忆
+    </button>
+  </div>
+</div>
