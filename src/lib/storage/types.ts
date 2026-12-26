@@ -148,9 +148,10 @@ export interface GuestsData {
 }
 
 export type LLMProviderPreset =
-  | 'deepseek'
-  | 'openai'
   | 'google gemini'
+  | 'openrouter'
+  | 'openai'
+  | 'deepseek'
   | 'minimax_cn'
   | 'minimax'
   | 'qwen'

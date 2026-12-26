@@ -1,29 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { PROVIDER_DEFAULTS } from '../lib/storage/llm-providers';
-
-const PROVIDER_LABELS: Record<string, string> = {
-  deepseek: 'DeepSeek',
-  openai: 'OpenAI',
-  'google gemini': 'Google Gemini',
-  minimax_cn: 'MiniMax (国内)',
-  minimax: 'MiniMax (国际)',
-  qwen: '通义千问 (国际)',
-  qwen_cn: '通义千问 (国内)',
-  kimi: 'Kimi (国际)',
-  kimi_cn: 'Kimi (国内)',
-  glm: '智谱 GLM (国际)',
-  glm_cn: '智谱 GLM (国内)',
-  custom_openai: 'OpenAI 兼容接口',
-  custom_anthropic: 'Anthropic 兼容接口',
-};
+import { LLM_PROVIDER_LIST, PROVIDER_DEFAULTS, PROVIDER_LABELS } from '../lib/storage/llm-providers';
 
 const detectedOrigin = `${Astro.url.protocol}//${Astro.url.host}`;
-const providerEntries = Object.entries(PROVIDER_DEFAULTS).map(([id, p]) => ({
+const providerEntries = LLM_PROVIDER_LIST.map((id) => ({
   id,
   label: PROVIDER_LABELS[id] || id,
-  defaultBaseUrl: p.baseUrl,
-  defaultModel: p.defaultModel,
+  defaultBaseUrl: PROVIDER_DEFAULTS[id].baseUrl,
+  defaultModel: PROVIDER_DEFAULTS[id].defaultModel,
 }));
 const commonTimeZones = [
   'Asia/Shanghai',
@@ -51,11 +35,20 @@ const commonTimeZones = [
     <div class="w-full max-w-[560px] flex flex-col items-center gap-6">
       <!-- Top Brand & Slogan -->
       <header class="flex flex-col items-center text-center gap-2">
-        <div
-          class="w-9 h-9 rounded-md bg-accent text-on-primary flex items-center justify-center font-headline text-title-md leading-none select-none"
-          aria-hidden="true"
-        >
-          A
+        <div class="w-10 h-10 flex items-center justify-center" aria-hidden="true">
+          <svg width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true">
+            <defs>
+              <mask id="setup-nib-cut">
+                <rect width="1024" height="1024" fill="white"/>
+                <rect x="498" y="120" width="28" height="466" fill="black"/>
+                <path fill="black" stroke="black" stroke-width="36" stroke-linejoin="round" d="M 512 508 Q 532 586, 608 606 Q 532 626, 512 704 Q 492 626, 416 606 Q 492 586, 512 508 Z"/>
+              </mask>
+            </defs>
+            <g transform="translate(512 512) scale(1.26) translate(-512 -514)">
+              <path fill="#2F312F" mask="url(#setup-nib-cut)" d="M 480 184 L 544 184 C 574 340, 628 486, 738 594 C 748 604, 750 618, 742 630 C 706 684, 682 742, 668 824 C 666 836, 656 844, 644 844 L 592 844 C 580 844, 571 836, 569 824 L 556 756 C 554 745, 545 738, 534 738 L 490 738 C 479 738, 470 745, 468 756 L 455 824 C 453 836, 444 844, 432 844 L 380 844 C 368 844, 358 836, 356 824 C 342 742, 318 684, 282 630 C 274 618, 276 604, 286 594 C 396 486, 450 340, 480 184 Z"/>
+              <path fill="#660E05" d="M 512 508 Q 532 586, 608 606 Q 532 626, 512 704 Q 492 626, 416 606 Q 492 586, 512 508 Z"/>
+            </g>
+          </svg>
         </div>
         <h1 class="font-headline text-headline-md sm:text-headline-lg text-on-surface mt-1">
           欢迎使用 AnyMlog
@@ -271,7 +264,7 @@ const commonTimeZones = [
             <input
               id="setup-llm-baseurl"
               type="url"
-              placeholder="https://api.openai.com/v1"
+              placeholder="https://generativelanguage.googleapis.com/v1beta"
               class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[16px] sm:text-[13px] text-on-surface focus:outline-none focus:border-primary"
             />
           </label>
@@ -281,7 +274,7 @@ const commonTimeZones = [
             <input
               id="setup-llm-model"
               type="text"
-              placeholder="deepseek-chat / gpt-4o"
+              placeholder="gemini-3.8-flash"
               class="h-10 px-3 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-[16px] sm:text-[13px] text-on-surface focus:outline-none focus:border-primary"
             />
           </label>

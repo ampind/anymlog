@@ -32,6 +32,7 @@ import {
   getSystemPrompt,
   LLM_PROVIDER_LIST,
   PROVIDER_DEFAULTS,
+  PROVIDER_LABELS,
 } from '../../lib/storage/config-repo';
 import { indexEngine } from '../../lib/storage/index-engine';
 
@@ -867,7 +868,7 @@ const initialHeadlessApiJson = JSON.stringify({
                   {
                     LLM_PROVIDER_LIST.map((p) => (
                       <option value={p} selected={llmSettings.provider === p}>
-                        {p}
+                        {PROVIDER_LABELS[p] || p}
                       </option>
                     ))
                   }

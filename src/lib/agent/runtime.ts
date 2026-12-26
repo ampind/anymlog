@@ -72,7 +72,7 @@ export function buildPiModelsAndTarget(settings: LLMSettingsDecrypted): {
 } {
   const { wireApi, baseUrl } = normalizeProviderBaseUrl(settings.provider, settings.baseUrl);
   const contextWindow = parseContextTokens(settings.contextLength);
-  const modelId = settings.modelName.trim() || 'deepseek-chat';
+  const modelId = settings.modelName.trim() || 'gemini-3.8-flash';
 
   const modalities: Array<'text' | 'image'> = settings.multimodal.image || settings.multimodal.video
     ? ['text', 'image']

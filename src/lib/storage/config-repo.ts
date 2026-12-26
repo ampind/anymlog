@@ -25,7 +25,7 @@ import type {
   McpCallLogEntry,
   McpConfigData,
 } from './types';
-export { LLM_PROVIDER_LIST, PROVIDER_DEFAULTS } from './llm-providers';
+export { LLM_PROVIDER_LIST, PROVIDER_DEFAULTS, PROVIDER_LABELS } from './llm-providers';
 export {
   getLLMSettingsDecrypted,
   getLLMSettingsPublic,

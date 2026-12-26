@@ -39,7 +39,7 @@ interface StoredLLMConfig {
 }
 
 const DEFAULT_STORED_LLM: StoredLLMConfig = {
-  provider: 'deepseek',
+  provider: 'google gemini',
   profiles: {},
   multimodal: { image: true, video: true, audio: false },
   webSearch: { enabled: false, provider: 'Tavily', encryptedApiKey: null },

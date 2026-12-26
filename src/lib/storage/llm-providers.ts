@@ -8,9 +8,10 @@ export interface ProviderDefaultSpec {
 }
 
 export const LLM_PROVIDER_LIST: readonly LLMProviderPreset[] = [
-  'deepseek',
-  'openai',
   'google gemini',
+  'openrouter',
+  'openai',
+  'deepseek',
   'minimax_cn',
   'minimax',
   'qwen',
@@ -23,6 +24,23 @@ export const LLM_PROVIDER_LIST: readonly LLMProviderPreset[] = [
   'custom_anthropic',
 ] as const;
 
+export const PROVIDER_LABELS: Record<LLMProviderPreset, string> = {
+  'google gemini': 'Google Gemini',
+  openrouter: 'OpenRouter',
+  openai: 'OpenAI',
+  deepseek: 'DeepSeek',
+  minimax_cn: 'MiniMax (CN)',
+  minimax: 'MiniMax (Global)',
+  qwen: 'Qwen (Global)',
+  qwen_cn: 'Qwen (CN)',
+  kimi: 'Kimi (Global)',
+  kimi_cn: 'Kimi (CN)',
+  glm: 'GLM (Global)',
+  glm_cn: 'GLM (CN)',
+  custom_openai: 'OpenAI Compatible',
+  custom_anthropic: 'Anthropic Compatible',
+};
+
 export const CONTEXT_LENGTH_TIERS: readonly ContextLengthTier[] = [
   '32K',
   '64K',
@@ -32,23 +50,29 @@ export const CONTEXT_LENGTH_TIERS: readonly ContextLengthTier[] = [
 ] as const;
 
 export const PROVIDER_DEFAULTS: Record<LLMProviderPreset, ProviderDefaultSpec> = {
-  deepseek: {
-    baseUrl: 'https://api.deepseek.com/v1',
-    defaultModel: 'deepseek-flash',
-    defaultContextLength: '1024K',
-    wireApi: 'openai-completions',
-  },
-  openai: {
-    baseUrl: 'https://api.openai.com/v1',
-    defaultModel: 'gpt-6.1-terra',
-    defaultContextLength: '1024K',
-    wireApi: 'openai-completions',
-  },
   'google gemini': {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
     defaultModel: 'gemini-3.8-flash',
     defaultContextLength: '1024K',
     wireApi: 'google-generative-ai',
+  },
+  openrouter: {
+    baseUrl: 'https://openrouter.ai/api/v1',
+    defaultModel: 'google/gemini-3.8-flash',
+    defaultContextLength: '1024K',
+    wireApi: 'openai-completions',
+  },
+  openai: {
+    baseUrl: 'https://api.openai.com/v1',
+    defaultModel: 'gpt-6-luna',
+    defaultContextLength: '1024K',
+    wireApi: 'openai-completions',
+  },
+  deepseek: {
+    baseUrl: 'https://api.deepseek.com/v1',
+    defaultModel: 'deepseek-flash',
+    defaultContextLength: '1024K',
+    wireApi: 'openai-completions',
   },
   minimax_cn: {
     baseUrl: 'https://api.minimaxi.com/v1',
@@ -100,7 +124,7 @@ export const PROVIDER_DEFAULTS: Record<LLMProviderPreset, ProviderDefaultSpec> =
   },
   custom_openai: {
     baseUrl: 'https://api.openai.com/v1',
-    defaultModel: 'gpt-6.1-terra',
+    defaultModel: 'gpt-6-luna',
     defaultContextLength: '128K',
     wireApi: 'openai-completions',
   },
@@ -113,10 +137,12 @@ export const PROVIDER_DEFAULTS: Record<LLMProviderPreset, ProviderDefaultSpec> =
 };
 
 const LEGACY_PROVIDER_MAP: Record<string, LLMProviderPreset> = {
-  deepseek: 'deepseek',
-  openai: 'openai',
   'google gemini': 'google gemini',
   google_gemini: 'google gemini',
+  gemini: 'google gemini',
+  openrouter: 'openrouter',
+  deepseek: 'deepseek',
+  openai: 'openai',
   minimax_cn: 'minimax_cn',
   minimax: 'minimax',
   qwen: 'qwen',
@@ -127,19 +153,21 @@ const LEGACY_PROVIDER_MAP: Record<string, LLMProviderPreset> = {
   glm: 'glm',
   glm_cn: 'glm_cn',
   custom_openai: 'custom_openai',
+  openai_compatible: 'custom_openai',
   '自定义 openai 兼容': 'custom_openai',
   custom_anthropic: 'custom_anthropic',
+  anthropic: 'custom_anthropic',
   'anthropic claude': 'custom_anthropic',
 };
 
 export function normalizeProviderPreset(raw?: string | null): LLMProviderPreset {
-  if (!raw) return 'deepseek';
+  if (!raw) return 'google gemini';
   const trimmed = raw.trim();
   if (trimmed in PROVIDER_DEFAULTS) {
     return trimmed as LLMProviderPreset;
   }
   const mapped = LEGACY_PROVIDER_MAP[trimmed.toLowerCase()];
-  return mapped || 'deepseek';
+  return mapped || 'google gemini';
 }
 
 export function normalizeContextLength(

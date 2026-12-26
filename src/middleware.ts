@@ -215,11 +215,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     );
   }
 
-  // 2. Public Porch Page, Public Legal Pages (/privacy, /terms) & Porch APIs
+  // 2. Public Porch Page, Public Legal Pages (/privacy, /terms), Version API & Porch APIs
   if (
     pathname === '/' ||
     pathname === '/privacy' ||
     pathname === '/terms' ||
+    pathname === '/api/version' ||
     pathname.startsWith('/api/porch/')
   ) {
     const res = await next();
