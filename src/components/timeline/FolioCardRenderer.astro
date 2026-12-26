@@ -41,6 +41,8 @@ const isVideoPage =
 const isAudioPage =
   !isArticlePage && !isVideoPage && Boolean(audioMedia) && unifiedCarouselSlides.length === 0;
 const isGalleryPage = !isArticlePage && !isVideoPage && !isAudioPage && unifiedCarouselSlides.length > 0;
+const isFlowTextPage =
+  !isGalleryPage && !(isVideoPage && videoMedia) && !(isAudioPage && audioMedia) && !isArticlePage;
 
 const readTimeLabel = isArticlePage ? `约 ${post.readTimeMinutes || 3} 分钟阅读` : '';
 
@@ -69,7 +71,10 @@ const audioPeaks =
 
 <section
   aria-label={post.title || skillDef.name}
-  class="folio-page post-card-root snap-start snap-always shrink-0 flex flex-col justify-between folio-stage-bg"
+  class:list={[
+    'folio-page post-card-root snap-start snap-always shrink-0 flex flex-col justify-between folio-stage-bg',
+    isFlowTextPage && 'folio-page-flow',
+  ]}
   data-post-slug={post.slug}
   data-post-title={post.title || skillDef.name}
   data-tags={post.tags.join(',')}
@@ -357,8 +362,8 @@ const audioPeaks =
         </template>
       </div>
     ) : (
-      /* ==================== 5. 纯短文 / 读书摘录页 (整体居中紧贴流，长文自动从顶滚动，不展示后台分类名) ==================== */
-      <div class="flex-1 min-h-0 px-gutter-lg py-gutter-xl overflow-y-auto no-scrollbar flex flex-col">
+      /* ==================== 5. 纯短文 / 读书摘录页 (随主容器自然延展，超长正文单指直滑无缝衔接下一条) ==================== */
+      <div class="flex-1 px-gutter-lg py-gutter-xl flex flex-col">
         <div class="my-auto flex flex-col gap-gutter-md">
           {isQuote ? (
             <blockquote class="border-l-2 border-inverse-primary pl-gutter-md flex flex-col gap-gutter-md">
@@ -390,7 +395,7 @@ const audioPeaks =
   }
 
   {/* ==================== Unified Dark Folio Bottom Interaction Bar (#141715) ==================== */}
-  <footer class="folio-footer-bar min-h-[48px] shrink-0 px-gutter-md py-2 border-t border-white/10 bg-[#141715] flex items-center justify-between gap-gutter-sm">
+  <footer class="folio-footer-bar sticky bottom-0 z-10 min-h-[48px] shrink-0 px-gutter-md py-2 border-t border-white/10 bg-[#141715] flex items-center justify-between gap-gutter-sm">
     <div class="flex items-center gap-gutter-sm min-w-0">
       {
         isPrivate && (

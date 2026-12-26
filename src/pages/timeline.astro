@@ -1073,7 +1073,11 @@ const timelineDesc = isTagFiltered
           (entries) => {
             entries.forEach((entry) => {
               const pageEl = entry.target as HTMLElement;
-              if (!entry.isIntersecting || entry.intersectionRatio < 0.55) {
+              const viewportH = folioSnapContainer.clientHeight || window.innerHeight || 1;
+              const isDominant =
+                entry.isIntersecting &&
+                (entry.intersectionRatio >= 0.55 || entry.intersectionRect.height >= viewportH * 0.55);
+              if (!isDominant) {
                 pageEl.querySelectorAll<HTMLMediaElement>('audio, video').forEach((m) => {
                   if (!m.paused) m.pause();
                 });
@@ -1087,7 +1091,7 @@ const timelineDesc = isTagFiltered
               }
             });
           },
-          { root: folioSnapContainer, threshold: [0.2, 0.6] }
+          { root: folioSnapContainer, threshold: [0.1, 0.25, 0.6] }
         );
         folioPages.forEach((p) => folioObserver.observe(p));
 

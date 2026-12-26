@@ -509,6 +509,11 @@ html.is-folio-mode body {
   min-height: 100%;
 }
 
+.folio-page.folio-page-flow {
+  height: auto;
+  min-height: 100%;
+}
+
 .folio-stage-bg {
   background-color: #141715;
 }

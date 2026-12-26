@@ -1,0 +1,19 @@
+{
+  "lineLimit": 600,
+  "extensionLimit": 8,
+  "sources": [
+    "src"
+  ],
+  "exempt": [],
+  "longFiles": {
+    "src/components/porch/LivingBranchArt.astro": 1171,
+    "src/components/common/SanctuaryClientRuntime.astro": 680,
+    "src/lib/agent/runtime.ts": 713,
+    "src/lib/storage/seed.ts": 633,
+    "src/pages/timeline.astro": 1477,
+    "src/pages/index.astro": 840,
+    "src/pages/studio/index.astro": 3133
+  },
+  "extensionFiles": {},
+  "swallowedErrors": 14
+}
