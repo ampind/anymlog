@@ -38,7 +38,7 @@ const mediaItemSchema = z.object({
 export function buildStudioMcpServer(caller: McpCallerContext): McpServer {
   const server = new McpServer({
     name: 'mr-song-studio',
-    version: '0.1.28',
+    version: '0.1.30',
   });
 
   async function withAudit<T>(

@@ -85,7 +85,7 @@ const audioPeaks =
   {/* ==================== 1. 多附件统一横滑页 (整体居中紧贴流：上媒体 + 20px + 下正文) ==================== */}
   {
     isGalleryPage ? (
-      <div class="flex-1 min-h-0 flex flex-col justify-center gap-5 py-gutter-md folio-stage-bg overflow-hidden">
+      <div class="flex-1 min-h-0 flex flex-col justify-center gap-4 py-gutter-md folio-stage-bg overflow-hidden">
         <FolioCarouselSlides
           slides={unifiedCarouselSlides}
           postSlug={post.slug}
@@ -93,7 +93,7 @@ const audioPeaks =
         />
 
         {post.markdown && (
-          <div class="px-gutter-md shrink-0 max-h-[30%] overflow-y-auto no-scrollbar">
+          <div class="px-gutter-md min-h-0 overflow-y-auto no-scrollbar">
             <div
               class:list={[
                 'prose-sanctuary folio-dark-prose text-body-md folio-stage-prose leading-relaxed',
@@ -105,13 +105,13 @@ const audioPeaks =
         )}
       </div>
     ) : isVideoPage && videoMedia ? (
-      /* ==================== 2. 沉浸视频页 (整体居中紧贴流：视频 + 紧贴进度条 + 20px + 下正文) ==================== */
+      /* ==================== 2. 沉浸视频页 (整体居中紧贴流：视频 + 紧贴进度条 + 16px + 下正文) ==================== */
       <div
-        class="folio-video-stage flex-1 min-h-0 flex flex-col justify-center gap-5 px-gutter-md py-gutter-md overflow-hidden"
+        class="folio-video-stage flex-1 min-h-0 flex flex-col justify-center gap-4 px-gutter-md py-gutter-md overflow-hidden"
         data-media-id={`folio-video-${post.slug}`}
         data-duration={videoMedia.duration || 0}
       >
-        <div class="flex flex-col gap-2.5 shrink min-h-0">
+        <div class="flex flex-col gap-2.5 shrink-0 min-h-0">
           <div class="relative flex items-center justify-center min-h-0">
             <video
               preload="metadata"
@@ -162,7 +162,7 @@ const audioPeaks =
         </div>
 
         {post.markdown && (
-          <div class="shrink-0 max-h-[28%] overflow-y-auto no-scrollbar">
+          <div class="min-h-0 overflow-y-auto no-scrollbar">
             <div
               class:list={[
                 'prose-sanctuary folio-dark-prose text-body-md folio-stage-prose leading-relaxed',
@@ -174,8 +174,8 @@ const audioPeaks =
         )}
       </div>
     ) : isAudioPage && audioMedia ? (
-      /* ==================== 3. 书斋留声笺页 (整体居中紧贴流：上音频卡 + 20px + 下正文) ==================== */
-      <div class="flex-1 min-h-0 px-gutter-md py-gutter-md flex flex-col justify-center gap-5 overflow-hidden">
+      /* ==================== 3. 书斋留声笺页 (整体居中紧贴流：上音频卡 + 16px + 下正文) ==================== */
+      <div class="flex-1 min-h-0 px-gutter-md py-gutter-md flex flex-col justify-center gap-4 overflow-hidden">
         <div
           class="study-audio-card folio-stage-card border rounded-md p-5 flex flex-col gap-gutter-md shrink-0"
           data-theme="dark"
@@ -238,7 +238,7 @@ const audioPeaks =
         </div>
 
         {post.markdown && (
-          <div class="shrink-0 max-h-[34%] overflow-y-auto no-scrollbar">
+          <div class="min-h-0 overflow-y-auto no-scrollbar">
             <div
               class:list={[
                 'prose-sanctuary folio-dark-prose text-body-md folio-stage-prose leading-relaxed',
