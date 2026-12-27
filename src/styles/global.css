@@ -757,11 +757,10 @@ html.dark .studio-select {
   }
 }
 
-/* 移动端「单屏」沉浸翻页模式（固定锚定真实浏览器视口 top:60px -> bottom:0，彻底隔离列表滚动偏移） */
+/* 移动端「单屏」沉浸翻页模式（固定锚定真实浏览器视口 top:0 -> bottom:0；保留文档滚动高度避免 iOS Chrome 强制归零 scrollY 导致底栏 90px 视口卡死） */
 html.is-folio-mode,
 html.is-folio-mode body {
   overflow: hidden !important;
-  height: 100% !important;
   overscroll-behavior: none;
 }
 

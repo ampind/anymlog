@@ -709,37 +709,24 @@ const timelineDesc = isTagFiltered
         themeColorMeta = nextMeta;
       }
 
-      // Keep #folio-view-wrapper locked to the real visualViewport height so collapsed iOS toolbars never leave an 80px bottom gap
-      function syncFolioViewportHeight() {
-        if (!folioWrapper || desktopMedia.matches || mobileViewMode !== 'folio') return;
-        const vv = window.visualViewport;
-        const h = Math.round(vv?.height || window.innerHeight);
-        if (h > 200) {
-          folioWrapper.style.height = `${h}px`;
-          folioWrapper.style.bottom = 'auto';
-        }
-      }
-      window.visualViewport?.addEventListener('resize', syncFolioViewportHeight, { passive: true });
-      window.addEventListener('resize', syncFolioViewportHeight, { passive: true });
-
       function syncViewModeUi(handoffSlug = '', restoreListScroll = false) {
         const isDesktop = desktopMedia.matches;
         const showFolio = !isDesktop && mobileViewMode === 'folio';
 
         if (showFolio) {
-          // CRITICAL for iOS Chrome/Safari: reset scrollY to 0 BEFORE hiding scrollWrapper & locking overflow:hidden,
-          // so the browser's dynamic address bar & fixed-element layout viewport realign cleanly to top:0 with zero gap.
-          if (window.scrollY !== 0) {
-            window.scrollTo(0, 0);
+          // CRITICAL for iOS Chrome (WKWebView): do NOT collapse scrollWrapper (display:none) or force window.scrollTo(0, 0).
+          // Jumping scrollY from >0 to 0 while locking overflow:hidden causes iOS Chrome to drop innerHeight/visualViewport
+          // back to svh (690px) while leaving the bottom toolbar hidden, creating a 90px dead gap below the Folio footer.
+          if (scrollWrapper) {
+            scrollWrapper.style.visibility = 'hidden';
+            scrollWrapper.style.pointerEvents = 'none';
+            scrollWrapper.inert = true;
           }
-          if (scrollWrapper) scrollWrapper.hidden = true;
-          timelineShell?.classList.remove('min-h-[100dvh]');
           document.documentElement.classList.add('is-folio-mode');
           applyThemeColor('#141715');
           if (folioWrapper) {
             const wasHidden = folioWrapper.hidden;
             folioWrapper.hidden = false;
-            syncFolioViewportHeight();
             if (wasHidden) {
               folioWrapper.classList.remove('mode-enter-folio');
               void folioWrapper.offsetWidth;
@@ -757,31 +744,19 @@ const timelineDesc = isTagFiltered
           }
           snapFolioToSlug(activeFolioSlug);
 
-          // Guard against iOS momentum scroll tick & dynamic toolbar expansion firing right after switch
           requestAnimationFrame(() => {
-            if (window.scrollY !== 0) window.scrollTo(0, 0);
-            syncFolioViewportHeight();
             snapFolioToSlug(activeFolioSlug);
             paintViewModePill();
           });
-          window.setTimeout(() => {
-            if (mobileViewMode === 'folio' && !desktopMedia.matches) {
-              if (window.scrollY !== 0) window.scrollTo(0, 0);
-              syncFolioViewportHeight();
-            }
-          }, 120);
         } else {
           document.documentElement.classList.remove('is-folio-mode');
           applyThemeColor(defaultThemeColor);
-          if (folioWrapper) {
-            folioWrapper.style.height = '';
-            folioWrapper.style.bottom = '';
-          }
-          timelineShell?.classList.add('min-h-[100dvh]');
           if (folioWrapper) folioWrapper.hidden = true;
           if (scrollWrapper) {
-            const wasHidden = scrollWrapper.hidden;
-            scrollWrapper.hidden = false;
+            const wasHidden = scrollWrapper.inert || scrollWrapper.style.visibility === 'hidden';
+            scrollWrapper.style.visibility = '';
+            scrollWrapper.style.pointerEvents = '';
+            scrollWrapper.inert = false;
             if (wasHidden) {
               scrollWrapper.classList.remove('mode-enter-scroll');
               void scrollWrapper.offsetWidth;
@@ -796,7 +771,7 @@ const timelineDesc = isTagFiltered
           closeArticleModal();
           closeCommentsSheet();
 
-          if (restoreListScroll && savedListScrollY > 0) {
+          if (restoreListScroll && savedListScrollY > 0 && Math.abs(window.scrollY - savedListScrollY) > 2) {
             window.scrollTo(0, savedListScrollY);
           }
           requestAnimationFrame(() => {
@@ -818,7 +793,7 @@ const timelineDesc = isTagFiltered
         const leavingListForFolio = mobileViewMode === 'scroll' && nextMode === 'folio';
         const leavingFolioForList = mobileViewMode === 'folio' && nextMode === 'scroll';
 
-        if (leavingListForFolio && scrollWrapper && !scrollWrapper.hidden) {
+        if (leavingListForFolio && scrollWrapper && !scrollWrapper.inert) {
           savedListScrollY = window.scrollY;
           handoffSlug = findCurrentReadingSlugInList();
         }
