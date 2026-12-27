@@ -692,14 +692,35 @@ const timelineDesc = isTagFiltered
         });
       }
 
-      const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      let themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
       const defaultThemeColor = themeColorMeta?.getAttribute('content') || '#FAF9F6';
 
       function applyThemeColor(color: string) {
-        if (!themeColorMeta) return;
-        if (themeColorMeta.getAttribute('content') === color) return;
-        themeColorMeta.setAttribute('content', color);
+        if (themeColorMeta?.getAttribute('content') === color) return;
+        // Re-inserting <meta name="theme-color"> forces iOS Safari/Chrome to repaint the toolbar immediately
+        const nextMeta = document.createElement('meta');
+        nextMeta.name = 'theme-color';
+        nextMeta.content = color;
+        if (themeColorMeta && themeColorMeta.parentNode) {
+          themeColorMeta.replaceWith(nextMeta);
+        } else {
+          document.head.appendChild(nextMeta);
+        }
+        themeColorMeta = nextMeta;
       }
+
+      // Keep #folio-view-wrapper locked to the real visualViewport height so collapsed iOS toolbars never leave an 80px bottom gap
+      function syncFolioViewportHeight() {
+        if (!folioWrapper || desktopMedia.matches || mobileViewMode !== 'folio') return;
+        const vv = window.visualViewport;
+        const h = Math.round(vv?.height || window.innerHeight);
+        if (h > 200) {
+          folioWrapper.style.height = `${h}px`;
+          folioWrapper.style.bottom = 'auto';
+        }
+      }
+      window.visualViewport?.addEventListener('resize', syncFolioViewportHeight, { passive: true });
+      window.addEventListener('resize', syncFolioViewportHeight, { passive: true });
 
       function syncViewModeUi(handoffSlug = '', restoreListScroll = false) {
         const isDesktop = desktopMedia.matches;
@@ -718,6 +739,7 @@ const timelineDesc = isTagFiltered
           if (folioWrapper) {
             const wasHidden = folioWrapper.hidden;
             folioWrapper.hidden = false;
+            syncFolioViewportHeight();
             if (wasHidden) {
               folioWrapper.classList.remove('mode-enter-folio');
               void folioWrapper.offsetWidth;
@@ -738,17 +760,23 @@ const timelineDesc = isTagFiltered
           // Guard against iOS momentum scroll tick & dynamic toolbar expansion firing right after switch
           requestAnimationFrame(() => {
             if (window.scrollY !== 0) window.scrollTo(0, 0);
+            syncFolioViewportHeight();
             snapFolioToSlug(activeFolioSlug);
             paintViewModePill();
           });
           window.setTimeout(() => {
-            if (mobileViewMode === 'folio' && !desktopMedia.matches && window.scrollY !== 0) {
-              window.scrollTo(0, 0);
+            if (mobileViewMode === 'folio' && !desktopMedia.matches) {
+              if (window.scrollY !== 0) window.scrollTo(0, 0);
+              syncFolioViewportHeight();
             }
           }, 120);
         } else {
           document.documentElement.classList.remove('is-folio-mode');
           applyThemeColor(defaultThemeColor);
+          if (folioWrapper) {
+            folioWrapper.style.height = '';
+            folioWrapper.style.bottom = '';
+          }
           timelineShell?.classList.add('min-h-[100dvh]');
           if (folioWrapper) folioWrapper.hidden = true;
           if (scrollWrapper) {
