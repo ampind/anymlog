@@ -159,10 +159,34 @@ const themeColorHex =
             return false;
           }
         }
+        // Suppress 460ms page-enter fade when returning to /timeline with saved scroll/expand state
+        try {
+          if (
+            window.location.pathname === '/timeline' &&
+            sessionStorage.getItem('mr_song_timeline_scroll_state')
+          ) {
+            document.documentElement.classList.add('vt-porch-handled');
+          }
+        } catch (_) {}
+
+        var POST_VT_KEY = 'mr_song_active_vt_slug';
+        function hasActivePostVt() {
+          try {
+            return Boolean(sessionStorage.getItem(POST_VT_KEY));
+          } catch (_) {
+            return false;
+          }
+        }
+        function isTimelineOrPost(p) {
+          return p === '/timeline' || p.indexOf('/post/') === 0;
+        }
+
         window.addEventListener('pageswap', function (e) {
           if (!e.viewTransition) return;
           if (window.location.pathname === '/' && isRecentPorchEnter()) {
             document.documentElement.classList.add('vt-porch-door');
+          } else if (isTimelineOrPost(window.location.pathname) && hasActivePostVt()) {
+            // Allow F3 shared-element cross-document transition between /timeline and /post/[slug]
           } else {
             e.viewTransition.skipTransition();
           }
@@ -181,6 +205,8 @@ const themeColorHex =
                 document.documentElement.classList.remove('vt-porch-door');
               });
             }
+          } else if (e.viewTransition && isTimelineOrPost(window.location.pathname) && hasActivePostVt()) {
+            document.documentElement.classList.add('vt-porch-handled');
           } else if (e.viewTransition) {
             e.viewTransition.skipTransition();
           }

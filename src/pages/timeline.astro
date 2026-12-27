@@ -261,6 +261,13 @@ const timelineDesc = isTagFiltered
         <span>{L(locale, '合卷', '合卷', 'Close')}</span>
       </button>
     </header>
+    <div class="relative h-[2px] w-full shrink-0 bg-transparent overflow-hidden" aria-hidden="true">
+      <div
+        id="folio-article-progress-bar"
+        class="h-full w-full bg-primary/85 origin-left"
+        style="transform: scaleX(0);"
+      />
+    </div>
     <div
       id="folio-article-modal-body"
       class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-md"
@@ -491,6 +498,8 @@ const timelineDesc = isTagFiltered
     import { renderFolioSheetComments } from '../scripts/folio-comments-render';
     import { initListTopPullHint } from '../scripts/list-pull-hint';
     import { closeAnimatedOverlay, openAnimatedOverlay } from '../scripts/overlay-transition';
+    import { attachSheetDragGesture } from '../scripts/sheet-drag-gesture';
+    import { attachSwipeRightBack } from '../scripts/swipe-back-gesture';
     initListTopPullHint();
     (function () {
       const timelineShell = document.getElementById('timeline-shell');
@@ -595,9 +604,8 @@ const timelineDesc = isTagFiltered
           syncMobileFilterPills();
           openAnimatedOverlay(mobileSheet);
         } else {
-          closeAnimatedOverlay(mobileSheet, 240, () => {
-            document.documentElement.classList.remove('is-mobile-filter-open');
-          });
+          document.documentElement.classList.remove('is-mobile-filter-open');
+          closeAnimatedOverlay(mobileSheet, 240);
         }
       }
 
@@ -697,7 +705,20 @@ const timelineDesc = isTagFiltered
           document.documentElement.classList.add('is-folio-mode');
           themeColorMeta?.setAttribute('content', '#141715');
           window.scrollTo(0, 0);
-          if (folioWrapper) folioWrapper.hidden = false;
+          if (folioWrapper) {
+            const wasHidden = folioWrapper.hidden;
+            folioWrapper.hidden = false;
+            if (wasHidden) {
+              folioWrapper.classList.remove('mode-enter-folio');
+              void folioWrapper.offsetWidth;
+              folioWrapper.classList.add('mode-enter-folio');
+              folioWrapper.addEventListener(
+                'animationend',
+                () => folioWrapper.classList.remove('mode-enter-folio'),
+                { once: true }
+              );
+            }
+          }
 
           if (handoffSlug) {
             activeFolioSlug = handoffSlug;
@@ -715,7 +736,20 @@ const timelineDesc = isTagFiltered
           themeColorMeta?.setAttribute('content', defaultThemeColor);
           timelineShell?.classList.add('min-h-[100dvh]');
           if (folioWrapper) folioWrapper.hidden = true;
-          if (scrollWrapper) scrollWrapper.hidden = false;
+          if (scrollWrapper) {
+            const wasHidden = scrollWrapper.hidden;
+            scrollWrapper.hidden = false;
+            if (wasHidden) {
+              scrollWrapper.classList.remove('mode-enter-scroll');
+              void scrollWrapper.offsetWidth;
+              scrollWrapper.classList.add('mode-enter-scroll');
+              scrollWrapper.addEventListener(
+                'animationend',
+                () => scrollWrapper.classList.remove('mode-enter-scroll'),
+                { once: true }
+              );
+            }
+          }
           closeArticleModal();
           closeCommentsSheet();
 
@@ -898,12 +932,30 @@ const timelineDesc = isTagFiltered
         applyTagFilter(activeTag, false);
       }
 
+      function runSoftTagTransition(work: () => void) {
+        const doc = document as Document & {
+          startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+        };
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const inFolio = !desktopMedia.matches && mobileViewMode === 'folio';
+        if (!reduceMotion && !inFolio && typeof doc.startViewTransition === 'function') {
+          doc.startViewTransition(() => work());
+        } else {
+          work();
+        }
+      }
+
       mobileTagPills.forEach((btn) => {
         btn.addEventListener('click', () => {
           const targetTag = btn.dataset.tag || 'all';
-          applyTagFilter(targetTag, activeMobileMonth === 'all');
-          persistTagToUrl(targetTag);
-          syncMobileFilterPills();
+          runSoftTagTransition(() => {
+            applyTagFilter(targetTag, activeMobileMonth === 'all');
+            persistTagToUrl(targetTag);
+            syncMobileFilterPills();
+            if ((desktopMedia.matches || mobileViewMode === 'scroll') && activeMobileMonth === 'all' && window.scrollY > 0) {
+              window.scrollTo(0, 0);
+            }
+          });
         });
       });
 
@@ -957,8 +1009,12 @@ const timelineDesc = isTagFiltered
 
       document.querySelectorAll<HTMLElement>('.tag-filter').forEach((chip) => {
         chip.addEventListener('click', () => {
-          applyTagFilter(chip.dataset.tag || 'all');
-          persistTagToUrl(activeTag);
+          const targetTag = chip.dataset.tag || 'all';
+          runSoftTagTransition(() => {
+            applyTagFilter(targetTag);
+            persistTagToUrl(activeTag);
+            if (window.scrollY > 0) window.scrollTo(0, 0);
+          });
         });
       });
 
@@ -1194,6 +1250,33 @@ const timelineDesc = isTagFiltered
 
       closeArticleBtn?.addEventListener('click', closeArticleModal);
 
+      // Reading progress bar for Folio full-screen article reader overlay
+      const folioArticleProgressBar = document.getElementById('folio-article-progress-bar');
+      const syncFolioArticleProgress = () => {
+        if (!folioArticleProgressBar || !articleModalBody) return;
+        const maxScroll = articleModalBody.scrollHeight - articleModalBody.clientHeight;
+        const ratio = maxScroll > 4 ? Math.max(0, Math.min(1, articleModalBody.scrollTop / maxScroll)) : 0;
+        folioArticleProgressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      };
+      articleModalBody?.addEventListener('scroll', syncFolioArticleProgress, { passive: true });
+      const origOpenResetObserver = new MutationObserver(() => {
+        if (articleModal && !articleModal.hidden) {
+          requestAnimationFrame(syncFolioArticleProgress);
+        } else if (folioArticleProgressBar) {
+          folioArticleProgressBar.style.transform = 'scaleX(0)';
+        }
+      });
+      if (articleModal) {
+        origOpenResetObserver.observe(articleModal, { attributes: true, attributeFilter: ['hidden'] });
+      }
+
+      // Mobile swipe-right-to-close gesture on Folio full-screen article reader overlay
+      attachSwipeRightBack({
+        target: articleModal,
+        canStart: () => Boolean(articleModal && !articleModal.hidden),
+        onBack: closeArticleModal,
+      });
+
       /* ==================== 7. Mobile Folio Half-Screen Comments Drawer (Bottom Sheet) ==================== */
       function renderSheetComments(slug: string) {
         renderFolioSheetComments(commentsList, commentsTitle, commentsStore[slug] || []);
@@ -1222,23 +1305,15 @@ const timelineDesc = isTagFiltered
       closeCommentsBtn?.addEventListener('click', closeCommentsSheet);
       commentsBackdrop?.addEventListener('click', closeCommentsSheet);
 
-      // Pull-down gesture on drag handle header to dismiss Bottom Sheet
-      let sheetTouchStartY = 0;
-      commentsHeader?.addEventListener(
-        'touchstart',
-        (e) => {
-          sheetTouchStartY = e.changedTouches[0]?.clientY || 0;
-        },
-        { passive: true }
-      );
-      commentsHeader?.addEventListener(
-        'touchend',
-        (e) => {
-          const dy = (e.changedTouches[0]?.clientY || 0) - sheetTouchStartY;
-          if (dy > 42) closeCommentsSheet();
-        },
-        { passive: true }
-      );
+      // Native Vaul-style drag-to-dismiss gesture for mobile comments bottom sheet
+      attachSheetDragGesture({
+        panel: document.getElementById('comments-sheet-panel'),
+        backdrop: commentsBackdrop,
+        handle: commentsHeader,
+        scrollEl: commentsList,
+        mobileOnly: true,
+        onDismiss: closeCommentsSheet,
+      });
 
       // Keep store synchronized if user comments from Scroll mode
       window.addEventListener('mrsong:comment-added', ((

@@ -58,7 +58,7 @@ const sealImage = site?.sealImage || null;
           id="btn-mobile-header-back"
           href={mobileSubpage.backHref || '/timeline'}
           aria-label={t(locale, 'common.back')}
-          class="w-9 h-9 -ml-2 inline-flex items-center justify-center rounded-full text-on-surface active:bg-surface-container transition-colors shrink-0"
+          class="relative z-10 min-w-[44px] h-[44px] -ml-2.5 inline-flex items-center justify-center rounded-full text-on-surface active:bg-surface-container transition-colors shrink-0"
         >
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
             arrow_back_ios_new

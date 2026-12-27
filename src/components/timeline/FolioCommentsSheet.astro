@@ -25,7 +25,7 @@ const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
     class="absolute inset-0 bg-black/52"
     aria-hidden="true"
   />
-  <div class="relative max-h-[64dvh] bg-[#1B201D] rounded-t-[16px] border-t border-white/[0.12] shadow-[0_-12px_32px_rgba(0,0,0,0.48)] flex flex-col overflow-hidden">
+  <div id="comments-sheet-panel" class="relative max-h-[64dvh] bg-[#1B201D] rounded-t-[16px] border-t border-white/[0.12] shadow-[0_-12px_32px_rgba(0,0,0,0.48)] flex flex-col overflow-hidden">
     <!-- Drag Handle + Title Header -->
     <div
       id="comments-sheet-header"

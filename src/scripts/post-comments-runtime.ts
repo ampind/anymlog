@@ -1,3 +1,5 @@
+import { enableGentleAutoAnimate } from './gentle-auto-animate';
+
 function escapeHtml(raw: string): string {
   return String(raw || '')
     .replace(/&/g, '&amp;')
@@ -14,6 +16,10 @@ export function initDetailPostComments(): void {
   const isAdmin = container.dataset.isAdmin === 'true';
   const viewerName = container.dataset.viewerName || '故人';
   const listEl = document.getElementById('detail-comments-list');
+  enableGentleAutoAnimate(listEl, 220);
+  listEl?.querySelectorAll<HTMLElement>('.comment-replies').forEach((sub) => {
+    enableGentleAutoAnimate(sub, 200);
+  });
   const replyBar = document.getElementById('detail-reply-bar');
   const replyLabel = document.getElementById('detail-reply-label');
   const cancelReplyBtn = document.getElementById('btn-detail-cancel-reply');

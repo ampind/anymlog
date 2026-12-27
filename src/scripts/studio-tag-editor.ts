@@ -1,4 +1,5 @@
 import { syncTagsIntoMarkdownFrontmatter } from './studio-publish-helpers';
+import { enableGentleAutoAnimate } from './gentle-auto-animate';
 
 export interface StudioTagStat {
   tag: string;
@@ -35,7 +36,7 @@ export function renderInteractiveTagEditorV2(params: {
   section.id = 'drawer-tag-editor';
   section.className = 'pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm';
 
-  const currentTags: string[] = Array.isArray(draft.tags) ? [...draft.tags] : [];
+  let currentTags: string[] = Array.isArray(draft.tags) ? [...draft.tags] : [];
 
   // Build deduplicated ordered pool of all real site tags + any tags currently on this draft
   const tagMap = new Map<string, number>();
@@ -52,15 +53,64 @@ export function renderInteractiveTagEditorV2(params: {
     count,
   }));
 
+  const ALL_TAG_SELECTED_CLS =
+    'px-gutter-sm py-0.5 rounded border border-primary/30 bg-secondary-container font-body text-label-md text-primary transition-colors';
+  const ALL_TAG_IDLE_CLS =
+    'px-gutter-sm py-0.5 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors';
+
+  const makeSelectedChipEl = (tag: string): HTMLSpanElement => {
+    const chip = document.createElement('span');
+    chip.dataset.chipTag = tag;
+    chip.className =
+      'inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-surface-container-low border border-outline-variant font-body text-label-md text-primary';
+    const txt = document.createElement('span');
+    txt.textContent = `#${tag}`;
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.setAttribute('aria-label', `移除标签 ${tag}`);
+    rm.className = 'text-on-surface-variant hover:text-accent leading-none';
+    rm.textContent = '×';
+    rm.addEventListener('click', () => commitTags(currentTags.filter((t) => t !== tag)));
+    chip.append(txt, rm);
+    return chip;
+  };
+
+  function syncTagEditorDomInPlace() {
+    // 1. Incrementally remove deleted chips & insert newly added chips so AutoAnimate animates smoothly
+    const existingChips = new Map<string, HTMLElement>();
+    tagsWrap.querySelectorAll<HTMLElement>('[data-chip-tag]').forEach((el) => {
+      const tg = el.dataset.chipTag || '';
+      if (!currentTags.includes(tg)) {
+        el.remove();
+      } else {
+        existingChips.set(tg, el);
+      }
+    });
+    for (const tag of currentTags) {
+      if (!existingChips.has(tag)) {
+        tagsWrap.insertBefore(makeSelectedChipEl(tag), inputBox);
+      }
+    }
+    // 2. Sync selected state across all 「所有」 pool buttons
+    section.querySelectorAll<HTMLButtonElement>('[data-pool-tag]').forEach((btn) => {
+      const tg = btn.dataset.poolTag || '';
+      btn.className = currentTags.includes(tg) ? ALL_TAG_SELECTED_CLS : ALL_TAG_IDLE_CLS;
+    });
+    addInput.value = '';
+    closeAutocomplete();
+  }
+
   function commitTags(nextTags: string[]) {
     const deduped = Array.from(
       new Set(nextTags.map((t) => t.replace(/^#+/, '').trim()).filter(Boolean))
     ).slice(0, 8);
+    currentTags = deduped;
     draft.tags = deduped;
     if (draft.rawMarkdownFile) {
       draft.rawMarkdownFile = syncTagsIntoMarkdownFrontmatter(draft.rawMarkdownFile, deduped);
       if (sourceEditor) sourceEditor.value = draft.rawMarkdownFile;
     }
+    syncTagEditorDomInPlace();
     onUpdated();
   }
 
@@ -77,21 +127,10 @@ export function renderInteractiveTagEditorV2(params: {
 
   const tagsWrap = document.createElement('div');
   tagsWrap.className = 'flex-1 flex flex-wrap items-center gap-1.5';
+  enableGentleAutoAnimate(tagsWrap, 180);
 
   currentTags.forEach((tag) => {
-    const chip = document.createElement('span');
-    chip.className =
-      'inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-surface-container-low border border-outline-variant font-body text-label-md text-primary';
-    const txt = document.createElement('span');
-    txt.textContent = `#${tag}`;
-    const rm = document.createElement('button');
-    rm.type = 'button';
-    rm.setAttribute('aria-label', `移除标签 ${tag}`);
-    rm.className = 'text-on-surface-variant hover:text-accent leading-none';
-    rm.textContent = '×';
-    rm.addEventListener('click', () => commitTags(currentTags.filter((t) => t !== tag)));
-    chip.append(txt, rm);
-    tagsWrap.appendChild(chip);
+    tagsWrap.appendChild(makeSelectedChipEl(tag));
   });
 
   // Input + Upward Autocomplete Popover
@@ -111,7 +150,7 @@ export function renderInteractiveTagEditorV2(params: {
   acPopover.setAttribute('role', 'listbox');
   acPopover.setAttribute('aria-label', '标签联想建议');
   acPopover.className =
-    'absolute left-0 bottom-full mb-1 w-[200px] z-20 bg-surface border border-outline-variant rounded-md shadow-sm overflow-hidden';
+    'app-popover-origin-bottom absolute left-0 bottom-full mb-1 w-[200px] z-20 bg-surface border border-outline-variant rounded-md shadow-sm overflow-hidden';
 
   let acOptions: Array<{ tag: string; isCreate?: boolean }> = [];
   let acActiveIdx = 0;
@@ -256,15 +295,13 @@ export function renderInteractiveTagEditorV2(params: {
     collapsedGrid.className = 'flex flex-wrap items-center gap-1.5';
 
     const makeTagBtn = (tag: string) => {
-      const selected = currentTags.includes(tag);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = selected
-        ? 'px-gutter-sm py-0.5 rounded border border-primary/30 bg-secondary-container font-body text-label-md text-primary transition-colors'
-        : 'px-gutter-sm py-0.5 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors';
+      btn.dataset.poolTag = tag;
+      btn.className = currentTags.includes(tag) ? ALL_TAG_SELECTED_CLS : ALL_TAG_IDLE_CLS;
       btn.textContent = `#${tag}`;
       btn.addEventListener('click', () => {
-        if (selected) commitTags(currentTags.filter((t) => t !== tag));
+        if (currentTags.includes(tag)) commitTags(currentTags.filter((t) => t !== tag));
         else commitTags([...currentTags, tag]);
       });
       return btn;

@@ -545,49 +545,50 @@ const audioPeaks =
   {/* ==================== Collapsible Friend Comments Panel (Only for public posts) ==================== */}
   {
     !isPrivate && (
-      <div
-        class="comments-panel mt-gutter-xs pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-md"
-        hidden
-      >
-        <ul class="comments-list flex flex-col gap-gutter-sm">
-          {interaction.comments.map((cmt) => (
-            <li class="flex items-baseline gap-gutter-sm text-body-sm font-body">
-              <span class="font-body font-medium text-body-sm text-primary shrink-0">
-                {cmt.author}
-              </span>
-              <span class="text-on-surface-variant flex-1 break-words">
-                {cmt.replyTo ? L(locale, `回复 ${cmt.replyTo}：${cmt.content}`, `回覆 ${cmt.replyTo}：${cmt.content}`, `Reply to ${cmt.replyTo}: ${cmt.content}`) : cmt.content}
-              </span>
-              <span class="font-mono text-label-md text-on-surface-variant tabular-nums shrink-0">
-                {formatCommentTime(cmt.createdAt)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {
-          (Astro.locals.canComment ?? true) ? (
-            <form class="comment-form flex items-center gap-gutter-sm">
-              <input
-                type="text"
-                maxlength="500"
-                placeholder={L(locale, '写下你的想法...', '寫下你的想法...', 'Write a comment...')}
-                class="h-9 box-border flex-1 px-gutter-md bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:bg-surface-container-lowest focus:border-primary transition-colors duration-state-change"
-              />
-              <button
-                type="submit"
-                class="h-9 box-border px-gutter-md border border-outline-variant rounded font-body text-label-md text-primary hover:bg-surface-container-low hover:border-primary transition-colors shrink-0"
-              >
-                {L(locale, '留言', '留言', 'Post')}
-              </button>
-            </form>
-          ) : (
-            <div class="mt-gutter-xs px-gutter-md py-2.5 rounded bg-surface-container-low border border-outline-variant/70 font-body text-[13px] text-on-surface-variant text-center">
-              {Astro.locals.accessMode === 'passcode'
-                ? L(locale, '共读暗号期间，仅开放共鸣，暂不接收新留言。', '共讀暗號期間，僅開放共鳴，暫不接收新留言。', 'Likes are open, while new comments are currently paused.')
-                : L(locale, '敞门阅览期间，仅开放共鸣，暂不接收新留言。', '敞門閱覽期間，僅開放共鳴，暫不接收新留言。', 'Likes are open, while new comments are currently paused.')}
-            </div>
-          )
-        }
+      <div class="comments-panel" aria-hidden="true" inert>
+        <div class="comments-panel-inner">
+          <div class="mt-gutter-xs pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-md">
+            <ul class="comments-list flex flex-col gap-gutter-sm">
+              {interaction.comments.map((cmt) => (
+                <li class="flex items-baseline gap-gutter-sm text-body-sm font-body">
+                  <span class="font-body font-medium text-body-sm text-primary shrink-0">
+                    {cmt.author}
+                  </span>
+                  <span class="text-on-surface-variant flex-1 break-words">
+                    {cmt.replyTo ? L(locale, `回复 ${cmt.replyTo}：${cmt.content}`, `回覆 ${cmt.replyTo}：${cmt.content}`, `Reply to ${cmt.replyTo}: ${cmt.content}`) : cmt.content}
+                  </span>
+                  <span class="font-mono text-label-md text-on-surface-variant tabular-nums shrink-0">
+                    {formatCommentTime(cmt.createdAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {
+              (Astro.locals.canComment ?? true) ? (
+                <form class="comment-form flex items-center gap-gutter-sm">
+                  <input
+                    type="text"
+                    maxlength="500"
+                    placeholder={L(locale, '写下你的想法...', '寫下你的想法...', 'Write a comment...')}
+                    class="h-9 box-border flex-1 px-gutter-md bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:bg-surface-container-lowest focus:border-primary transition-colors duration-state-change"
+                  />
+                  <button
+                    type="submit"
+                    class="h-9 box-border px-gutter-md border border-outline-variant rounded font-body text-label-md text-primary hover:bg-surface-container-low hover:border-primary transition-colors shrink-0"
+                  >
+                    {L(locale, '留言', '留言', 'Post')}
+                  </button>
+                </form>
+              ) : (
+                <div class="mt-gutter-xs px-gutter-md py-2.5 rounded bg-surface-container-low border border-outline-variant/70 font-body text-[13px] text-on-surface-variant text-center">
+                  {Astro.locals.accessMode === 'passcode'
+                    ? L(locale, '共读暗号期间，仅开放共鸣，暂不接收新留言。', '共讀暗號期間，僅開放共鳴，暫不接收新留言。', 'Likes are open, while new comments are currently paused.')
+                    : L(locale, '敞门阅览期间，仅开放共鸣，暂不接收新留言。', '敞門閱覽期間，僅開放共鳴，暫不接收新留言。', 'Likes are open, while new comments are currently paused.')}
+                </div>
+              )
+            }
+          </div>
+        </div>
       </div>
     )
   }

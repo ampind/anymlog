@@ -5,6 +5,8 @@ import {
   DRAWER_TAB_IDLE_CLS,
   renderDraftRelatedRow,
 } from './studio-draft-editor';
+import { attachSheetDragGesture } from './sheet-drag-gesture';
+import { closeAnimatedOverlay, openAnimatedOverlay } from './overlay-transition';
 import { renderDrawerFileAttachments } from './studio-publish-helpers';
 import {
   attachRichMarkdownEditable,
@@ -201,7 +203,6 @@ export function initPostEditDrawer(opts: {
       onUpdated: () => {
         sourceEdited = false;
         setFeedback('有未保存的修改');
-        renderVisual();
       },
     });
 
@@ -223,8 +224,8 @@ export function initPostEditDrawer(opts: {
     else visualPane.append(wrapper, metaBar, tagEditorNode);
   }
 
-  function close() {
-    if (modal) modal.hidden = true;
+  function close(instant = false) {
+    if (modal) closeAnimatedOverlay(modal, instant ? 0 : 250);
     activePost = null;
   }
 
@@ -242,7 +243,7 @@ export function initPostEditDrawer(opts: {
     setFeedback('已同步最新内容');
     renderVisual();
     setTab('visual');
-    if (modal) modal.hidden = false;
+    if (modal) openAnimatedOverlay(modal);
   }
 
   sourceTextarea?.addEventListener('input', () => {
@@ -260,15 +261,24 @@ export function initPostEditDrawer(opts: {
 
   tabVisualBtn?.addEventListener('click', () => setTab('visual'));
   tabSourceBtn?.addEventListener('click', () => setTab('source'));
-  closeBtn?.addEventListener('click', close);
+  closeBtn?.addEventListener('click', () => close(false));
 
   // Clicking the gray backdrop overlay closes the drawer
   modal?.addEventListener('click', (ev) => {
-    if (ev.target === modal) close();
+    if (ev.target === modal) close(false);
+  });
+
+  attachSheetDragGesture({
+    panel: document.getElementById('edit-modal-panel'),
+    backdrop: modal,
+    handle: document.getElementById('edit-modal-handle'),
+    scrollEl: visualPane,
+    mobileOnly: true,
+    onDismiss: () => close(true),
   });
 
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && modal && !modal.hidden) close();
+    if (ev.key === 'Escape' && modal && !modal.hidden) close(false);
   });
 
   saveBtn?.addEventListener('click', async () => {

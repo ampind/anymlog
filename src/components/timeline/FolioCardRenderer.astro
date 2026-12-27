@@ -487,4 +487,13 @@ const audioPeaks =
       )
     }
   </footer>
+  {
+    isFlowTextPage && (
+      /* Placed AFTER the sticky footer so snap-end aligns the bottom of the footer with the viewport bottom, leaving 100% of body lines visible above the footer */
+      <div
+        class="folio-flow-end-anchor snap-end snap-always h-px w-full shrink-0 pointer-events-none"
+        aria-hidden="true"
+      />
+    )
+  }
 </section>

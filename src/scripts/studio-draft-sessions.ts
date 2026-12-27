@@ -4,6 +4,12 @@ import { renderAgentMarkdownHtml } from './studio-chat-markdown';
 export const ACTIVE_SESSION_KEY = 'mr_song_studio_active_session';
 export function getDefaultChatPlaceholder(): string {
   const loc = typeof window !== 'undefined' ? (window as unknown as { __ANYMLOG_LOCALE__?: string }).__ANYMLOG_LOCALE__ : 'zh-CN';
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
+  if (isMobile) {
+    if (loc === 'en') return 'Share a thought, link, or photo…';
+    if (loc === 'zh-TW') return '聊聊想法、貼連結或傳圖…';
+    return '聊聊想法、发链接或传图…';
+  }
   if (loc === 'en') return 'Chat with the assistant, paste screenshots, or drop files (max 20MB)...';
   if (loc === 'zh-TW') return '和助手聊聊想法、直接貼上截圖，或拖入附件（最大 20MB）...';
   return '和助手聊聊想法、直接粘贴截图，或拖入附件（最大 20MB）...';

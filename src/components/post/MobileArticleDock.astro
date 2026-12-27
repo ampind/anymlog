@@ -82,17 +82,6 @@ const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
 
 <script>
   (function () {
-    const mobileBack = document.getElementById('btn-mobile-header-back') as HTMLAnchorElement | null;
-    const desktopBack = document.getElementById('btn-post-smart-back') as HTMLAnchorElement | null;
-    if (mobileBack) {
-      mobileBack.addEventListener('click', (e) => {
-        if (desktopBack) {
-          e.preventDefault();
-          desktopBack.click();
-        }
-      });
-    }
-
     const mobileEdit = document.getElementById('btn-mobile-header-edit');
     const desktopEdit = document.getElementById('btn-post-admin-edit');
     mobileEdit?.addEventListener('click', () => desktopEdit?.click());

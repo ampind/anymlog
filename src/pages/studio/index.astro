@@ -571,6 +571,8 @@ const initialHeadlessApiJson = JSON.stringify({
                     rows="1"
                     autocomplete="off"
                     placeholder={L(locale, '和助手聊聊想法、直接粘贴截图，或拖入附件（最大 20MB）...', '和助手聊聊想法、直接貼上截圖，或拖入附件（最大 20MB）...', 'Chat with the assistant, paste screenshots, or drop files (max 20MB)...')}
+                    data-placeholder-desktop={L(locale, '和助手聊聊想法、直接粘贴截图，或拖入附件（最大 20MB）...', '和助手聊聊想法、直接貼上截圖，或拖入附件（最大 20MB）...', 'Chat with the assistant, paste screenshots, or drop files (max 20MB)...')}
+                    data-placeholder-mobile={L(locale, '聊聊想法、发链接或传图…', '聊聊想法、貼連結或傳圖…', 'Share a thought, link, or photo…')}
                     class="flex-1 min-w-0 min-h-[36px] max-h-[144px] py-[7px] px-gutter-sm bg-surface-container-lowest border border-outline-variant rounded font-body text-body-sm leading-[21px] text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:ring-0 focus:border-primary transition-colors duration-state-change resize-none overflow-y-hidden"
                   ></textarea>
                   <button
@@ -595,11 +597,11 @@ const initialHeadlessApiJson = JSON.stringify({
               hidden
               class="w-full lg:w-[45%] shrink-0 bg-surface-container-lowest border border-outline-variant rounded-md flex flex-col justify-between"
             >
-              <!-- Mobile Bottom Sheet Grab Handle (Stitch v10 04c) -->
-              <div class="lg:hidden flex justify-center pt-2.5 pb-1 bg-surface-container-lowest shrink-0" aria-hidden="true">
-                <span class="w-9 h-1 rounded-full bg-outline-variant"></span>
-              </div>
-              <div class="flex flex-col shrink-0">
+              <!-- Mobile Bottom Sheet Grab Handle + Header (draggable region) -->
+              <div id="publish-preview-handle" class="flex flex-col shrink-0 select-none">
+                <div class="lg:hidden flex justify-center pt-2.5 pb-1 bg-surface-container-lowest shrink-0" aria-hidden="true">
+                  <span class="w-9 h-1 rounded-full bg-outline-variant"></span>
+                </div>
                 <div class="px-gutter-md lg:px-gutter-lg py-2.5 flex items-center justify-between gap-2">
                   <span id="drawer-version-title" class="font-headline text-title-md text-on-surface whitespace-nowrap">{L(locale, '临时预览', '臨時預覽', 'Draft Preview')}</span>
                   <button id="btn-close-drawer" type="button" class="px-2 py-0.5 font-body text-body-sm text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors shrink-0">{L(locale, '关闭', '關閉', 'Close')}</button>
@@ -705,15 +707,19 @@ const initialHeadlessApiJson = JSON.stringify({
               </select>
             </div>
 
-            <div id="posts-material-bar" hidden class="rounded-md border border-primary/25 bg-secondary-container/40 px-3 lg:px-3.5 py-2 lg:py-2.5 flex flex-col gap-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="font-body text-[12px] lg:text-[13px] text-on-surface">已选 <strong id="posts-material-count" class="font-mono font-semibold text-primary tabular-nums">0</strong> 篇素材</span>
-                <div class="flex items-center gap-2 shrink-0">
-                  <button id="btn-material-clear" type="button" class="px-2.5 lg:px-3 py-1 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary hover:text-primary font-body text-[12px] transition-colors">清空</button>
-                  <button id="btn-material-compose" type="button" class="px-3 lg:px-3.5 py-1 rounded bg-primary text-on-primary hover:bg-primary-container font-body text-[12px] font-medium transition-colors"><span class="lg:hidden">汇入起草</span><span class="hidden lg:inline">汇入发布台起草</span></button>
+            <div id="posts-material-bar" aria-hidden="true" inert>
+              <div class="material-bar-inner">
+                <div class="rounded-md border border-primary/25 bg-secondary-container/40 px-3 lg:px-3.5 py-2 lg:py-2.5 flex flex-col gap-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-body text-[12px] lg:text-[13px] text-on-surface">已选 <strong id="posts-material-count" class="font-mono font-semibold text-primary tabular-nums">0</strong> 篇素材</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button id="btn-material-clear" type="button" class="px-2.5 lg:px-3 py-1 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary hover:text-primary font-body text-[12px] transition-colors">清空</button>
+                      <button id="btn-material-compose" type="button" class="px-3 lg:px-3.5 py-1 rounded bg-primary text-on-primary hover:bg-primary-container font-body text-[12px] font-medium transition-colors"><span class="lg:hidden">汇入起草</span><span class="hidden lg:inline">汇入发布台起草</span></button>
+                    </div>
+                  </div>
+                  <div id="posts-material-chips" class="flex items-center gap-1.5 lg:gap-2 overflow-x-auto no-scrollbar"></div>
                 </div>
               </div>
-              <div id="posts-material-chips" class="flex items-center gap-1.5 lg:gap-2 overflow-x-auto no-scrollbar"></div>
             </div>
           </div>
 
@@ -1448,23 +1454,29 @@ const initialHeadlessApiJson = JSON.stringify({
     class="fixed inset-0 z-40 bg-on-surface/40 flex items-end lg:items-stretch justify-end"
   >
     <div
-      class="w-full max-w-lg h-full bg-surface border-l border-outline-variant flex flex-col justify-between shadow-xl"
+      id="comments-drawer-panel"
+      class="w-full max-w-none lg:max-w-lg h-[84dvh] lg:h-full bg-surface rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-outline-variant flex flex-col justify-between shadow-xl overflow-hidden"
     >
-      <div
-        class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm shrink-0"
-      >
-        <div class="flex flex-col gap-0.5 min-w-0 flex-1">
-          <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '留言管理', '留言管理', 'Comments')}</h2>
-          <span id="comments-drawer-subtitle" class="font-body text-label-md text-on-surface-variant truncate"
-          ></span>
+      <div id="comments-drawer-handle" class="shrink-0 select-none">
+        <div class="lg:hidden flex justify-center pt-2.5 pb-1 bg-surface shrink-0" aria-hidden="true">
+          <span class="w-9 h-1 rounded-full bg-outline-variant"></span>
         </div>
-        <button
-          id="btn-close-comments-drawer"
-          type="button"
-          class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap shrink-0"
+        <div
+          class="px-gutter-lg py-gutter-sm lg:py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm shrink-0"
         >
-          {L(locale, '关闭', '關閉', 'Close')}
-        </button>
+          <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+            <h2 class="font-headline text-title-lg text-on-surface">{L(locale, '留言管理', '留言管理', 'Comments')}</h2>
+            <span id="comments-drawer-subtitle" class="font-body text-label-md text-on-surface-variant truncate"
+            ></span>
+          </div>
+          <button
+            id="btn-close-comments-drawer"
+            type="button"
+            class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap shrink-0"
+          >
+            {L(locale, '关闭', '關閉', 'Close')}
+          </button>
+        </div>
       </div>
 
       <ul
@@ -1527,6 +1539,8 @@ const initialHeadlessApiJson = JSON.stringify({
     import { initStudioBackup } from '../../scripts/studio-backup';
     import { createDraftVersionBar } from '../../scripts/studio-draft-version-bar';
     import { attachStudioSlashCommands, parseLeadingRawCommand } from '../../scripts/studio-slash-commands';
+    import { enableGentleAutoAnimate } from '../../scripts/gentle-auto-animate';
+    import { attachSheetDragGesture } from '../../scripts/sheet-drag-gesture';
     import { openAnimatedOverlay, closeAnimatedOverlay } from '../../scripts/overlay-transition';
     import { initStudioStyleMemory } from '../../scripts/studio-style-memory';
     import { createMaterialComposerController } from '../../scripts/studio-material-compose';
@@ -1648,8 +1662,21 @@ const initialHeadlessApiJson = JSON.stringify({
       let activeDraftVer = '';
 
       const chatStream = document.getElementById('publish-chat-stream');
+      enableGentleAutoAnimate(chatStream, 200);
       const chatForm = document.getElementById('publish-chat-form');
       const chatInput = document.getElementById('publish-chat-input') as HTMLTextAreaElement | null;
+
+      if (chatInput) {
+        const desktopMq = window.matchMedia('(min-width: 1024px)');
+        const syncChatPlaceholder = () => {
+          const nextPh = desktopMq.matches
+            ? chatInput.dataset.placeholderDesktop
+            : chatInput.dataset.placeholderMobile;
+          if (nextPh) chatInput.placeholder = nextPh;
+        };
+        syncChatPlaceholder();
+        desktopMq.addEventListener('change', syncChatPlaceholder);
+      }
 
       function syncChatInputHeight() {
         if (!chatInput) return;
@@ -2015,7 +2042,6 @@ const initialHeadlessApiJson = JSON.stringify({
           allTagStats: activeTagStats,
           sourceEditor: drawerSourceEditor,
           onUpdated: () => {
-            renderVisualDraftCard(draft);
             draftEditor.scheduleStructuredSave(draft);
           },
         });
@@ -2090,6 +2116,25 @@ const initialHeadlessApiJson = JSON.stringify({
 
       document.getElementById('btn-close-drawer')?.addEventListener('click', () => {
         if (previewDrawer) closeAnimatedOverlay(previewDrawer, window.innerWidth < 1024 ? 260 : 0);
+      });
+
+      const previewBackdrop = document.getElementById('publish-preview-backdrop');
+      attachSheetDragGesture({
+        panel: previewDrawer,
+        backdrop: previewBackdrop,
+        handle: document.getElementById('publish-preview-handle'),
+        scrollEl: drawerVisualPane,
+        mobileOnly: true,
+        onDismiss: () => {
+          if (previewDrawer) {
+            previewDrawer.classList.remove('is-open');
+            previewDrawer.hidden = true;
+          }
+          if (previewBackdrop) {
+            previewBackdrop.classList.remove('is-open');
+            previewBackdrop.hidden = true;
+          }
+        },
       });
 
       const draftSessions = chatStream
@@ -2657,20 +2702,32 @@ const initialHeadlessApiJson = JSON.stringify({
         setDrawerReplyTarget(null, null);
         if (commentsDrawerSubtitle) commentsDrawerSubtitle.textContent = post.summary || post.slug;
         renderDrawerComments(post.comments || []);
-        if (commentsModal) commentsModal.hidden = false;
+        if (commentsModal) openAnimatedOverlay(commentsModal);
+      }
+
+      function closeCommentsDrawer(instant = false) {
+        if (commentsModal) closeAnimatedOverlay(commentsModal, instant ? 0 : 250);
       }
 
       cancelReplyTargetBtn?.addEventListener('click', () => setDrawerReplyTarget(null, null));
 
       document.getElementById('btn-close-comments-drawer')?.addEventListener('click', () => {
-        if (commentsModal) commentsModal.hidden = true;
+        closeCommentsDrawer(false);
       });
       commentsModal?.addEventListener('click', (ev) => {
-        if (ev.target === commentsModal) commentsModal.hidden = true;
+        if (ev.target === commentsModal) closeCommentsDrawer(false);
+      });
+      attachSheetDragGesture({
+        panel: document.getElementById('comments-drawer-panel'),
+        backdrop: commentsModal,
+        handle: document.getElementById('comments-drawer-handle'),
+        scrollEl: commentsDrawerList,
+        mobileOnly: true,
+        onDismiss: () => closeCommentsDrawer(true),
       });
       document.addEventListener('keydown', (ev) => {
         if (ev.key === 'Escape' && commentsModal && !commentsModal.hidden) {
-          commentsModal.hidden = true;
+          closeCommentsDrawer(false);
         }
       });
 

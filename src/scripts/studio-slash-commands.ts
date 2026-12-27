@@ -87,7 +87,7 @@ export function attachStudioSlashCommands(opts: {
     el.setAttribute('role', 'listbox');
     el.setAttribute('aria-label', '快捷命令');
     el.className =
-      'fixed z-[85] rounded-md border border-outline-variant bg-surface text-on-surface shadow-md p-1.5 flex flex-col gap-0.5';
+      'app-popover-origin-bottom fixed z-[85] rounded-md border border-outline-variant bg-surface text-on-surface shadow-md p-1.5 flex flex-col gap-0.5';
     el.addEventListener('mousedown', (e) => e.preventDefault());
     el.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-slash-cmd]');

@@ -21,7 +21,7 @@ const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
     hidden
     role="menu"
     aria-label={L(locale, '最近未发布草稿', '最近未發布草稿', 'Recent unpublished drafts')}
-    class="fixed top-[56px] right-3 lg:absolute lg:right-0 lg:top-full lg:mt-2 w-[360px] max-w-[calc(100vw-1.5rem)] rounded-md border border-outline-variant bg-surface-container-lowest shadow-sm z-40 overflow-hidden"
+    class="app-popover-origin-top fixed top-[56px] right-3 lg:absolute lg:right-0 lg:top-full lg:mt-2 w-[360px] max-w-[calc(100vw-1.5rem)] rounded-md border border-outline-variant bg-surface-container-lowest shadow-sm z-40 overflow-hidden"
   >
     <div
       class="flex items-center justify-between px-gutter-md py-gutter-sm border-b border-outline-variant bg-surface-container-low"

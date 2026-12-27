@@ -508,6 +508,9 @@ import AttachmentPreviewModal from './AttachmentPreviewModal.astro';
         expandBtn.addEventListener('click', () => {
           const isExpanded = expandBtn.getAttribute('aria-expanded') === 'true';
           const next = !isExpanded;
+          // When collapsing a tall post, keep the button anchored at its exact viewport Y position
+          const prevBtnTop = !next ? expandBtn.getBoundingClientRect().top : null;
+
           expandBtn.setAttribute('aria-expanded', String(next));
           const label = expandBtn.querySelector('span');
           if (label) label.textContent = next ? showLessLabel : showMoreLabel;
@@ -519,15 +522,27 @@ import AttachmentPreviewModal from './AttachmentPreviewModal.astro';
             el.hidden = !next;
           });
           if (moreBadge) moreBadge.hidden = next;
+
+          if (prevBtnTop !== null) {
+            const nextBtnTop = expandBtn.getBoundingClientRect().top;
+            const deltaY = nextBtnTop - prevBtnTop;
+            if (Math.abs(deltaY) > 2) {
+              window.scrollBy(0, deltaY);
+            }
+          }
         });
       }
 
       if (toggleCommentsBtn && commentsPanel) {
         toggleCommentsBtn.addEventListener('click', () => {
-          const isOpen = !commentsPanel.hidden && commentsPanel.classList.contains('is-open');
-          const willShow = !isOpen;
-          if (willShow) openAnimatedOverlay(commentsPanel);
-          else closeAnimatedOverlay(commentsPanel, 200);
+          const willShow = !commentsPanel.classList.contains('is-open');
+          commentsPanel.classList.toggle('is-open', willShow);
+          commentsPanel.setAttribute('aria-hidden', String(!willShow));
+          if (willShow) {
+            commentsPanel.removeAttribute('inert');
+          } else {
+            commentsPanel.setAttribute('inert', '');
+          }
           toggleCommentsBtn.setAttribute('aria-expanded', String(willShow));
         });
       }
@@ -545,8 +560,24 @@ import AttachmentPreviewModal from './AttachmentPreviewModal.astro';
         }
       }
 
-      likeBtn?.addEventListener('click', () => sendReaction('like'));
-      dislikeBtn?.addEventListener('click', () => sendReaction('dislike'));
+      function triggerReactPop(btn: HTMLElement | null) {
+        const icon = btn?.querySelector<HTMLElement>('.material-symbols-outlined');
+        if (!icon) return;
+        icon.classList.remove('react-pop-active');
+        void icon.offsetWidth;
+        icon.classList.add('react-pop-active');
+      }
+
+      likeBtn?.addEventListener('click', () => {
+        triggerReactPop(likeBtn);
+        triggerReactPop(document.getElementById('btn-mobile-dock-like'));
+        void sendReaction('like');
+      });
+      dislikeBtn?.addEventListener('click', () => {
+        triggerReactPop(dislikeBtn);
+        triggerReactPop(document.getElementById('btn-mobile-dock-dislike'));
+        void sendReaction('dislike');
+      });
 
       commentForm?.addEventListener('submit', async (e) => {
         e.preventDefault();

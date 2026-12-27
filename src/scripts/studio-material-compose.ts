@@ -1,3 +1,5 @@
+import { enableGentleAutoAnimate } from './gentle-auto-animate';
+
 export interface MaterialPostItem {
   slug: string;
   skill: string;
@@ -47,6 +49,7 @@ export function createMaterialComposerController(opts: {
   onCompose: (payload: { promptText: string; images: any[]; count: number }) => Promise<void> | void;
 }) {
   const selected = new Set<string>();
+  enableGentleAutoAnimate(opts.chipsEl, 180);
 
   function getShortLabel(p: MaterialPostItem): string {
     const raw = (p.title || '').trim() || String(p.markdown || '').replace(/[#>*`\[\]()_~-]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -57,14 +60,25 @@ export function createMaterialComposerController(opts: {
     const chipsEl = opts.chipsEl;
     if (!chipsEl) return;
     const allBySlug = new Map(opts.getAllPosts().map((p) => [p.slug, p]));
-    chipsEl.replaceChildren();
+    // Incrementally remove unselected chips and append newly selected ones so AutoAnimate runs smoothly
+    const existing = new Map<string, HTMLElement>();
+    chipsEl.querySelectorAll<HTMLElement>('[data-chip-slug]').forEach((el) => {
+      const s = el.dataset.chipSlug || '';
+      if (!selected.has(s) || !allBySlug.has(s)) {
+        el.remove();
+      } else {
+        existing.set(s, el);
+      }
+    });
     for (const slug of selected) {
       const post = allBySlug.get(slug);
       if (!post) {
         selected.delete(slug);
         continue;
       }
+      if (existing.has(slug)) continue;
       const chip = document.createElement('span');
+      chip.dataset.chipSlug = slug;
       chip.className =
         'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-surface-container-lowest border border-outline-variant font-body text-[12px] text-on-surface shrink-0';
       const label = document.createElement('span');
@@ -86,11 +100,33 @@ export function createMaterialComposerController(opts: {
     }
   }
 
+  let clearChipsTimer: number | null = null;
+
   function syncBar(): void {
-    renderChips();
     const n = selected.size;
-    if (opts.barEl) opts.barEl.hidden = n === 0;
     if (opts.countEl) opts.countEl.textContent = String(n);
+    if (clearChipsTimer !== null) {
+      window.clearTimeout(clearChipsTimer);
+      clearChipsTimer = null;
+    }
+    if (n > 0) {
+      renderChips();
+      if (opts.barEl) {
+        opts.barEl.classList.add('is-open');
+        opts.barEl.setAttribute('aria-hidden', 'false');
+        opts.barEl.removeAttribute('inert');
+      }
+    } else if (opts.barEl) {
+      opts.barEl.classList.remove('is-open');
+      opts.barEl.setAttribute('aria-hidden', 'true');
+      opts.barEl.setAttribute('inert', '');
+      clearChipsTimer = window.setTimeout(() => {
+        clearChipsTimer = null;
+        if (selected.size === 0) renderChips();
+      }, 270);
+    } else {
+      renderChips();
+    }
   }
 
   function toggleSlug(slug: string, force?: boolean): boolean {

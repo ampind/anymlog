@@ -299,12 +299,22 @@ export function initStudioAppearance(): void {
       setFeedback(data.error || '切换主题失败', true);
       return;
     }
-    site = data.site;
-    renderGallery();
-    populateSiteForm();
-    populateThemeEditors();
-    setFeedback(`已启用「${data.activeTheme?.name || id}」，刷新页面即可查看新主题`);
-    window.setTimeout(() => window.location.reload(), 450);
+    const applyState = () => {
+      site = data.site;
+      renderGallery();
+      populateSiteForm();
+      populateThemeEditors();
+    };
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!reduceMotion && typeof doc.startViewTransition === 'function') {
+      doc.startViewTransition(() => applyState());
+    } else {
+      applyState();
+    }
+    setFeedback(`已启用「${data.activeTheme?.name || id}」，前台页面已生效`);
   }
 
   async function cloneActiveTheme() {
@@ -380,7 +390,9 @@ export function initStudioAppearance(): void {
 
     galleryEl.querySelectorAll<HTMLButtonElement>('.btn-activate-theme').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (btn.dataset.activateId) void activateTheme(btn.dataset.activateId);
+        if (btn.dataset.activateId) {
+          void activateTheme(btn.dataset.activateId);
+        }
       });
     });
     galleryEl.querySelectorAll<HTMLButtonElement>('.btn-delete-theme').forEach((btn) => {
