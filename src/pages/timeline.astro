@@ -695,16 +695,26 @@ const timelineDesc = isTagFiltered
       const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
       const defaultThemeColor = themeColorMeta?.getAttribute('content') || '#FAF9F6';
 
+      function applyThemeColor(color: string) {
+        if (!themeColorMeta) return;
+        if (themeColorMeta.getAttribute('content') === color) return;
+        themeColorMeta.setAttribute('content', color);
+      }
+
       function syncViewModeUi(handoffSlug = '', restoreListScroll = false) {
         const isDesktop = desktopMedia.matches;
         const showFolio = !isDesktop && mobileViewMode === 'folio';
 
         if (showFolio) {
+          // CRITICAL for iOS Chrome/Safari: reset scrollY to 0 BEFORE hiding scrollWrapper & locking overflow:hidden,
+          // so the browser's dynamic address bar & fixed-element layout viewport realign cleanly to top:0 with zero gap.
+          if (window.scrollY !== 0) {
+            window.scrollTo(0, 0);
+          }
           if (scrollWrapper) scrollWrapper.hidden = true;
           timelineShell?.classList.remove('min-h-[100dvh]');
           document.documentElement.classList.add('is-folio-mode');
-          themeColorMeta?.setAttribute('content', '#141715');
-          window.scrollTo(0, 0);
+          applyThemeColor('#141715');
           if (folioWrapper) {
             const wasHidden = folioWrapper.hidden;
             folioWrapper.hidden = false;
@@ -731,9 +741,14 @@ const timelineDesc = isTagFiltered
             snapFolioToSlug(activeFolioSlug);
             paintViewModePill();
           });
+          window.setTimeout(() => {
+            if (mobileViewMode === 'folio' && !desktopMedia.matches && window.scrollY !== 0) {
+              window.scrollTo(0, 0);
+            }
+          }, 120);
         } else {
           document.documentElement.classList.remove('is-folio-mode');
-          themeColorMeta?.setAttribute('content', defaultThemeColor);
+          applyThemeColor(defaultThemeColor);
           timelineShell?.classList.add('min-h-[100dvh]');
           if (folioWrapper) folioWrapper.hidden = true;
           if (scrollWrapper) {
