@@ -5,7 +5,7 @@ export interface DraftVersionBarController {
 }
 
 function sortVersions(keys: string[]): string[] {
-  return [...keys].sort((a, b) => {
+  return keys.toSorted((a, b) => {
     const na = Number(a.replace(/^v/i, '')) || 0;
     const nb = Number(b.replace(/^v/i, '')) || 0;
     return na - nb;

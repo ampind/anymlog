@@ -186,7 +186,7 @@ export function renderSessionHistoryToStream(
     draftVersions[ver] = draft;
   });
 
-  chatStream.innerHTML = '';
+  chatStream.replaceChildren();
   if (!session.messages || session.messages.length === 0) {
     chatStream.innerHTML = getWelcomeBubbleHtml(false);
     return;
@@ -232,7 +232,7 @@ export async function animateClearChatStream(chatStream: HTMLElement): Promise<v
     el.style.transform = 'translateY(-18px)';
   });
   await new Promise((resolve) => window.setTimeout(resolve, 230));
-  chatStream.innerHTML = '';
+  chatStream.replaceChildren();
 }
 
 export interface DraftSessionsController {
@@ -321,7 +321,7 @@ export function initDraftSessionsController(opts: {
 
   function renderPopoverList() {
     if (!listEl) return;
-    listEl.innerHTML = '';
+    listEl.replaceChildren();
     if (sessionsCache.length === 0) {
       listEl.innerHTML = `<div class="py-gutter-xl px-gutter-md text-center font-body text-body-sm text-on-surface-variant">暂无未完成的草稿会话</div>`;
       syncPlaceholderAndDot();

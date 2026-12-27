@@ -12,10 +12,7 @@ class KeyedMutex {
   async runExclusive<T>(key: string, fn: () => Promise<T>): Promise<T> {
     const normalizedKey = path.resolve(key);
     const prev = this.queues.get(normalizedKey) ?? Promise.resolve();
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { promise: gate, resolve: release } = Promise.withResolvers<void>();
     const nextChain = prev.then(() => gate, () => gate);
     this.queues.set(normalizedKey, nextChain);
 

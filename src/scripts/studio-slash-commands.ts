@@ -159,6 +159,7 @@ export function attachStudioSlashCommands(opts: {
   });
 
   input.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (visibleItems.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();

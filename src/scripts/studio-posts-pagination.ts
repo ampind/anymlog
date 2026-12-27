@@ -140,7 +140,7 @@ export function createMonthPaginationController(opts: {
     if (!bar) return;
     if (hasActiveSearch || selectedMonth === 'all' || cachedBuckets.length <= 1) {
       bar.hidden = true;
-      bar.innerHTML = '';
+      bar.replaceChildren();
       return;
     }
 

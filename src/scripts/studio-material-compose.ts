@@ -57,7 +57,7 @@ export function createMaterialComposerController(opts: {
     const chipsEl = opts.chipsEl;
     if (!chipsEl) return;
     const allBySlug = new Map(opts.getAllPosts().map((p) => [p.slug, p]));
-    chipsEl.innerHTML = '';
+    chipsEl.replaceChildren();
     for (const slug of selected) {
       const post = allBySlug.get(slug);
       if (!post) {

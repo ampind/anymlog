@@ -259,11 +259,9 @@ export async function fetchSafeRemoteResponse(
   const lookupFn = options?.lookupFn || defaultLookup;
   const headers = options?.headers || { 'User-Agent': USER_AGENT };
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const signal = AbortSignal.timeout(timeoutMs);
 
-  try {
-    for (let hop = 0; hop <= maxRedirects; hop++) {
+  for (let hop = 0; hop <= maxRedirects; hop++) {
       const parsed = new URL(currentUrl);
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
         throw new Error('重定向目标协议非法，仅支持 http/https');
@@ -281,7 +279,7 @@ export async function fetchSafeRemoteResponse(
         const res = await options.fetchImpl(currentUrl, {
           method: 'GET',
           redirect: 'manual',
-          signal: controller.signal,
+          signal,
           headers,
         });
         status = res.status;
@@ -304,7 +302,7 @@ export async function fetchSafeRemoteResponse(
         const res = await fetchWithPinnedIp(parsed, pinnedIp, {
           headers,
           maxBytes,
-          signal: controller.signal,
+          signal,
           rejectIfExceedsMax: options?.rejectIfExceedsMax,
         });
         status = res.status;
@@ -326,10 +324,7 @@ export async function fetchSafeRemoteResponse(
         buffer: bodyBuf,
       };
     }
-    throw new Error('网页重定向次数过多');
-  } finally {
-    clearTimeout(timer);
-  }
+  throw new Error('网页重定向次数过多');
 }
 
 export async function fetchWebPage(

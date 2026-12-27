@@ -16,7 +16,7 @@ export function renderFolioSheetComments(
 ): void {
   if (!listEl || !titleEl) return;
   titleEl.textContent = `留言（${items.length}）`;
-  listEl.innerHTML = '';
+  listEl.replaceChildren();
 
   if (items.length === 0) {
     const emptyLi = document.createElement('li');

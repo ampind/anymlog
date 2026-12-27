@@ -829,7 +829,7 @@ const timelineDesc = isTagFiltered
         }
       }
 
-      /* ==================== 4. Unified Tag Filtering & Drum Confirm/Reset ==================== */
+      /* ==================== 4. Unified Tag Filtering ==================== */
       function persistTagToUrl(tag: string) {
         const url = new URL(window.location.href);
         if (tag === 'all') url.searchParams.delete('tag');
@@ -843,7 +843,6 @@ const timelineDesc = isTagFiltered
         }
         activeTag = nextTag;
         updateMobileSheetTrigger(activeTag);
-        tagDrum.selectByData('tag', activeTag, false);
 
         document.querySelectorAll<HTMLElement>('.tag-filter').forEach((chip) => {
           const isActive = chip.dataset.tag === activeTag;

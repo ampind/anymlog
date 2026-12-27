@@ -1924,7 +1924,7 @@ const initialHeadlessApiJson = JSON.stringify({
         const display = sk.display || { container: 'stream', font: 'sans', media: 'photo-grid' };
         const images = (draft.media || []).filter((m: any) => m.type === 'image');
         const fileAttachments = (draft.media || []).filter((m: any) => m.type === 'file');
-        drawerVisualPane.innerHTML = '';
+        drawerVisualPane.replaceChildren();
 
         const wrapper = document.createElement('div');
         const titleSection = createDrawerTitleSection({
@@ -2401,7 +2401,7 @@ const initialHeadlessApiJson = JSON.stringify({
         });
 
         const pagedPosts = postsMonthPagination.syncAndSlice(filtered, q.length > 0);
-        postsListEl.innerHTML = '';
+        postsListEl.replaceChildren();
         if (pagedPosts.length === 0) {
           postsListEl.innerHTML = `<li class="p-gutter-lg text-center font-body text-body-sm text-on-surface-variant">未找到匹配的内容条目</li>`;
           return;
@@ -2595,7 +2595,7 @@ const initialHeadlessApiJson = JSON.stringify({
 
       function renderDrawerComments(comments: Array<any>) {
         if (!commentsDrawerList) return;
-        commentsDrawerList.innerHTML = '';
+        commentsDrawerList.replaceChildren();
         const loc = (window as any).__ANYMLOG_LOCALE__ || 'zh-CN';
         const sl = (cn: string, tw: string, en: string) => (loc === 'en' ? en : loc === 'zh-TW' ? tw : cn);
         if (!comments || comments.length === 0) {
@@ -2756,7 +2756,7 @@ const initialHeadlessApiJson = JSON.stringify({
 
       function renderSkillList() {
         if (!skillListPanel) return;
-        skillListPanel.innerHTML = '';
+        skillListPanel.replaceChildren();
         skillsData.forEach((sk) => {
           const isActive = sk.slug === activeSkillSlug;
           const btn = document.createElement('button');

@@ -71,7 +71,7 @@ export function initStudioMcpSettings(opts: {
       selectedMcpTokenId = tokens[0]?.id || '';
     }
 
-    mcpTokenListEl.innerHTML = '';
+    mcpTokenListEl.replaceChildren();
     if (tokens.length === 0) {
       const emptyLi = document.createElement('li');
       emptyLi.className = 'py-gutter-sm font-body text-body-sm text-on-surface-variant';
@@ -143,7 +143,7 @@ export function initStudioMcpSettings(opts: {
       mcpTokenListEl.appendChild(li);
     });
 
-    mcpClientTabsEl.innerHTML = '';
+    mcpClientTabsEl.replaceChildren();
     tokens.forEach((t) => {
       const active = t.id === selectedMcpTokenId;
       const tab = document.createElement('button');

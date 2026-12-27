@@ -342,7 +342,7 @@ export function initStudioAppearance(): void {
 
   function renderGallery() {
     if (!galleryEl) return;
-    galleryEl.innerHTML = '';
+    galleryEl.replaceChildren();
     for (const theme of themes) {
       const isActive = theme.id === site.activeThemeId;
       const card = document.createElement('div');

@@ -173,6 +173,7 @@ export function createDraftEditorController(opts: {
 
     if (field === 'title') {
       el.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter') {
           e.preventDefault();
           el.blur();
@@ -378,7 +379,7 @@ export function createDrawerTitleSection(opts: {
   opts.bindEditable(titleEl);
   titleEl.addEventListener('blur', () => {
     if (!(titleEl.textContent || '').trim()) {
-      titleEl.innerHTML = '';
+      titleEl.replaceChildren();
     }
   });
   section.appendChild(titleEl);

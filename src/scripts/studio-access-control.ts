@@ -169,7 +169,7 @@ export function initStudioAccessControl(): void {
     }
 
     if (pendingListEl) {
-      pendingListEl.innerHTML = '';
+      pendingListEl.replaceChildren();
       if (pCount === 0) {
         const emptyLi = document.createElement('li');
         emptyLi.className = 'py-gutter-md font-body text-body-sm text-on-surface-variant';
@@ -226,7 +226,7 @@ export function initStudioAccessControl(): void {
 
     syncBannedToggles(bannedList.length);
     if (bannedIpsListEl) {
-      bannedIpsListEl.innerHTML = '';
+      bannedIpsListEl.replaceChildren();
       bannedList.forEach((b) => {
         const li = document.createElement('li');
         li.className = 'py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm';
@@ -262,7 +262,7 @@ export function initStudioAccessControl(): void {
     }
 
     if (whitelistListEl) {
-      whitelistListEl.innerHTML = '';
+      whitelistListEl.replaceChildren();
       (data.whitelist || []).forEach((g) => {
         const li = document.createElement('li');
         li.className = 'whitelist-row py-gutter-sm flex items-center justify-between gap-gutter-md';
@@ -368,6 +368,7 @@ export function initStudioAccessControl(): void {
   });
 
   passcodeInput?.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       updatePasscodeBtn?.click();

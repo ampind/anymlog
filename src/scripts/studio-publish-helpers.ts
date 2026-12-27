@@ -73,11 +73,11 @@ export function renderStagedAttachmentStrip(
   if (!container) return;
   if (stagedMedia.length === 0) {
     container.hidden = true;
-    container.innerHTML = '';
+    container.replaceChildren();
     return;
   }
   container.hidden = false;
-  container.innerHTML = '';
+  container.replaceChildren();
 
   stagedMedia.forEach((m, idx) => {
     if (m.type === 'image') {
@@ -374,6 +374,7 @@ export function renderInteractiveTagEditor(params: {
   addInput.className =
     'h-7 w-24 px-gutter-sm rounded bg-surface-container-lowest border border-outline-variant font-body text-label-md text-on-surface placeholder:text-on-surface-variant placeholder:opacity-60 focus:outline-none focus:border-primary';
   addInput.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
       const val = addInput.value.replace(/^#+/, '').replace(/,/g, '').trim();

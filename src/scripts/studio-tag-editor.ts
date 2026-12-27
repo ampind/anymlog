@@ -150,7 +150,7 @@ export function renderInteractiveTagEditorV2(params: {
     }
     if (acActiveIdx >= acOptions.length) acActiveIdx = 0;
 
-    acPopover.innerHTML = '';
+    acPopover.replaceChildren();
     if (matched.length > 0) {
       const listDiv = document.createElement('div');
       listDiv.className = 'flex flex-col py-0.5';
@@ -199,6 +199,7 @@ export function renderInteractiveTagEditorV2(params: {
   });
 
   addInput.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (!acPopover.hidden && acOptions.length > 0) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();

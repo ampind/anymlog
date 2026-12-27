@@ -30,6 +30,7 @@ function bindPlainEditable(
   );
   if (singleLine) {
     el.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         el.blur();
@@ -134,7 +135,7 @@ export function initPostEditDrawer(opts: {
     const images = (activePost.media || []).filter((m: any) => m.type === 'image');
     const fileAttachments = (activePost.media || []).filter((m: any) => m.type === 'file');
 
-    visualPane.innerHTML = '';
+    visualPane.replaceChildren();
 
     const wrapper = document.createElement('div');
     wrapper.className = 'flex flex-col gap-gutter-md';

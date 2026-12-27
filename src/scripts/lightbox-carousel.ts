@@ -110,7 +110,7 @@ export function initSanctuaryLightbox(): LightboxController {
   }
 
   function buildSlides(items: LightboxImageItem[]) {
-    lbTrack!.innerHTML = '';
+    lbTrack!.replaceChildren();
     slideImgs = items.map((item) => {
       const slide = document.createElement('div');
       slide.className =
@@ -171,7 +171,7 @@ export function initSanctuaryLightbox(): LightboxController {
     closeAnimatedOverlay(lightbox, 190, () => {
       if (lbPrev) lbPrev.style.left = '';
       if (lbNext) lbNext.style.right = '';
-      lbTrack!.innerHTML = '';
+      lbTrack!.replaceChildren();
       slideImgs = [];
       currentGallery = [];
     });

@@ -30,7 +30,7 @@ export function initStudioStyleMemory(): void {
     if (!suggWrap || !suggList) return;
     if (!items || items.length === 0) {
       suggWrap.hidden = true;
-      suggList.innerHTML = '';
+      suggList.replaceChildren();
       return;
     }
     suggWrap.hidden = false;

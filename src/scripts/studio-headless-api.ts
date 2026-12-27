@@ -82,7 +82,7 @@ export function initStudioHeadlessApi(options: {
 
   function renderTokens() {
     if (!tokenListEl) return;
-    tokenListEl.innerHTML = '';
+    tokenListEl.replaceChildren();
     if (!state.tokens.length) {
       const empty = document.createElement('li');
       empty.className = 'py-gutter-md font-body text-body-sm text-on-surface-variant';
@@ -197,7 +197,7 @@ export function initStudioHeadlessApi(options: {
 
   function renderLogs() {
     if (!logsEl) return;
-    logsEl.innerHTML = '';
+    logsEl.replaceChildren();
     if (!state.recentCalls.length) {
       const empty = document.createElement('li');
       empty.className = 'py-gutter-md font-body text-body-sm text-on-surface-variant';
