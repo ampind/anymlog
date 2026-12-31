@@ -129,7 +129,7 @@ const audioPeaks =
             {badgeText && <span class="font-body text-label-md text-primary">{badgeText}</span>}
             {post.title && (
               <h2
-                class="font-headline text-headline-md text-on-surface group-hover:text-primary transition-colors duration-state-change"
+                class="stream-card-title font-headline text-[19px] sm:text-[20px] font-semibold leading-snug tracking-tight text-on-surface group-hover:text-primary transition-colors duration-state-change"
                 set:html={highlightedTitleHtml}
               />
             )}
@@ -178,7 +178,7 @@ const audioPeaks =
         {post.title && (
           <a href={`/post/${post.slug}`} class="group block -mb-2">
             <h2
-              class="stream-card-title font-headline text-[17px] sm:text-[18px] font-semibold leading-snug tracking-tight text-on-surface group-hover:text-primary transition-colors duration-state-change"
+              class="stream-card-title font-headline text-[19px] sm:text-[20px] font-semibold leading-snug tracking-tight text-on-surface group-hover:text-primary transition-colors duration-state-change"
               set:html={highlightedTitleHtml}
             />
           </a>
@@ -213,7 +213,7 @@ const audioPeaks =
             {post.title && (
               <a href={`/post/${post.slug}`} class="group block">
                 <h2
-                  class="stream-card-title font-headline text-[17px] sm:text-[18px] font-semibold leading-snug tracking-tight text-on-surface group-hover:text-primary transition-colors duration-state-change"
+                  class="stream-card-title font-headline text-[19px] sm:text-[20px] font-semibold leading-snug tracking-tight text-on-surface group-hover:text-primary transition-colors duration-state-change"
                   set:html={highlightedTitleHtml}
                 />
               </a>
