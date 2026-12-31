@@ -619,48 +619,60 @@ test('6. Live standalone Node SSR HTTP E2E (dual-layer auth, Range media, SSE Ag
     const favSvg = await favRes.text();
     assert.ok(favSvg.includes('>竹</text>'), 'Dynamic /favicon.svg must render updated sealText');
 
-    // Switch #1: activate midnight-ink WITHOUT overwriting custom copy
-    const act1Res = await fetch(`${base}/api/studio/themes/midnight-ink/activate`, {
+    // Switch #1: activate velvet-dusk (strictly preserves custom welcome copy)
+    const act1Res = await fetch(`${base}/api/studio/themes/velvet-dusk/activate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
-      body: JSON.stringify({ applyCopyPresets: false }),
-    });
-    assert.equal(act1Res.status, 200);
-    const porchMidnightHtml = await (await fetch(`${base}/`)).text();
-    assert.ok(porchMidnightHtml.includes('data-theme="midnight-ink"'));
-    assert.ok(porchMidnightHtml.includes('data-porch-layout="centered-card"'));
-    assert.ok(porchMidnightHtml.includes('竹林小记') && porchMidnightHtml.includes('自定义题记：雨打芭蕉夜读时。'));
-
-    // Switch #2 (N=2): activate warm-editorial WITH applyCopyPresets=true
-    const act2Res = await fetch(`${base}/api/studio/themes/warm-editorial/activate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
-      body: JSON.stringify({ applyCopyPresets: true }),
-    });
-    assert.equal(act2Res.status, 200);
-    const porchEditorialHtml = await (await fetch(`${base}/`)).text();
-    assert.ok(porchEditorialHtml.includes('data-theme="warm-editorial"'));
-    assert.ok(porchEditorialHtml.includes('data-porch-layout="split-editorial"'));
-    assert.ok(porchEditorialHtml.includes('翻阅本期'), 'applyCopyPresets=true must apply theme copy presets');
-    assert.ok(porchEditorialHtml.includes('竹林小记'), 'Site identity must remain intact across theme switches');
-
-    // Custom theme clone -> update -> export -> delete
-    const cloneRes = await fetch(`${base}/api/studio/themes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
-      body: JSON.stringify({ baseThemeId: 'minimal-white', theme: { name: '极简测试副本' } }),
-    });
-    assert.equal(cloneRes.status, 200);
-    const clonedTheme = (await cloneRes.json()).theme;
-    assert.equal(clonedTheme.builtIn, false);
-
-    const exportRes = await fetch(`${base}/api/studio/themes/${clonedTheme.id}?export=1`, {
       headers: { Cookie: adminCookie },
     });
-    assert.equal(exportRes.status, 200);
-    assert.ok((exportRes.headers.get('content-disposition') || '').includes('.theme.json'));
+    assert.equal(act1Res.status, 200);
+    const porchVelvetHtml = await (await fetch(`${base}/`)).text();
+    assert.ok(porchVelvetHtml.includes('data-theme="velvet-dusk"'));
+    assert.ok(porchVelvetHtml.includes('data-am-part="porch-art"'));
+    assert.ok(porchVelvetHtml.includes('竹林小记') && porchVelvetHtml.includes('自定义题记：雨打芭蕉夜读时。'));
 
-    const delThemeRes = await fetch(`${base}/api/studio/themes/${clonedTheme.id}`, {
+    const timelineTopBarHtml = await (await fetch(`${base}/timeline`, { headers: { Cookie: adminCookie } })).text();
+    assert.ok(timelineTopBarHtml.includes('data-am-timeline-layout="top-bar"'));
+
+    // Switch #2 (N=2): activate blush-camellia + override timelineLayout to three-col
+    const act2Res = await fetch(`${base}/api/studio/themes/blush-camellia/activate`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(act2Res.status, 200);
+    const setLayoutRes = await fetch(`${base}/api/studio/site`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ timelineLayout: 'three-col' }),
+    });
+    assert.equal(setLayoutRes.status, 200);
+    const porchBlushHtml = await (await fetch(`${base}/`)).text();
+    assert.ok(porchBlushHtml.includes('data-theme="blush-camellia"'));
+    assert.ok(porchBlushHtml.includes('竹林小记') && porchBlushHtml.includes('自定义题记：雨打芭蕉夜读时。'));
+    const timelineThreeColHtml = await (await fetch(`${base}/timeline`, { headers: { Cookie: adminCookie } })).text();
+    assert.ok(timelineThreeColHtml.includes('data-am-timeline-layout="three-col"'));
+
+    // Theme Pack v2 .zip export -> multipart upload import -> activate -> delete (N=2 cycle)
+    const exportZipRes = await fetch(`${base}/api/studio/themes/cobalt-tech/export`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(exportZipRes.status, 200);
+    assert.ok((exportZipRes.headers.get('content-disposition') || '').includes('.anymlog-theme.zip'));
+    const zipBytes = await exportZipRes.arrayBuffer();
+    assert.ok(zipBytes.byteLength > 500);
+
+    const form = new FormData();
+    form.append('file', new Blob([zipBytes], { type: 'application/zip' }), 'cobalt-copy.anymlog-theme.zip');
+    const importZipRes = await fetch(`${base}/api/studio/themes`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie },
+      body: form,
+    });
+    assert.equal(importZipRes.status, 200);
+    const importedZipTheme = (await importZipRes.json()).theme;
+    assert.equal(importedZipTheme.builtIn, false);
+    assert.ok(importedZipTheme.previewUrl?.startsWith('/themes/custom/'));
+
+    const delThemeRes = await fetch(`${base}/api/studio/themes/${importedZipTheme.id}`, {
       method: 'DELETE',
       headers: { Cookie: adminCookie },
     });

@@ -361,7 +361,7 @@ html.dark .studio-select {
 
   html.is-folio-mode,
   html.is-folio-mode body {
-    background-color: #141715 !important;
+    background-color: var(--stage-bg, #141715) !important;
   }
 
   html.is-folio-mode .mobile-transparent-header {
@@ -397,7 +397,7 @@ html.dark .studio-select {
     transition: background-color 200ms var(--ease-app-out);
   }
   html.is-folio-mode.is-mobile-filter-open #sanctuary-top-header {
-    background: #1B201D !important;
+    background: var(--stage-surface, #1B201D) !important;
     border-bottom-color: transparent !important;
   }
 
@@ -482,26 +482,26 @@ html.dark .studio-select {
   }
   html.is-folio-mode .mobile-filter-panel,
   html[data-color-scheme='dark'] .mobile-filter-panel {
-    background-color: #1B201D;
-    border-bottom-color: rgba(255, 255, 255, 0.1);
+    background-color: var(--stage-surface, #1B201D);
+    border-bottom-color: var(--stage-border, rgba(255, 255, 255, 0.1));
     box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
   }
   html.is-folio-mode .mobile-search-shell,
   html[data-color-scheme='dark'] .mobile-search-shell {
-    background-color: #121513;
-    border-color: rgba(255, 255, 255, 0.14);
+    background-color: var(--stage-bg, #121513);
+    border-color: var(--stage-border, rgba(255, 255, 255, 0.14));
   }
   html.is-folio-mode .mobile-search-shell:focus-within,
   html[data-color-scheme='dark'] .mobile-search-shell:focus-within {
-    border-color: #A9CFB9;
+    border-color: var(--stage-accent, #A9CFB9);
   }
   html.is-folio-mode .mobile-search-icon,
   html[data-color-scheme='dark'] .mobile-search-icon {
-    color: rgba(236, 234, 228, 0.55);
+    color: var(--stage-text-muted, rgba(236, 234, 228, 0.55));
   }
   html.is-folio-mode .mobile-search-input,
   html[data-color-scheme='dark'] .mobile-search-input {
-    color: #ECEAE4;
+    color: var(--stage-text, #ECEAE4);
   }
   html.is-folio-mode .mobile-search-input::placeholder,
   html[data-color-scheme='dark'] .mobile-search-input::placeholder {
@@ -782,62 +782,62 @@ html.is-folio-mode body {
 }
 
 .folio-stage-bg {
-  background-color: #141715;
+  background-color: var(--stage-bg, #141715);
 }
 
 .folio-stage-prose {
-  color: #E6E5E0;
+  color: var(--stage-text, #E6E5E0);
 }
 
 .folio-stage-subtext {
-  color: #D8DBD8;
+  color: var(--stage-text, #D8DBD8);
 }
 
 .folio-stage-excerpt {
-  color: #B8BEB9;
+  color: var(--stage-text-muted, #B8BEB9);
 }
 
 .folio-stage-muted {
-  color: #9AA29C;
+  color: var(--stage-text-muted, #9AA29C);
 }
 
 .folio-stage-card {
-  background-color: #1C201E;
-  border-color: #2A302C;
+  background-color: var(--stage-surface, #1C201E);
+  border-color: var(--stage-border, #2A302C);
 }
 
 .folio-stage-track {
-  background-color: #2A302C;
+  background-color: var(--stage-elevated, #2A302C);
 }
 
 .folio-stage-dot-inactive {
-  background-color: #3A423D;
+  background-color: var(--stage-elevated, #3A423D);
 }
 
 .folio-wave-unplayed {
-  background-color: #3A423D;
+  background-color: var(--stage-elevated, #3A423D);
 }
 
 .folio-stage-pill {
   background-color: rgba(0, 0, 0, 0.45);
-  border-color: rgba(255, 255, 255, 0.15);
-  color: #FAF9F6;
+  border-color: var(--stage-border, rgba(255, 255, 255, 0.15));
+  color: var(--stage-text, #FAF9F6);
 }
 
 .folio-stage-btn-border {
-  border: 1px solid rgba(169, 207, 185, 0.35);
+  border: 1px solid var(--stage-border, rgba(169, 207, 185, 0.35));
 }
 
 .folio-stage-feather {
-  background: linear-gradient(to bottom, rgba(20, 23, 21, 0) 35%, #141715 100%);
+  background: linear-gradient(to bottom, transparent 35%, var(--stage-bg, #141715) 100%);
 }
 
 .folio-stage-card-border {
-  border-color: #2A302C;
+  border-color: var(--stage-border, #2A302C);
 }
 
 .folio-stage-card-hover:hover {
-  background-color: #232825;
+  background-color: var(--stage-elevated, #232825);
 }
 
 .folio-stage-card-feather {

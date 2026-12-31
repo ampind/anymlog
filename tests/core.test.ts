@@ -895,11 +895,15 @@ test('Site config & Theme engine: persistence, variable interpolation, 4 built-i
       buildThemeStyleCss,
       createCustomTheme,
       deleteCustomTheme,
+      importThemeFromZipBuffer,
       listAllThemes,
       resolveActiveTheme,
+      resolveTimelineLayout,
       sanitizeCustomCss,
-      updateCustomTheme,
     } = await import('../src/lib/storage/themes-repo.ts');
+    const { exportThemeAsZipBuffer, sanitizePorchSvg } = await import(
+      '../src/lib/storage/theme-pack-zip.ts'
+    );
 
     // 1) Site config defaults, persistence & placeholder interpolation
     const defSite = await getSiteConfig();
@@ -944,50 +948,73 @@ test('Site config & Theme engine: persistence, variable interpolation, 4 built-i
       '欢迎回来，alan。林间小记已备好清茶。'
     );
 
-    // 2) 4 built-in themes exist & are protected from mutation/deletion
-    assert.equal(BUILT_IN_THEMES.length, 4);
+    // 2) 5 built-in v2 themes exist & are protected from deletion
+    assert.equal(BUILT_IN_THEMES.length, 5);
     assert.deepEqual(
       BUILT_IN_THEMES.map((t) => t.id),
-      ['song-ink', 'minimal-white', 'midnight-ink', 'warm-editorial']
+      ['song-ink', 'mono-noir', 'cobalt-tech', 'velvet-dusk', 'blush-camellia']
     );
-    await assert.rejects(() => updateCustomTheme('song-ink', { name: '篡改' }), /内置主题/);
-    await assert.rejects(() => deleteCustomTheme('midnight-ink'), /内置主题/);
+    await assert.rejects(() => deleteCustomTheme('velvet-dusk'), /内置主题/);
 
-    // 3) Custom theme clone, hex-to-RGB normalization, dangerous CSS stripping & CRUD
+    // 2.5) Timeline layout resolution (theme-default vs explicit override)
+    assert.equal(resolveTimelineLayout(savedSite, BUILT_IN_THEMES[3]), 'top-bar');
+    assert.equal(
+      resolveTimelineLayout({ ...savedSite, timelineLayout: 'three-col' }, BUILT_IN_THEMES[0]),
+      'three-col'
+    );
+
+    // 2.6) SVG porch art XSS sanitization (strips script/on* while preserving @keyframes)
+    const cleanSvg = sanitizePorchSvg(
+      '<svg viewBox="0 0 100 100"><style>@keyframes k{to{opacity:1}}</style><script>alert(1)</script><path d="M0 0" onclick="evil()"/></svg>'
+    );
+    assert.ok(cleanSvg.includes('<svg') && cleanSvg.includes('@keyframes k'));
+    assert.ok(!cleanSvg.includes('<script') && !cleanSvg.includes('onclick'));
+
+    // 3) Custom theme JSON import, hex-to-RGB normalization, dangerous CSS stripping & ZIP round-trip (N=2)
     const custom = await createCustomTheme({
-      baseThemeId: 'midnight-ink',
+      baseThemeId: 'velvet-dusk',
       theme: {
-        name: '极夜蓝金',
+        name: '极夜紫银',
         tokens: {
-          ...BUILT_IN_THEMES[2].tokens,
-          primary: '#D4AF37',
+          ...BUILT_IN_THEMES[3].tokens,
+          primary: '#A78BFA',
         },
         customCss: '@import url("https://evil.test/x.css"); body { letter-spacing: 0.02em; } </style><script>alert(1)</script>',
       },
     });
     assert.equal(custom.builtIn, false);
-    assert.equal(custom.tokens.primary, '212 175 55');
+    assert.equal(custom.tokens.primary, '167 139 250');
     assert.ok(!custom.customCss?.includes('@import'));
     assert.ok(!custom.customCss?.includes('</style'));
     assert.ok(custom.customCss?.includes('letter-spacing: 0.02em'));
     assert.ok(!sanitizeCustomCss('a { width: expression(1); }').includes('expression('));
 
-    const allThemes = await listAllThemes();
-    assert.equal(allThemes.length, 5);
+    // Export built-in velvet-dusk as Theme Pack v2 .zip and re-import as a custom theme
+    const exportedZip = await exportThemeAsZipBuffer(BUILT_IN_THEMES[3]);
+    assert.ok(exportedZip.length > 500 && exportedZip[0] === 0x50 && exportedZip[1] === 0x4b);
+    const importedFromZip = await importThemeFromZipBuffer(exportedZip);
+    assert.equal(importedFromZip.builtIn, false);
+    assert.equal(importedFromZip.defaultTimelineLayout, 'top-bar');
+    assert.ok(importedFromZip.porchArt.svg?.includes('<svg'));
 
-    // 4) Preview resolution & Studio CSS isolation (Studio inherits primary + dark scheme, not customCss)
+    const allThemes = await listAllThemes();
+    assert.equal(allThemes.length, 7);
+
+    // 4) Preview resolution, stageDark variables & Studio CSS isolation
     const previewed = await resolveActiveTheme(savedSite, custom.id);
     assert.equal(previewed.id, custom.id);
     const frontCss = buildThemeStyleCss(previewed, { isStudio: false });
     const studioCss = buildThemeStyleCss(previewed, { isStudio: true });
-    assert.ok(frontCss.includes('--theme-primary: 212 175 55'));
+    assert.ok(frontCss.includes('--theme-primary: 167 139 250'));
+    assert.ok(frontCss.includes('--stage-bg: #0B0912'));
     assert.ok(frontCss.includes('letter-spacing: 0.02em'));
-    assert.ok(studioCss.includes('--theme-primary: 212 175 55'));
+    assert.ok(studioCss.includes('--theme-primary: 167 139 250'));
     assert.ok(studioCss.includes('color-scheme: dark'));
     assert.ok(!studioCss.includes('letter-spacing: 0.02em'));
 
     assert.equal(await deleteCustomTheme(custom.id), true);
-    assert.equal((await listAllThemes()).length, 4);
+    assert.equal(await deleteCustomTheme(importedFromZip.id), true);
+    assert.equal((await listAllThemes()).length, 5);
   } finally {
     process.env.DATA_DIR = prevDataDir;
     await fs.rm(localDir, { recursive: true, force: true });
@@ -1321,7 +1348,11 @@ test('Full 24-tag Markdown prose engine, theme-linked prose CSS vars & SiteConfi
     assert.equal(s2.prose?.highlightStyle, 'block', 'N=2 partial update must preserve previous prose fields');
     assert.equal(s2.prose?.codeStyle, 'minimal-paper');
 
-    const css = buildThemeStyleCss(BUILT_IN_THEMES[0], { isStudio: false, prose: s2.prose });
+    const customProseTheme = {
+      ...BUILT_IN_THEMES[0],
+      prose: { ...BUILT_IN_THEMES[0].prose, markHex: '#B8DEC7' },
+    };
+    const css = buildThemeStyleCss(customProseTheme, { isStudio: false });
     assert.ok(css.includes('--prose-mark-rgb: 184 222 199'));
     assert.ok(css.includes('--prose-h2-bg: #1A1C1A'));
 

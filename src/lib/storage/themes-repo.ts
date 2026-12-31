@@ -1,31 +1,48 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_PATHS } from '../env';
-import { DEFAULT_PROSE_STYLE, normalizeProseStyle, type ProseStyleConfig } from '../markdown-prose';
 import { atomicWriteFile, fileMutex } from './atomic';
-import { cleanupUnreferencedMedia } from './media-gc';
 import type { SiteConfig } from './site-config-repo';
+import { parseThemeZipBuffer, sanitizePorchSvg } from './theme-pack-zip';
 import {
   BUILT_IN_THEMES,
-  MIDNIGHT_INK_TOKENS,
   SONG_INK_TOKENS,
+  VELVET_DUSK_TOKENS,
+  type PorchArtSlot,
   type PorchLayoutId,
+  type PorchMotionEntrance,
+  type PorchMotionExit,
+  type SiteTimelineLayoutSetting,
   type ThemeColorScheme,
   type ThemeColorTokens,
   type ThemeDefinition,
+  type ThemePorchArt,
+  type ThemePorchMotion,
+  type ThemeProsePalette,
   type ThemeRadiusPreset,
+  type ThemeStageDarkTokens,
+  type TimelineLayoutId,
 } from './theme-presets';
 
 export {
   BUILT_IN_THEMES,
+  type PorchArtSlot,
   type PorchLayoutId,
+  type PorchMotionEntrance,
+  type PorchMotionExit,
+  type SiteTimelineLayoutSetting,
   type ThemeColorScheme,
   type ThemeColorTokens,
   type ThemeDefinition,
+  type ThemePorchArt,
+  type ThemePorchMotion,
+  type ThemeProsePalette,
   type ThemeRadiusPreset,
+  type ThemeStageDarkTokens,
+  type TimelineLayoutId,
 };
 
-export const MAX_CUSTOM_CSS_LEN = 20_000;
+export const MAX_CUSTOM_CSS_LEN = 40_000;
 
 /**
  * Strips dangerous CSS constructs (@import exfiltration, </style> breakout, legacy JS expressions).
@@ -87,6 +104,19 @@ function normalizeThemeId(raw: string): string {
     .slice(0, 40);
 }
 
+function cleanColorString(val: unknown, fallback: string): string {
+  if (typeof val !== 'string') return fallback;
+  const trimmed = val.trim();
+  if (
+    trimmed.toLowerCase() === 'transparent' ||
+    /^#[0-9a-f]{3,8}$/i.test(trimmed) ||
+    /^rgba?\(\s*[\d.,\s/%]+\)$/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return fallback;
+}
+
 function normalizeTokens(
   input: Partial<ThemeColorTokens> | undefined,
   fallback: ThemeColorTokens
@@ -112,61 +142,187 @@ function normalizeTokens(
   return out as unknown as ThemeColorTokens;
 }
 
-function normalizeCustomTheme(raw: Partial<ThemeDefinition>, fallbackBase?: ThemeDefinition): ThemeDefinition {
+function normalizeStageDark(
+  input: Partial<ThemeStageDarkTokens> | undefined,
+  fallback: ThemeStageDarkTokens
+): ThemeStageDarkTokens {
+  return {
+    bg: cleanColorString(input?.bg, fallback.bg),
+    surface: cleanColorString(input?.surface, fallback.surface),
+    elevated: cleanColorString(input?.elevated, fallback.elevated),
+    border: cleanColorString(input?.border, fallback.border),
+    text: cleanColorString(input?.text, fallback.text),
+    textMuted: cleanColorString(input?.textMuted, fallback.textMuted),
+    accent: cleanColorString(input?.accent, fallback.accent),
+  };
+}
+
+function normalizeProsePalette(
+  input: Partial<ThemeProsePalette> | undefined,
+  fallback: ThemeProsePalette
+): ThemeProsePalette {
+  return {
+    markHex: cleanColorString(input?.markHex, fallback.markHex),
+    underlineHex: cleanColorString(input?.underlineHex, fallback.underlineHex),
+    h2Bg: cleanColorString(input?.h2Bg, fallback.h2Bg),
+    h2Num: cleanColorString(input?.h2Num, fallback.h2Num),
+    h2Text: cleanColorString(input?.h2Text, fallback.h2Text),
+    darkMarkHex: cleanColorString(input?.darkMarkHex, fallback.darkMarkHex),
+    darkUnderlineHex: cleanColorString(input?.darkUnderlineHex, fallback.darkUnderlineHex),
+    darkAccentHex: cleanColorString(input?.darkAccentHex, fallback.darkAccentHex),
+    darkH2Bg: cleanColorString(input?.darkH2Bg, fallback.darkH2Bg),
+  };
+}
+
+function normalizeCustomTheme(
+  raw: Partial<ThemeDefinition>,
+  fallbackBase?: ThemeDefinition
+): ThemeDefinition {
   const base = fallbackBase || BUILT_IN_THEMES[0];
   const id = normalizeThemeId(raw.id || `custom-${Date.now().toString(36)}`) || `custom-${Date.now().toString(36)}`;
-  const validLayouts: PorchLayoutId[] = ['classic-branch', 'minimal-blank', 'centered-card', 'split-editorial'];
+  const validPorchLayouts: PorchLayoutId[] = ['classic-branch', 'minimal-blank', 'centered-card', 'split-editorial'];
+  const validTimelineLayouts: TimelineLayoutId[] = ['right-rail', 'three-col', 'top-bar'];
   const validRadii: ThemeRadiusPreset[] = ['sharp', 'soft', 'rounded'];
+  const validSlots: PorchArtSlot[] = ['top-right', 'top-left', 'bottom-right', 'fullscreen', 'behind-card'];
+  const validEntrances: PorchMotionEntrance[] = ['ink-blur', 'swiss-slide', 'lamp-fade', 'editorial-reveal', 'custom-css'];
+  const validExits: PorchMotionExit[] = ['push-through', 'fade', 'curtain', 'custom-css'];
 
-  const artMode =
-    raw.porchArt?.mode === 'branch-svg' || raw.porchArt?.mode === 'none' || raw.porchArt?.mode === 'image'
-      ? raw.porchArt.mode
-      : base.porchArt.mode;
+  const rawArtMode = (raw.porchArt as { mode?: string } | undefined)?.mode;
+  const artMode: ThemePorchArt['mode'] =
+    rawArtMode === 'builtin-branch' || rawArtMode === 'branch-svg'
+      ? 'builtin-branch'
+      : rawArtMode === 'svg' || rawArtMode === 'image' || rawArtMode === 'none'
+        ? rawArtMode
+        : base.porchArt.mode;
+  const artSlot = validSlots.includes(raw.porchArt?.slot as PorchArtSlot)
+    ? (raw.porchArt?.slot as PorchArtSlot)
+    : base.porchArt.slot || 'top-right';
   const artUrl =
     typeof raw.porchArt?.imageUrl === 'string' &&
-    (raw.porchArt.imageUrl.startsWith('/media/') || /^https?:\/\//i.test(raw.porchArt.imageUrl))
+    (raw.porchArt.imageUrl.startsWith('/media/') ||
+      raw.porchArt.imageUrl.startsWith('/themes/') ||
+      /^https?:\/\//i.test(raw.porchArt.imageUrl))
       ? raw.porchArt.imageUrl.slice(0, 500)
       : undefined;
+  const cleanSvg = raw.porchArt?.svg ? sanitizePorchSvg(raw.porchArt.svg) : undefined;
 
   return {
+    schemaVersion: 2,
     id,
     name: (typeof raw.name === 'string' && raw.name.trim().slice(0, 32)) || '自定义主题',
-    description: (typeof raw.description === 'string' && raw.description.trim().slice(0, 120)) || '基于模板定制的个人风格',
+    version: (typeof raw.version === 'string' && raw.version.trim().slice(0, 16)) || '1.0.0',
+    description: (typeof raw.description === 'string' && raw.description.trim().slice(0, 120)) || '自定义上传的主题包',
     builtIn: false,
     colorScheme: raw.colorScheme === 'dark' ? 'dark' : raw.colorScheme === 'light' ? 'light' : base.colorScheme,
-    porchLayout: validLayouts.includes(raw.porchLayout as PorchLayoutId)
+    defaultTimelineLayout: validTimelineLayouts.includes(raw.defaultTimelineLayout as TimelineLayoutId)
+      ? (raw.defaultTimelineLayout as TimelineLayoutId)
+      : base.defaultTimelineLayout,
+    porchLayout: validPorchLayouts.includes(raw.porchLayout as PorchLayoutId)
       ? (raw.porchLayout as PorchLayoutId)
       : base.porchLayout,
-    porchArt: { mode: artMode, ...(artUrl ? { imageUrl: artUrl } : {}) },
+    porchArt: {
+      mode: artMode,
+      slot: artSlot,
+      ...(cleanSvg ? { svg: cleanSvg } : {}),
+      ...(artUrl ? { imageUrl: artUrl } : {}),
+    },
+    porchMotion: {
+      entrance: validEntrances.includes(raw.porchMotion?.entrance as PorchMotionEntrance)
+        ? (raw.porchMotion?.entrance as PorchMotionEntrance)
+        : base.porchMotion.entrance,
+      exit: validExits.includes(raw.porchMotion?.exit as PorchMotionExit)
+        ? (raw.porchMotion?.exit as PorchMotionExit)
+        : base.porchMotion.exit,
+    },
     fontDisplay: raw.fontDisplay === 'sans' ? 'sans' : raw.fontDisplay === 'serif' ? 'serif' : base.fontDisplay,
     radius: validRadii.includes(raw.radius as ThemeRadiusPreset)
       ? (raw.radius as ThemeRadiusPreset)
       : base.radius,
+    ...(typeof raw.previewUrl === 'string' && raw.previewUrl.startsWith('/themes/')
+      ? { previewUrl: raw.previewUrl }
+      : {}),
     tokens: normalizeTokens(raw.tokens, base.tokens),
+    stageDark: normalizeStageDark(raw.stageDark, base.stageDark),
+    prose: normalizeProsePalette(raw.prose, base.prose),
     customCss: sanitizeCustomCss(raw.customCss),
-    copyPresets: raw.copyPresets && typeof raw.copyPresets === 'object' ? raw.copyPresets : base.copyPresets,
-    updatedAt: new Date().toISOString(),
+    updatedAt: raw.updatedAt || new Date().toISOString(),
   };
 }
 
-function isBuiltInThemeId(id: string): boolean {
+export function isBuiltInThemeId(id: string): boolean {
   return BUILT_IN_THEMES.some((t) => t.id === id);
+}
+
+async function loadThemeDirEntry(dirName: string): Promise<ThemeDefinition | null> {
+  const id = normalizeThemeId(dirName);
+  if (!id || isBuiltInThemeId(id)) return null;
+  const themeDir = path.join(DATA_PATHS.themesDir, dirName);
+  const manifestPath = path.join(themeDir, 'theme.json');
+  try {
+    const raw = JSON.parse(await fs.readFile(manifestPath, 'utf-8')) as Partial<ThemeDefinition>;
+    let css = typeof raw.customCss === 'string' ? raw.customCss : '';
+    try {
+      css = await fs.readFile(path.join(themeDir, 'theme.css'), 'utf-8');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') {
+        console.warn(`Failed to read theme.css for ${dirName}:`, err);
+      }
+    }
+    let svg = raw.porchArt?.svg || '';
+    try {
+      svg = await fs.readFile(path.join(themeDir, 'porch-art.svg'), 'utf-8');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') {
+        console.warn(`Failed to read porch-art.svg for ${dirName}:`, err);
+      }
+    }
+    let previewUrl = raw.previewUrl;
+    const entries = await fs.readdir(themeDir, { withFileTypes: true }).catch(() => []);
+    const previewFile = entries.find(
+      (e) => e.isFile() && /^preview\.(png|jpg|jpeg|webp|svg)$/i.test(e.name)
+    );
+    if (previewFile) {
+      previewUrl = `/themes/custom/${id}/${previewFile.name}`;
+    }
+    return normalizeCustomTheme({
+      ...raw,
+      id,
+      previewUrl,
+      customCss: css,
+      porchArt: {
+        ...(raw.porchArt || { mode: svg ? 'svg' : 'none' }),
+        ...(svg ? { svg } : {}),
+      },
+    });
+  } catch (err) {
+    console.warn(`Skipping invalid theme directory ${dirName}:`, err);
+    return null;
+  }
 }
 
 async function loadCustomThemesFromDisk(): Promise<ThemeDefinition[]> {
   try {
     const entries = await fs.readdir(DATA_PATHS.themesDir, { withFileTypes: true });
     const list: ThemeDefinition[] = [];
+    const seen = new Set<string>();
     for (const entry of entries) {
-      if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
-      const fullPath = path.join(DATA_PATHS.themesDir, entry.name);
-      try {
-        const raw = JSON.parse(await fs.readFile(fullPath, 'utf-8')) as Partial<ThemeDefinition>;
-        const id = normalizeThemeId(raw.id || path.basename(entry.name, '.json'));
-        if (!id || isBuiltInThemeId(id)) continue;
-        list.push(normalizeCustomTheme({ ...raw, id }));
-      } catch (err) {
-        console.warn(`Skipping invalid custom theme ${entry.name}:`, err);
+      if (entry.isDirectory()) {
+        const parsed = await loadThemeDirEntry(entry.name);
+        if (parsed && !seen.has(parsed.id)) {
+          seen.add(parsed.id);
+          list.push(parsed);
+        }
+      } else if (entry.isFile() && entry.name.endsWith('.json')) {
+        const fullPath = path.join(DATA_PATHS.themesDir, entry.name);
+        try {
+          const raw = JSON.parse(await fs.readFile(fullPath, 'utf-8')) as Partial<ThemeDefinition>;
+          const id = normalizeThemeId(raw.id || path.basename(entry.name, '.json'));
+          if (!id || isBuiltInThemeId(id) || seen.has(id)) continue;
+          seen.add(id);
+          list.push(normalizeCustomTheme({ ...raw, id }));
+        } catch (err) {
+          console.warn(`Skipping invalid custom theme ${entry.name}:`, err);
+        }
       }
     }
     return list.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
@@ -203,67 +359,112 @@ export async function resolveActiveTheme(
   return active || BUILT_IN_THEMES[0];
 }
 
+export function resolveTimelineLayout(
+  site: SiteConfig,
+  theme: ThemeDefinition
+): TimelineLayoutId {
+  if (
+    site.timelineLayout === 'right-rail' ||
+    site.timelineLayout === 'three-col' ||
+    site.timelineLayout === 'top-bar'
+  ) {
+    return site.timelineLayout;
+  }
+  return theme.defaultTimelineLayout || 'right-rail';
+}
+
 export async function createCustomTheme(input: {
   baseThemeId?: string;
   theme?: Partial<ThemeDefinition>;
 }): Promise<ThemeDefinition> {
   const base = (input.baseThemeId && (await getThemeById(input.baseThemeId))) || BUILT_IN_THEMES[0];
-  let id = normalizeThemeId(input.theme?.id || `${base.id}-custom-${Date.now().toString(36).slice(-4)}`);
+  let id = normalizeThemeId(input.theme?.id || `custom-${Date.now().toString(36).slice(-5)}`);
   if (!id || isBuiltInThemeId(id)) {
-    id = `custom-${Date.now().toString(36)}`;
-  }
-
-  const existing = await getThemeById(id);
-  if (existing) {
-    id = `${id}-${Date.now().toString(36).slice(-3)}`;
+    id = `${id || 'theme'}-custom-${Date.now().toString(36).slice(-4)}`;
   }
 
   const created = normalizeCustomTheme(
     {
       ...input.theme,
       id,
-      name: input.theme?.name || `${base.name}（副本）`,
+      name: input.theme?.name || `${base.name}（自定义）`,
+      updatedAt: new Date().toISOString(),
     },
     base
   );
 
-  const filePath = path.join(DATA_PATHS.themesDir, `${created.id}.json`);
-  await fileMutex.runExclusive(filePath, async () => {
-    await atomicWriteFile(filePath, JSON.stringify(created, null, 2));
+  const themeDir = path.join(DATA_PATHS.themesDir, created.id);
+  await fileMutex.runExclusive(themeDir, async () => {
+    await fs.mkdir(themeDir, { recursive: true });
+    await atomicWriteFile(path.join(themeDir, 'theme.json'), JSON.stringify(created, null, 2));
+    if (created.customCss) {
+      await atomicWriteFile(path.join(themeDir, 'theme.css'), created.customCss);
+    }
+    if (created.porchArt.svg) {
+      await atomicWriteFile(path.join(themeDir, 'porch-art.svg'), created.porchArt.svg);
+    }
   });
   return created;
 }
 
-export async function updateCustomTheme(
-  id: string,
-  patch: Partial<ThemeDefinition>
-): Promise<ThemeDefinition> {
-  if (isBuiltInThemeId(id)) {
-    throw new Error('内置主题为只读，请先克隆为自定义主题后再修改');
+export async function importThemeFromZipBuffer(buf: Buffer): Promise<ThemeDefinition> {
+  const parsed = await parseThemeZipBuffer(buf);
+  let id = normalizeThemeId(parsed.manifest.id || parsed.manifest.name || `pack-${Date.now().toString(36).slice(-5)}`);
+  if (!id || isBuiltInThemeId(id)) {
+    id = `${id || 'pack'}-custom-${Date.now().toString(36).slice(-4)}`;
   }
-  const existing = await getThemeById(id);
-  if (!existing) {
-    throw new Error('未找到该自定义主题');
-  }
-  const updated = normalizeCustomTheme(
-    {
-      ...existing,
-      ...patch,
-      id: existing.id,
-      tokens: patch.tokens ? { ...existing.tokens, ...patch.tokens } : existing.tokens,
-      porchArt: patch.porchArt ? { ...existing.porchArt, ...patch.porchArt } : existing.porchArt,
-    },
-    existing
+
+  // Rewrite relative ./assets/... URLs in theme.css and porchArt.imageUrl to /themes/custom/<id>/assets/...
+  const assetPrefix = `/themes/custom/${id}/assets/`;
+  const rewrittenCss = parsed.themeCss.replace(
+    /url\(\s*(['"]?)(?:\.\/)?assets\/([^'")]+)\1\s*\)/gi,
+    (_m, _q, file: string) => `url("${assetPrefix}${file.replace(/[^a-zA-Z0-9._-]/g, '_')}")`
   );
-  const filePath = path.join(DATA_PATHS.themesDir, `${updated.id}.json`);
-  await fileMutex.runExclusive(filePath, async () => {
-    await atomicWriteFile(filePath, JSON.stringify(updated, null, 2));
-  });
-  const oldImg = existing.porchArt?.imageUrl;
-  if (oldImg && oldImg !== updated.porchArt?.imageUrl) {
-    await cleanupUnreferencedMedia([oldImg]);
+  let rawArtUrl = parsed.manifest.porchArt?.imageUrl;
+  if (typeof rawArtUrl === 'string' && /^(?:\.\/)?assets\//i.test(rawArtUrl.trim())) {
+    const fname = rawArtUrl.trim().replace(/^(?:\.\/)?assets\//i, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+    rawArtUrl = `${assetPrefix}${fname}`;
   }
-  return updated;
+
+  const normalized = normalizeCustomTheme({
+    ...parsed.manifest,
+    id,
+    previewUrl: parsed.preview ? `/themes/custom/${id}/${parsed.preview.filename}` : undefined,
+    customCss: rewrittenCss,
+    porchArt: {
+      ...(parsed.manifest.porchArt || { mode: parsed.porchSvg ? 'svg' : 'none' }),
+      ...(parsed.porchSvg ? { mode: 'svg', svg: parsed.porchSvg } : {}),
+      ...(rawArtUrl ? { imageUrl: rawArtUrl } : {}),
+    },
+    updatedAt: new Date().toISOString(),
+  });
+
+  const themeDir = path.join(DATA_PATHS.themesDir, normalized.id);
+  await fileMutex.runExclusive(themeDir, async () => {
+    await fs.rm(themeDir, { recursive: true, force: true });
+    await fs.mkdir(themeDir, { recursive: true });
+    const manifestToDisk = { ...normalized };
+    delete manifestToDisk.customCss;
+    if (manifestToDisk.porchArt.svg) {
+      await atomicWriteFile(path.join(themeDir, 'porch-art.svg'), manifestToDisk.porchArt.svg);
+      manifestToDisk.porchArt = { ...manifestToDisk.porchArt, svg: undefined };
+    }
+    await atomicWriteFile(path.join(themeDir, 'theme.json'), JSON.stringify(manifestToDisk, null, 2));
+    if (normalized.customCss) {
+      await atomicWriteFile(path.join(themeDir, 'theme.css'), normalized.customCss);
+    }
+    if (parsed.preview) {
+      await fs.writeFile(path.join(themeDir, parsed.preview.filename), parsed.preview.data);
+    }
+    if (parsed.assets.length > 0) {
+      const assetsDir = path.join(themeDir, 'assets');
+      await fs.mkdir(assetsDir, { recursive: true });
+      for (const asset of parsed.assets) {
+        await fs.writeFile(path.join(assetsDir, asset.filename), asset.data);
+      }
+    }
+  });
+  return normalized;
 }
 
 export async function deleteCustomTheme(id: string): Promise<boolean> {
@@ -272,23 +473,27 @@ export async function deleteCustomTheme(id: string): Promise<boolean> {
   }
   const cleanId = normalizeThemeId(id);
   if (!cleanId) return false;
-  const existing = await getThemeById(cleanId);
-  const filePath = path.join(DATA_PATHS.themesDir, `${cleanId}.json`);
+  let removed = false;
+  const themeDir = path.join(DATA_PATHS.themesDir, cleanId);
   try {
-    await fs.unlink(filePath);
-    if (existing?.porchArt?.imageUrl) {
-      await cleanupUnreferencedMedia([existing.porchArt.imageUrl]);
-    }
-    return true;
+    await fs.stat(themeDir);
+    await fs.rm(themeDir, { recursive: true, force: true });
+    removed = true;
   } catch (err) {
-    const code = (err as NodeJS.ErrnoException)?.code;
-    if (code === 'ENOENT') return false;
-    throw err;
+    if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') throw err;
   }
+  const jsonPath = path.join(DATA_PATHS.themesDir, `${cleanId}.json`);
+  try {
+    await fs.unlink(jsonPath);
+    removed = true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') throw err;
+  }
+  return removed;
 }
 
 const RADIUS_VARS: Record<ThemeRadiusPreset, { sm: string; base: string; md: string; lg: string }> = {
-  sharp: { sm: '2px', base: '3px', md: '4px', lg: '6px' },
+  sharp: { sm: '2px', base: '2px', md: '4px', lg: '6px' },
   soft: { sm: '2px', base: '4px', md: '6px', lg: '8px' },
   rounded: { sm: '4px', base: '6px', md: '10px', lg: '14px' },
 };
@@ -297,103 +502,27 @@ const SERIF_STACK = '"Noto Serif SC", "Songti SC", "STSong", serif';
 const SANS_STACK =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif';
 
-export interface ThemeProsePalette {
-  markHex: string;
-  underlineHex: string;
-  h2Bg: string;
-  h2Num: string;
-  h2Text: string;
-  darkMarkHex: string;
-  darkUnderlineHex: string;
-  darkAccentHex: string;
-  darkH2Bg: string;
-}
-
 export function getThemeProsePalette(theme: ThemeDefinition): ThemeProsePalette {
-  if (theme.id === 'minimal-white') {
-    return {
-      markHex: '#FFF066',
-      underlineHex: '#E5B800',
-      h2Bg: '#111111',
-      h2Num: '#FFF066',
-      h2Text: '#FFFFFF',
-      darkMarkHex: '#A9CFB9',
-      darkUnderlineHex: '#DEC488',
-      darkAccentHex: '#D4E3D8',
-      darkH2Bg: '#1C221F',
-    };
-  }
-  if (theme.id === 'midnight-ink' || theme.colorScheme === 'dark') {
-    return {
-      markHex: '#3D5A4B',
-      underlineHex: '#7FB3D5',
-      h2Bg: '#1E293B',
-      h2Num: '#93C5FD',
-      h2Text: '#F1F5F9',
-      darkMarkHex: '#93C5FD',
-      darkUnderlineHex: '#E2C275',
-      darkAccentHex: '#93C5FD',
-      darkH2Bg: '#1E293B',
-    };
-  }
-  if (theme.id === 'warm-editorial') {
-    return {
-      markHex: '#F4D58D',
-      underlineHex: '#B84A39',
-      h2Bg: '#2B211B',
-      h2Num: '#F4D58D',
-      h2Text: '#FAF6F0',
-      darkMarkHex: '#E2C285',
-      darkUnderlineHex: '#E59C8C',
-      darkAccentHex: '#E2C285',
-      darkH2Bg: '#221C18',
-    };
-  }
-  // Default: song-ink (素笺松墨: light 03c + dark 03d 温润青金)
-  return {
-    markHex: '#F6E58D',
-    underlineHex: '#D4A843',
-    h2Bg: '#1A1C1A',
-    h2Num: '#E6EFE9',
-    h2Text: '#FAF9F6',
-    darkMarkHex: '#A9CFB9',
-    darkUnderlineHex: '#DEC488',
-    darkAccentHex: '#A9CFB9',
-    darkH2Bg: '#1C221F',
-  };
+  return theme.prose || BUILT_IN_THEMES[0].prose;
 }
 
 /**
  * Generates inline CSS custom properties for the active theme.
- * When `isStudio` is true, keeps Studio's crisp neutral layout/typography and only inherits
- * the theme's colorScheme (light/dark) and primary/accent brand colors.
+ * Studio stays strictly visually isolated: neutral layout/typography, inheriting only colorScheme + primary/accent.
  */
 export function buildThemeStyleCss(
   theme: ThemeDefinition,
-  opts?: { isStudio?: boolean; prose?: Partial<ProseStyleConfig> | null }
+  opts?: { isStudio?: boolean }
 ): string {
   const isStudio = Boolean(opts?.isStudio);
-  const proseCfg = normalizeProseStyle(opts?.prose, DEFAULT_PROSE_STYLE);
   const prosePalette = getThemeProsePalette(theme);
-  const resolvedMarkHex =
-    proseCfg.highlightColor === 'theme' ? prosePalette.markHex : proseCfg.highlightColor;
-  const resolvedMarkRgb = hexToRgbTriple(resolvedMarkHex) || '246 229 141';
-  const resolvedUnderlineHex =
-    proseCfg.underlineColor === 'theme' ? prosePalette.underlineHex : proseCfg.underlineColor;
-  const resolvedDarkMarkHex =
-    proseCfg.highlightColor === 'theme' ? prosePalette.darkMarkHex : proseCfg.highlightColor;
-  const resolvedDarkMarkRgb = hexToRgbTriple(resolvedDarkMarkHex) || '169 207 185';
-  const resolvedDarkUnderlineHex =
-    proseCfg.underlineColor === 'theme' ? prosePalette.darkUnderlineHex : proseCfg.underlineColor;
-  const listAccentCss =
-    proseCfg.listAccent === 'accent'
-      ? 'rgb(var(--theme-accent))'
-      : proseCfg.listAccent === 'ink'
-        ? 'rgb(var(--theme-on-surface-variant))'
-        : 'rgb(var(--theme-primary))';
+  const stage = theme.stageDark || BUILT_IN_THEMES[0].stageDark;
+  const resolvedMarkRgb = hexToRgbTriple(prosePalette.markHex) || '246 229 141';
+  const resolvedDarkMarkRgb = hexToRgbTriple(prosePalette.darkMarkHex) || '169 207 185';
+
   const baseTokens: ThemeColorTokens = isStudio
     ? {
-        ...(theme.colorScheme === 'dark' ? MIDNIGHT_INK_TOKENS : SONG_INK_TOKENS),
+        ...(theme.colorScheme === 'dark' ? VELVET_DUSK_TOKENS : SONG_INK_TOKENS),
         accent: theme.tokens.accent,
         primary: theme.tokens.primary,
         onPrimary: theme.tokens.onPrimary,
@@ -446,16 +575,26 @@ export function buildThemeStyleCss(
     `  --theme-radius: ${r.base};`,
     `  --theme-radius-md: ${r.md};`,
     `  --theme-radius-lg: ${r.lg};`,
+    `  --stage-bg: ${stage.bg};`,
+    `  --stage-surface: ${stage.surface};`,
+    `  --stage-elevated: ${stage.elevated};`,
+    `  --stage-border: ${stage.border};`,
+    `  --stage-text: ${stage.text};`,
+    `  --stage-text-muted: ${stage.textMuted};`,
+    `  --stage-accent: ${stage.accent};`,
     `  --prose-mark-rgb: ${resolvedMarkRgb};`,
-    `  --prose-underline-color: ${resolvedUnderlineHex};`,
+    `  --prose-underline-color: ${prosePalette.underlineHex};`,
     `  --prose-h2-bg: ${prosePalette.h2Bg};`,
+    `  --prose-h2-border: ${prosePalette.h2Bg === 'transparent' ? 'transparent' : 'color-mix(in srgb, currentColor 12%, transparent)'};`,
+    `  --prose-h2-pad-x: ${prosePalette.h2Bg === 'transparent' ? '0px' : '16px'};`,
     `  --prose-h2-num: ${prosePalette.h2Num};`,
     `  --prose-h2-text: ${prosePalette.h2Text};`,
-    `  --prose-list-accent: ${listAccentCss};`,
+    `  --prose-list-accent: rgb(var(--theme-primary));`,
     `  --prose-dark-mark-rgb: ${resolvedDarkMarkRgb};`,
-    `  --prose-dark-underline-color: ${resolvedDarkUnderlineHex};`,
+    `  --prose-dark-underline-color: ${prosePalette.darkUnderlineHex};`,
     `  --prose-dark-accent: ${prosePalette.darkAccentHex};`,
     `  --prose-dark-h2-bg: ${prosePalette.darkH2Bg};`,
+    `  --prose-dark-h2-border: ${prosePalette.darkH2Bg === 'transparent' ? 'transparent' : 'rgb(169 207 185 / 0.2)'};`,
     '}',
   ];
 

@@ -14,6 +14,7 @@ import { migrateSystemPromptForLocale } from './config-repo';
 import { cleanupUnreferencedMedia } from './media-gc';
 import { setConfiguredSiteTimeZone } from './posts-repo';
 import { migrateBuiltinSkillsForLocale } from './skills-repo';
+import type { SiteTimelineLayoutSetting } from './theme-presets';
 
 const RESERVED_STUDIO_PATHS = new Set([
   '/api',
@@ -91,6 +92,7 @@ export interface SiteConfig {
   timeZone?: string;
   studioPath: string;
   activeThemeId: string;
+  timelineLayout: SiteTimelineLayoutSetting;
   porch: SitePorchCopy;
   prose?: Partial<ProseStyleConfig> | null;
   legal?: SiteLegalDocs | null;
@@ -128,6 +130,7 @@ export function createDefaultSiteConfig(locale: SiteLocale = 'zh-CN'): SiteConfi
     timeZone: '',
     studioPath: getStudioPath(),
     activeThemeId: 'song-ink',
+    timelineLayout: 'theme-default',
     porch: { ...getDefaultPorchCopy(locale) },
     legal: null,
     updatedAt: new Date().toISOString(),
@@ -173,6 +176,13 @@ function normalizeSiteConfig(raw: Partial<SiteConfig> | null | undefined): SiteC
       return check.valid ? check.normalized : def.studioPath;
     })(),
     activeThemeId: cleanStr(raw?.activeThemeId, def.activeThemeId, 48).replace(/[^a-z0-9_-]/gi, '') || 'song-ink',
+    timelineLayout:
+      raw?.timelineLayout === 'right-rail' ||
+      raw?.timelineLayout === 'three-col' ||
+      raw?.timelineLayout === 'top-bar' ||
+      raw?.timelineLayout === 'theme-default'
+        ? raw.timelineLayout
+        : 'theme-default',
     porch: {
       tagline: cleanStr(rawPorch.tagline, def.porch.tagline, 120),
       enterButton: cleanStr(rawPorch.enterButton, def.porch.enterButton, 24),

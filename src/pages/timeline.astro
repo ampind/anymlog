@@ -6,13 +6,20 @@ import SanctuaryClientRuntime from '../components/common/SanctuaryClientRuntime.
 import SkillCardRenderer from '../components/timeline/SkillCardRenderer.astro';
 import FolioCardRenderer from '../components/timeline/FolioCardRenderer.astro';
 import FolioCommentsSheet from '../components/timeline/FolioCommentsSheet.astro';
+import TimelineTopBarFilter from '../components/timeline/TimelineTopBarFilter.astro';
 import { indexEngine } from '../lib/storage/index-engine';
 import { formatCommentTime, serializeSafeInlineJson } from '../lib/markdown';
 import { L, formatYearMonthLabel, normalizeSiteLocale, t } from '../lib/i18n';
+import { BUILT_IN_THEMES, resolveTimelineLayout } from '../lib/storage/themes-repo';
 
 const viewerName = Astro.locals.guestName || 'Guest';
 const isAdmin = Astro.locals.isAdmin;
 const timelineSite = Astro.locals.siteConfig;
+const activeTheme = Astro.locals.activeTheme || BUILT_IN_THEMES[0];
+const desktopLayout = timelineSite
+  ? resolveTimelineLayout(timelineSite, activeTheme)
+  : activeTheme.defaultTimelineLayout || 'right-rail';
+const stageBgHex = activeTheme.stageDark?.bg || '#141715';
 const locale = normalizeSiteLocale(timelineSite?.locale);
 const siteName = timelineSite?.siteName || 'AnyMlog';
 const canComment = Astro.locals.canComment ?? true;
@@ -86,7 +93,13 @@ const timelineDesc = isTagFiltered
 ---
 
 <BaseLayout title={timelineTitle} description={timelineDesc} canonicalPath="/timeline">
-  <div id="timeline-shell" class="min-h-[100dvh] flex flex-col">
+  <div
+    id="timeline-shell"
+    data-am-part="timeline-layout"
+    data-am-timeline-layout={desktopLayout}
+    data-stage-bg={stageBgHex}
+    class="min-h-[100dvh] flex flex-col"
+  >
     <!-- 60px Sticky Header (Desktop inline search | Mobile「卷轴 | 册页」+「🔍 检索」Top-Sheet) -->
     <SanctuaryHeader
       timelineMobileNav={{
@@ -117,6 +130,7 @@ const timelineDesc = isTagFiltered
       </div>
       <main
         id="timeline-main"
+        data-am-part="timeline-feed"
         data-initial-tag={selectedTag}
         data-initial-month={initialBrowsingMonth}
         data-initial-view={initialViewParam}
@@ -125,6 +139,18 @@ const timelineDesc = isTagFiltered
           allPosts.length === 0 ? 'py-0 lg:py-gutter-xl' : 'py-gutter-xl',
         ]}
       >
+        {
+          allPosts.length > 0 && desktopLayout === 'top-bar' && (
+            <TimelineTopBarFilter
+              locale={locale}
+              selectedTag={selectedTag}
+              initialBrowsingMonth={initialBrowsingMonth}
+              totalPostsCount={allPosts.length}
+              monthArchives={monthArchives}
+              activeTags={activeTags}
+            />
+          )
+        }
         {
           allPosts.length === 0 ? (
             <section class="flex-1 flex flex-col items-center justify-center text-center gap-gutter-sm">
@@ -179,19 +205,20 @@ const timelineDesc = isTagFiltered
         }
       </main>
 
-      <SanctuaryFooter guestName={viewerName} hasDesktopSidebar={allPosts.length > 0} />
+      <SanctuaryFooter guestName={viewerName} hasDesktopSidebar={allPosts.length > 0 && desktopLayout !== 'top-bar'} />
     </div>
 
     <!-- ==================== VIEW B: 单屏 (Fixed Viewport top:60px -> bottom:0, Immune to List ScrollY) ==================== -->
     <div
       id="folio-view-wrapper"
+      data-am-part="folio-stage"
       hidden
-      class="lg:hidden fixed inset-x-0 top-[60px] bottom-0 z-20 flex flex-col overflow-hidden bg-[#141715]"
+      class="lg:hidden fixed inset-x-0 top-[60px] bottom-0 z-20 flex flex-col overflow-hidden bg-[var(--stage-bg)]"
     >
       {
         allPosts.length === 0 ? (
           <div class="folio-snap-container pt-[54px] flex items-center justify-center px-page-margin text-center">
-            <p class="font-headline text-body-lg text-[#ECEAE4]/65">
+            <p class="font-headline text-body-lg text-[var(--stage-text)]/65">
               {L(locale, '此间尚是一页白宣，静候落墨。', '此間尚是一頁白宣，靜候落墨。', 'No posts yet.')}
             </p>
           </div>
@@ -199,7 +226,7 @@ const timelineDesc = isTagFiltered
           <div
             id="folio-pull-bar"
             style="height: 0px; opacity: 0;"
-            class="shrink-0 overflow-hidden bg-[#141715] flex items-center justify-center gap-2.5 select-none"
+            class="shrink-0 overflow-hidden bg-[var(--stage-bg)] flex items-center justify-center gap-2.5 select-none"
             aria-live="polite"
           >
             <span class="w-7 h-px bg-white/15" aria-hidden="true" />
@@ -221,7 +248,7 @@ const timelineDesc = isTagFiltered
             ))}
             <div
               id="folio-end-marker"
-              class="h-14 shrink-0 bg-[#141715] flex items-center justify-center gap-2.5 select-none"
+              class="h-14 shrink-0 bg-[var(--stage-bg)] flex items-center justify-center gap-2.5 select-none"
               aria-label="没有更多内容了"
             >
               <span class="w-7 h-px bg-white/15" aria-hidden="true" />
@@ -287,15 +314,31 @@ const timelineDesc = isTagFiltered
     set:html={serializeSafeInlineJson(initialCommentsMap)}
   />
 
-  <!-- Strictly Fixed Two-Tier Right Sidebar in Viewport Whitespace (Desktop lg+ only, outside any transform container!) -->
+  <!-- Strictly Fixed Desktop Sidebar (Adapts cleanly across right-rail / three-col / top-bar) -->
   {
     allPosts.length > 0 && (
       <aside
+        id="desktop-timeline-rail"
+        data-layout={desktopLayout}
         aria-label="时间与标签索引"
-        class="hidden lg:flex flex-col items-stretch gap-gutter-xl fixed top-24 left-[calc(50%+368px)] w-48 z-20"
+        class:list={[
+          'hidden lg:flex flex-col items-stretch gap-gutter-xl z-20',
+          desktopLayout === 'right-rail' && 'fixed top-24 left-[calc(50%+368px)] w-48',
+          desktopLayout === 'three-col' && 'fixed top-24 left-[calc(50%+368px)] w-48',
+          desktopLayout === 'top-bar' && 'fixed bottom-8 right-8 w-auto',
+        ]}
       >
-        {/* Upper Tier: Adaptive Monthly Index (Compact when <= 7 months, 9-item Centered Wheel when > 7) */}
-        <div class="relative flex items-stretch">
+        {/* Upper Tier: Adaptive Monthly Index (Moves to left rail in three-col, hidden in top-bar) */}
+        <div
+          data-am-part="timeline-months"
+          class:list={[
+            'flex items-stretch',
+            desktopLayout === 'three-col'
+              ? 'fixed top-24 right-[calc(50%+368px)] w-44 z-20'
+              : 'relative',
+            desktopLayout === 'top-bar' && '!hidden',
+          ]}
+        >
           <div
             id="month-rail-hit"
             role="scrollbar"
@@ -369,8 +412,15 @@ const timelineDesc = isTagFiltered
           </nav>
         </div>
 
-        {/* Lower Tier: Adaptive Single-Column Bookmark Tag List (max-h-[224px]) + Draggable Ink Rail */}
-        <section aria-label="标签筛选" class="w-full flex flex-col items-stretch">
+        {/* Lower Tier: Adaptive Single-Column Bookmark Tag List (Hidden in top-bar) */}
+        <section
+          data-am-part="timeline-tags"
+          aria-label="标签筛选"
+          class:list={[
+            'w-full flex flex-col items-stretch',
+            desktopLayout === 'top-bar' && '!hidden',
+          ]}
+        >
           <div class="relative flex items-stretch">
             <div
               id="tag-rail-hit"
@@ -472,7 +522,7 @@ const timelineDesc = isTagFiltered
         </section>
 
         {/* Desktop Back-to-Top Icon Button (Aligned with ink rail below tag list) */}
-        <div class="pt-gutter-xs">
+        <div data-am-part="back-to-top" class="pt-gutter-xs">
           <button
             id="btn-back-to-top-desktop"
             type="button"
@@ -723,7 +773,8 @@ const timelineDesc = isTagFiltered
             scrollWrapper.inert = true;
           }
           document.documentElement.classList.add('is-folio-mode');
-          applyThemeColor('#141715');
+          const stageBg = document.getElementById('timeline-shell')?.getAttribute('data-stage-bg') || '#141715';
+          applyThemeColor(stageBg);
           if (folioWrapper) {
             const wasHidden = folioWrapper.hidden;
             folioWrapper.hidden = false;
@@ -1648,6 +1699,25 @@ const timelineDesc = isTagFiltered
         );
         monthSections.forEach((sec) => observer.observe(sec));
       }
+
+      // Desktop top-bar layout: month dropdown + expandable tag pills
+      const topbarMonthSelect = document.getElementById('topbar-month-select') as HTMLSelectElement | null;
+      topbarMonthSelect?.addEventListener('change', () => {
+        const ym = topbarMonthSelect.value;
+        const target = document.getElementById(`month-${ym}`);
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      const topbarToggleBtn = document.getElementById('btn-topbar-toggle-tags');
+      topbarToggleBtn?.addEventListener('click', () => {
+        const expanded = topbarToggleBtn.dataset.expanded === 'true';
+        const next = !expanded;
+        topbarToggleBtn.dataset.expanded = String(next);
+        document.querySelectorAll<HTMLElement>('#topbar-tag-list [data-topbar-extra="true"]').forEach((btn) => {
+          btn.hidden = !next;
+        });
+        topbarToggleBtn.textContent = next ? '收起 ▴' : '展开全部 ▾';
+      });
 
       // Hydrate preferred mobile view mode after all modals, sheets, and listeners are initialized
       const urlMode = mainEl?.dataset.initialView;

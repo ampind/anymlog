@@ -213,7 +213,10 @@ const locale = normalizeSiteLocale(site?.locale);
 
       <!-- 2. 白名单验证 -->
       <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
-        <div class="font-body text-label-md text-on-surface font-medium">{L(locale, '2. 白名单验证', '2. 白名單驗證', '2. Whitelist Verification')}</div>
+        <div class="font-body text-label-md text-on-surface font-medium flex items-center justify-between gap-2">
+          <span>{L(locale, '2. 白名单验证', '2. 白名單驗證', '2. Whitelist Verification')}</span>
+          <code class="font-mono text-[11px] text-outline">data-am-porch-panel="verify"</code>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
           <label class="md:col-span-2 flex flex-col gap-1">
             <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '引导语（支持换行）', '引導語（支援換行）', 'Prompt (multiline supported)')}</span>
@@ -232,7 +235,10 @@ const locale = normalizeSiteLocale(site?.locale);
 
       <!-- 3. 访客申请 -->
       <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
-        <div class="font-body text-label-md text-on-surface font-medium">{L(locale, '3. 访客申请', '3. 訪客申請', '3. Access Request')}</div>
+        <div class="font-body text-label-md text-on-surface font-medium flex items-center justify-between gap-2">
+          <span>{L(locale, '3. 访客申请', '3. 訪客申請', '3. Access Request')}</span>
+          <code class="font-mono text-[11px] text-outline">data-am-porch-panel="knock"</code>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
           <label class="md:col-span-2 flex flex-col gap-1">
             <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '提示语', '提示語', 'Prompt')}</span>
@@ -255,7 +261,10 @@ const locale = normalizeSiteLocale(site?.locale);
 
       <!-- 4. 验证通过欢迎语 -->
       <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
-        <div class="font-body text-label-md text-on-surface font-medium">{L(locale, '4. 验证通过欢迎语', '4. 驗證通過歡迎語', '4. Welcome Back Message')}</div>
+        <div class="font-body text-label-md text-on-surface font-medium flex items-center justify-between gap-2">
+          <span>{L(locale, '4. 验证通过欢迎语', '4. 驗證通過歡迎語', '4. Welcome Back Message')}</span>
+          <code class="font-mono text-[11px] text-outline">data-am-porch-panel="friend"</code>
+        </div>
         <label class="flex flex-col gap-1">
           <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '欢迎语（用 {name} 代表访客姓名）', '歡迎語（用 {name} 代表訪客姓名）', 'Greeting ({name} for guest name)')}</span>
           <input id="porch-welcome-back" type="text" maxlength="120" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
@@ -264,7 +273,10 @@ const locale = normalizeSiteLocale(site?.locale);
 
       <!-- 5. 暗号验证 -->
       <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
-        <div class="font-body text-label-md text-on-surface font-medium">{L(locale, '5. 暗号验证', '5. 暗號驗證', '5. Passcode Verification')}</div>
+        <div class="font-body text-label-md text-on-surface font-medium flex items-center justify-between gap-2">
+          <span>{L(locale, '5. 暗号验证', '5. 暗號驗證', '5. Passcode Verification')}</span>
+          <code class="font-mono text-[11px] text-outline">data-am-porch-panel="passcode"</code>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
           <label class="md:col-span-2 flex flex-col gap-1">
             <span class="font-body text-[12px] text-on-surface-variant">{L(locale, '提示语', '提示語', 'Prompt')}</span>

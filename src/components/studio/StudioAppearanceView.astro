@@ -1,8 +1,8 @@
 ---
 import { L, normalizeSiteLocale } from '../../lib/i18n';
 import type { SiteConfig } from '../../lib/storage/site-config-repo';
+import { AI_THEME_CUSTOMIZE_PROMPT } from '../../lib/storage/theme-pack-zip';
 import type { ThemeDefinition } from '../../lib/storage/themes-repo';
-import StudioProseTab from './StudioProseTab.astro';
 
 interface Props {
   initialSite: SiteConfig;
@@ -14,7 +14,31 @@ const locale = normalizeSiteLocale(initialSite?.locale);
 const initialDataJson = JSON.stringify({
   site: initialSite,
   themes: initialThemes,
+  aiPrompt: AI_THEME_CUSTOMIZE_PROMPT,
 });
+
+const layoutOptions = [
+  {
+    id: 'theme-default',
+    title: L(locale, '跟随模板默认', '跟隨範本預設', 'Theme Default'),
+    desc: L(locale, '按当前模板推荐骨架展示', '按目前範本推薦骨架展示', 'Use each theme default'),
+  },
+  {
+    id: 'right-rail',
+    title: L(locale, '经典右侧目录', '經典右側目錄', 'Right Rail'),
+    desc: L(locale, '居中卷轴 + 右侧合并目录', '置中卷軸 + 右側合併目錄', 'Centered + right directory'),
+  },
+  {
+    id: 'three-col',
+    title: L(locale, '左中右三栏', '左中右三欄', 'Three Columns'),
+    desc: L(locale, '左月份轴 + 中阅读流 + 右标签', '左月份軸 + 中閱讀流 + 右標籤', 'Months | Stream | Tags'),
+  },
+  {
+    id: 'top-bar',
+    title: L(locale, '无侧栏顶栏筛选', '無側欄頂欄篩選', 'Top Filter Bar'),
+    desc: L(locale, '极致专注，顶部吸顶筛选', '極致專注，頂部吸頂篩選', 'Focused stream + top bar'),
+  },
+] as const;
 ---
 
 <section
@@ -23,222 +47,204 @@ const initialDataJson = JSON.stringify({
   data-initial-appearance={initialDataJson}
   class="studio-view flex flex-col gap-gutter-lg"
 >
-  <!-- Page Header -->
+  <!-- Page Header (Aligned with 04k_themes_layout & 04k_mobile_themes_layout) -->
   <div class="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
     <div>
-      <h1 class="font-headline text-headline-md text-on-surface">{L(locale, '模板设置', '範本設定', 'Appearance & Themes')}</h1>
+      <h1 class="font-headline text-headline-md text-on-surface">
+        {L(locale, '模板设置', '範本設定', 'Themes & Layout')}
+      </h1>
       <p class="font-body text-body-sm text-on-surface-variant mt-1">
-        {L(locale, '切换博客主题模板，统一配置主题视觉、正文 Markdown 全标签样式与自定义 CSS', '切換部落格主題範本，統一設定主題視覺、內文 Markdown 樣式與自訂 CSS', 'Switch themes and customize visual tokens, Markdown prose styles, and custom CSS')}
+        {L(
+          locale,
+          '选择博客外观模板与桌面端页面结构；如需深度定制，可导出标准 .zip 主题包交给 AI 修改后重新上传',
+          '選擇部落格外觀範本與桌面端頁面結構；如需深度客製，可匯出標準 .zip 主題包交給 AI 修改後重新上傳',
+          'Choose a visual theme and desktop timeline layout. Export any .zip theme pack to customize with AI and re-upload.'
+        )}
       </p>
     </div>
     <div class="flex items-center gap-gutter-sm shrink-0">
-      <input id="theme-import-input" type="file" accept=".json,application/json" hidden />
+      <input id="theme-import-input" type="file" accept=".zip,.json,application/zip,application/json" hidden />
+      <button
+        id="btn-open-theme-spec"
+        type="button"
+        class="h-9 px-gutter-md rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors inline-flex items-center gap-1.5"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+        <span>{L(locale, '主题包规范', '主題包規範', 'Pack Spec')}</span>
+      </button>
       <button
         id="btn-import-theme"
         type="button"
-        class="h-9 px-gutter-md rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+        class="h-9 px-gutter-md rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors inline-flex items-center gap-1.5"
       >
-        {L(locale, '导入主题包', '匯入主題包', 'Import Theme')}
-      </button>
-      <button
-        id="btn-clone-theme"
-        type="button"
-        class="h-9 px-gutter-md rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
-      >
-        {L(locale, '克隆当前主题', '複製目前主題', 'Clone Theme')}
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload</span>
+        <span>{L(locale, '导入主题包', '匯入主題包', 'Import Pack')}</span>
       </button>
     </div>
   </div>
 
-  <!-- Theme Gallery (4-col desktop, 2-col tablet) -->
+  <!-- Section 1: 桌面端页面结构 (4-option miniature wireframe radio cards) -->
   <div class="flex flex-col gap-gutter-sm">
-    <div id="theme-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md"></div>
-
-    <label class="inline-flex items-center gap-2 pt-1 cursor-pointer select-none font-body text-body-sm text-on-surface-variant">
-      <input
-        id="chk-apply-theme-copy"
-        type="checkbox"
-        class="w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-0"
-      />
-      <span>{L(locale, '切换模板时同时套用该模板的推荐欢迎语（默认保留您当前的自定义文案）', '切換範本時同時套用該範本的推薦歡迎語（預設保留您目前的自訂文案）', 'Also apply recommended welcome copy when switching themes')}</span>
-    </label>
-  </div>
-
-  <!-- Segmented Tabs (Stitch v18: 无缝贴边拼接 主题视觉与门廊骨架 | 正文标签样式 | 自定义 CSS) -->
-  <div class="flex items-center justify-between gap-gutter-md flex-wrap">
-    <div class="inline-flex rounded border border-outline-variant bg-surface overflow-hidden divide-x divide-outline-variant">
-      <button
-        id="btn-app-tab-visual"
-        type="button"
-        class="px-gutter-md py-1.5 bg-transparent text-on-surface-variant hover:text-primary font-body text-label-md transition-colors"
-      >
-        {L(locale, '主题视觉与门廊骨架', '主題視覺與門廊骨架', 'Theme Visuals')}
-      </button>
-      <button
-        id="btn-app-tab-prose"
-        type="button"
-        class="px-gutter-md py-1.5 bg-primary text-surface font-body text-label-md font-medium transition-colors"
-      >
-        {L(locale, '正文标签样式', '內文標籤樣式', 'Prose Styles')}
-      </button>
-      <button
-        id="btn-app-tab-css"
-        type="button"
-        class="px-gutter-md py-1.5 bg-transparent text-on-surface-variant hover:text-primary font-body text-label-md transition-colors"
-      >
-        {L(locale, '自定义 CSS', '自訂 CSS', 'Custom CSS')}
-      </button>
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="font-body text-label-lg font-medium text-on-surface">
+        {L(locale, '桌面端页面结构', '桌面端頁面結構', 'Desktop Timeline Layout')}
+      </h2>
+      <span class="font-body text-[12px] text-outline">
+        {L(locale, '可自由搭配任意外观模板，仅影响桌面端时间线排版', '可自由搭配任意外觀範本，僅影響桌面端時間線排版', 'Mix with any theme · Desktop timeline only')}
+      </span>
     </div>
-    <span id="appearance-feedback" class="font-body text-body-sm text-on-surface-variant"></span>
-  </div>
 
-  <!-- Tab: 正文标签样式 (Stitch v18) -->
-  <StudioProseTab />
-
-  <!-- Tab: 主题视觉与门廊骨架 -->
-  <div id="app-panel-visual" hidden class="flex flex-col gap-gutter-md">
     <div
-      id="theme-builtin-readonly-banner"
-      hidden
-      class="rounded-md border border-outline-variant bg-surface-container-low px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
+      id="timeline-layout-grid"
+      role="radiogroup"
+      aria-label={L(locale, '桌面端页面结构', '桌面端頁面結構', 'Desktop Timeline Layout')}
+      class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm sm:gap-gutter-md"
     >
-      <p class="font-body text-body-sm text-on-surface-variant">
-        当前生效的是内置只读主题。点击右侧按钮克隆一份自定义副本后，即可自由修改配色、字体、门廊骨架与封面图。
-      </p>
-      <button
-        id="btn-clone-from-visual"
-        type="button"
-        class="h-9 px-gutter-md rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors shrink-0"
-      >
-        克隆为自定义主题
-      </button>
+      {layoutOptions.map((opt) => (
+        <button
+          type="button"
+          role="radio"
+          aria-checked="false"
+          data-layout-option={opt.id}
+          class="layout-radio-card text-left rounded-md border border-outline-variant bg-surface-container-lowest p-3 sm:p-3.5 flex items-start gap-2.5 transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:border-primary"
+        >
+          {/* Miniature Wireframe Diagram */}
+          <span class="w-10 h-7 rounded-sm border border-outline-variant/80 bg-surface-container-low shrink-0 mt-0.5 flex items-center justify-center overflow-hidden" aria-hidden="true">
+            {opt.id === 'theme-default' && (
+              <svg viewBox="0 0 40 28" class="w-full h-full" fill="none">
+                <rect x="4" y="4" width="32" height="20" rx="1.5" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="2 2"/>
+                <rect x="13" y="8" width="14" height="12" rx="1" fill="currentColor" fill-opacity="0.4"/>
+              </svg>
+            )}
+            {opt.id === 'right-rail' && (
+              <svg viewBox="0 0 40 28" class="w-full h-full" fill="none">
+                <rect x="11" y="4" width="15" height="20" rx="1" fill="currentColor" fill-opacity="0.4"/>
+                <rect x="29" y="4" width="7" height="9" rx="1" fill="currentColor" fill-opacity="0.22"/>
+                <rect x="29" y="15" width="7" height="9" rx="1" fill="currentColor" fill-opacity="0.22"/>
+              </svg>
+            )}
+            {opt.id === 'three-col' && (
+              <svg viewBox="0 0 40 28" class="w-full h-full" fill="none">
+                <rect x="3" y="4" width="7" height="20" rx="1" fill="currentColor" fill-opacity="0.22"/>
+                <rect x="12" y="4" width="16" height="20" rx="1" fill="currentColor" fill-opacity="0.4"/>
+                <rect x="30" y="4" width="7" height="20" rx="1" fill="currentColor" fill-opacity="0.22"/>
+              </svg>
+            )}
+            {opt.id === 'top-bar' && (
+              <svg viewBox="0 0 40 28" class="w-full h-full" fill="none">
+                <rect x="8" y="4" width="24" height="4" rx="1" fill="currentColor" fill-opacity="0.28"/>
+                <rect x="8" y="10" width="24" height="14" rx="1" fill="currentColor" fill-opacity="0.4"/>
+              </svg>
+            )}
+          </span>
+          <span class="flex-1 min-w-0 flex flex-col gap-0.5">
+            <span class="flex items-center justify-between gap-1.5">
+              <span class="font-body text-label-md font-medium text-on-surface truncate">{opt.title}</span>
+              <span class="layout-radio-dot w-3.5 h-3.5 rounded-full border border-outline-variant shrink-0 flex items-center justify-center">
+                <span class="layout-radio-dot-inner w-1.5 h-1.5 rounded-full bg-primary hidden" />
+              </span>
+            </span>
+            <span class="font-body text-[11px] text-on-surface-variant leading-snug line-clamp-1">{opt.desc}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <!-- Section 2: 外观模板 (Radio preview card grid) -->
+  <div class="flex flex-col gap-gutter-sm">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="font-body text-label-lg font-medium text-on-surface">
+        {L(locale, '外观模板', '外觀範本', 'Visual Themes')}
+      </h2>
+      <div class="flex items-center gap-3">
+        <span id="appearance-feedback" class="font-body text-[12px] text-primary"></span>
+        <span id="theme-count-label" class="font-body text-[12px] text-outline"></span>
+      </div>
     </div>
 
-    <form
-      id="theme-visual-form"
-      class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md"
-    >
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-        <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">主题名称</span>
-          <input id="theme-edit-name" type="text" maxlength="32" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">主题简介</span>
-          <input id="theme-edit-desc" type="text" maxlength="120" class="h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary" />
-        </label>
+    <div
+      id="theme-gallery-grid"
+      role="radiogroup"
+      aria-label={L(locale, '外观模板', '外觀範本', 'Visual Themes')}
+      class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md"
+    ></div>
+  </div>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">门廊骨架布局</span>
-          <select id="theme-edit-layout" class="studio-select h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary">
-            <option value="classic-branch">经典折枝居中（classic-branch）</option>
-            <option value="minimal-blank">极简留白居中（minimal-blank）</option>
-            <option value="centered-card">静谧居中卡片（centered-card）</option>
-            <option value="split-editorial">左图右文分栏（split-editorial）</option>
-          </select>
-        </label>
+  <!-- Compact Bottom AI Guide Strip -->
+  <div class="rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+    <p class="font-body text-body-sm text-on-surface-variant leading-relaxed">
+      {L(
+        locale,
+        '想用 AI 打造专属皮肤？点击任意模板的「导出 .zip」，修改 theme.json、theme.css 或 porch-art.svg 后重新打包上传即可生效。',
+        '想用 AI 打造專屬皮膚？點擊任意範本的「匯出 .zip」，修改 theme.json、theme.css 或 porch-art.svg 後重新打包上傳即可生效。',
+        'Want an AI-crafted custom theme? Export any .zip pack, edit theme.json, theme.css, or porch-art.svg with AI, and upload it back.'
+      )}
+    </p>
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        id="btn-open-theme-spec-mobile"
+        type="button"
+        class="sm:hidden flex-1 h-9 px-3 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+      >
+        {L(locale, '主题包规范', '主題包規範', 'Pack Spec')}
+      </button>
+      <button
+        id="btn-copy-ai-prompt"
+        type="button"
+        class="flex-1 sm:flex-none h-9 px-gutter-md rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors"
+      >
+        {L(locale, '复制 AI 定制提示词', '複製 AI 客製提示詞', 'Copy AI Prompt')}
+      </button>
+    </div>
+  </div>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">明暗色模式</span>
-          <select id="theme-edit-scheme" class="studio-select h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary">
-            <option value="light">浅色模式（Light）</option>
-            <option value="dark">深色模式（Dark）</option>
-          </select>
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">标题字体风格</span>
-          <select id="theme-edit-font" class="studio-select h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary">
-            <option value="serif">衬线宋体（Noto Serif SC）</option>
-            <option value="sans">现代无衬线（系统原生）</option>
-          </select>
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">圆角风格</span>
-          <select id="theme-edit-radius" class="studio-select h-10 px-3 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:outline-none focus:ring-0 focus:border-primary">
-            <option value="sharp">利落微角（Sharp）</option>
-            <option value="soft">温润标准（Soft）</option>
-            <option value="rounded">柔和圆润（Rounded）</option>
-          </select>
-        </label>
+  <!-- Theme Pack v2 Specification Dialog -->
+  <dialog
+    id="theme-spec-dialog"
+    class="rounded-lg border border-outline-variant bg-surface text-on-surface p-0 max-w-2xl w-[calc(100%-2rem)] shadow-xl backdrop:bg-black/45"
+  >
+    <div class="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-outline-variant">
+      <h3 class="font-headline text-title-lg text-on-surface">
+        {L(locale, 'AnyMlog Theme Pack v2 主题包规范', 'AnyMlog Theme Pack v2 主題包規範', 'AnyMlog Theme Pack v2 Spec')}
+      </h3>
+      <button
+        id="btn-close-theme-spec"
+        type="button"
+        aria-label="关闭"
+        class="w-8 h-8 rounded flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <div class="p-gutter-lg max-h-[70vh] overflow-y-auto flex flex-col gap-gutter-md font-body text-body-sm text-on-surface-variant leading-relaxed">
+      <div>
+        <h4 class="font-medium text-on-surface mb-1">1. 标准 .zip 目录结构（同时兼容单文件 theme.json）</h4>
+        <pre class="p-3 rounded bg-surface-container-low border border-outline-variant font-mono text-[12px] text-on-surface overflow-x-auto">my-theme.zip
+├── theme.json      # 必填：元信息、tokens、stageDark、prose、defaultTimelineLayout
+├── theme.css       # 可选：前台样式表（支持 @keyframes 与 url('./assets/...')）
+├── porch-art.svg   # 可选：门廊开场矢量动画（纯 SVG + CSS 动画，自动过滤脚本）
+├── preview.png     # 可选：后台 16:10 卡片缩略图（支持 png/webp/jpg/svg）
+└── assets/         # 可选：背景纸纹或门廊封面图</pre>
       </div>
-
-      <!-- Core 4 Color Pickers -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md pt-gutter-sm border-t border-outline-variant/60">
-        <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">页面底色</span>
-          <input id="theme-color-surface" type="color" class="h-10 w-full p-1 bg-surface border border-outline-variant rounded cursor-pointer" />
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">卡片容器底色</span>
-          <input id="theme-color-card" type="color" class="h-10 w-full p-1 bg-surface border border-outline-variant rounded cursor-pointer" />
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">品牌主色</span>
-          <input id="theme-color-primary" type="color" class="h-10 w-full p-1 bg-surface border border-outline-variant rounded cursor-pointer" />
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="font-body text-label-md text-on-surface-variant">印章强调色</span>
-          <input id="theme-color-accent" type="color" class="h-10 w-full p-1 bg-surface border border-outline-variant rounded cursor-pointer" />
-        </label>
+      <div>
+        <h4 class="font-medium text-on-surface mb-1">2. 常用稳定选择器（data-am-*）</h4>
+        <ul class="list-disc pl-5 flex flex-col gap-1 text-[13px]">
+          <li>门廊：<code>[data-am-part="porch-scene|porch-art|porch-seal|porch-title|porch-tagline|porch-enter-btn"]</code> 与 6 幕 <code>[data-am-porch-panel="welcome|verify|passcode|knock|knock-done|friend"]</code></li>
+          <li>时间线与骨架：<code>[data-am-timeline-layout="right-rail|three-col|top-bar"]</code>、<code>[data-am-part="timeline-months|timeline-tags|timeline-feed"]</code></li>
+          <li>内容卡片：<code>[data-am-part="post-card"][data-am-skill="moment|article|gallery|video|audio|file"]</code></li>
+          <li>文章详情与单屏：<code>[data-am-part="article-detail"]</code>、<code>.prose-sanctuary</code>、<code>[data-am-part="folio-stage"]</code>（使用 <code>--stage-*</code> 变量）</li>
+        </ul>
       </div>
-
-      <!-- Porch Cover Image (for split-editorial) -->
-      <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant/60">
-        <div class="flex flex-col gap-0.5">
-          <span class="font-body text-label-md text-on-surface">分栏门廊封面图（split-editorial 生效）</span>
-          <span id="theme-cover-url-label" class="font-mono text-[11px] text-outline">默认杂志封面</span>
-        </div>
-        <div class="flex items-center gap-gutter-sm">
-          <input id="theme-cover-file-input" type="file" accept="image/*" hidden />
-          <button
-            id="btn-upload-theme-cover"
-            type="button"
-            class="h-9 px-3 rounded border border-outline-variant bg-surface font-body text-label-md text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
-          >
-            上传封面图
-          </button>
-        </div>
-      </div>
-
-      <div class="flex justify-end pt-gutter-sm">
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/60">
         <button
-          id="btn-save-theme-visual"
-          type="submit"
-          class="h-10 px-gutter-lg rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
+          id="btn-copy-ai-prompt-modal"
+          type="button"
+          class="h-9 px-gutter-md rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
         >
-          保存主题视觉
+          {L(locale, '复制 AI 定制提示词', '複製 AI 客製提示詞', 'Copy AI Prompt')}
         </button>
       </div>
-    </form>
-  </div>
-
-  <!-- Tab 3: 自定义 CSS -->
-  <form
-    id="app-panel-css"
-    hidden
-    class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md"
-  >
-    <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-      <h2 class="font-headline text-title-md text-on-surface">自定义附加 CSS</h2>
-      <span class="font-body text-[12px] text-outline">仅作用于前台页面；系统自动拦截 @import 与不安全表达式</span>
     </div>
-    <textarea
-      id="theme-custom-css-editor"
-      rows="12"
-      spellcheck="false"
-      placeholder="/* 例如：微调正文行距或卡片圆角 */\n.prose-sanctuary { line-height: 1.9; }"
-      class="w-full p-gutter-md bg-surface-container-low border border-outline-variant rounded font-mono text-mono-sm text-on-surface leading-relaxed focus:outline-none focus:ring-0 focus:border-primary"
-    ></textarea>
-    <div class="flex justify-end">
-      <button
-        id="btn-save-theme-css"
-        type="submit"
-        class="h-10 px-gutter-lg rounded bg-primary text-on-primary font-body text-label-md hover:bg-primary-container transition-colors"
-      >
-        保存自定义 CSS
-      </button>
-    </div>
-  </form>
+  </dialog>
 </section>

@@ -19,6 +19,7 @@ export function initPorchClient(): void {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const accessMode = (root.dataset.accessMode || 'whitelist') as 'whitelist' | 'passcode' | 'open';
   const porchLayout = root.dataset.porchLayout || 'classic-branch';
+  const porchEntrance = root.dataset.porchEntrance || 'ink-blur';
   const epigraphText = root.dataset.epigraph || epigraphEl?.textContent?.trim() || '把散落的日子收进时间线里，只与故人闲话。';
   const welcomeTemplate = root.dataset.welcomeTemplate || '久违了，{name}。门内茶已温好。';
   const hasActivePass = root.dataset.hasActivePass === 'true';
@@ -72,16 +73,17 @@ export function initPorchClient(): void {
     const editorialFrame = document.getElementById('porch-editorial-frame');
     const editorialImg = document.getElementById('porch-editorial-img');
 
-    if (reduceMotion) {
+    if (reduceMotion || porchEntrance === 'custom-css') {
       if (sealEl) sealEl.style.opacity = '1';
       if (titleEl) titleEl.style.opacity = '1';
       if (enterWrapEl) enterWrapEl.style.opacity = '1';
       if (editorialFrame) editorialFrame.style.opacity = '1';
+      scene?.setAttribute('data-am-porch-state', 'ready');
       return;
     }
 
-    // 1) Minimal White: Swiss kinetic precision (zero blur, razor-clean micro-scale & slide)
-    if (porchLayout === 'minimal-blank') {
+    // 1) Swiss kinetic precision (zero blur, razor-clean micro-scale & slide)
+    if (porchEntrance === 'swiss-slide' || porchLayout === 'minimal-blank') {
       sealEl?.animate(
         [
           { opacity: 0, transform: 'scale(0.92)' },
@@ -110,11 +112,12 @@ export function initPorchClient(): void {
         ],
         { duration: 340, delay: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
       );
+      setTimeout(() => scene?.setAttribute('data-am-porch-state', 'ready'), 660);
       return;
     }
 
-    // 2) Midnight Ink: Quiet night-lamp awakening on centered card
-    if (porchLayout === 'centered-card') {
+    // 2) Quiet night-lamp awakening
+    if (porchEntrance === 'lamp-fade' || porchLayout === 'centered-card') {
       cardShell?.animate(
         [
           { opacity: 0, transform: 'translate3d(0, 16px, 0) scale(0.985)' },
@@ -153,8 +156,8 @@ export function initPorchClient(): void {
       return;
     }
 
-    // 3) Warm Editorial: Magazine folio curtain unveil + horizontal right-column glide
-    if (porchLayout === 'split-editorial') {
+    // 3) Editorial curtain unveil + horizontal right-column glide
+    if (porchEntrance === 'editorial-reveal' || porchLayout === 'split-editorial') {
       editorialFrame?.animate(
         [
           { opacity: 0, clipPath: 'inset(0 0 8% 0)' },
@@ -253,7 +256,14 @@ export function initPorchClient(): void {
       prevPanel.classList.remove('is-active');
       prevPanel.classList.add('is-exiting');
       prevPanel.setAttribute('aria-hidden', 'true');
-      setTimeout(() => prevPanel.classList.remove('is-exiting'), 360);
+      prevPanel.setAttribute('data-am-panel-state', 'leaving');
+      setTimeout(() => {
+        prevPanel.classList.remove('is-exiting');
+        prevPanel.setAttribute('data-am-panel-state', 'idle');
+      }, 360);
+    }
+    if (nextPanel) {
+      nextPanel.setAttribute('data-am-panel-state', 'active');
     }
 
     Object.entries(panels).forEach(([k, el]) => {

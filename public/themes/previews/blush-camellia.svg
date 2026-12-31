@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" fill="none">
+  <rect width="320" height="200" fill="#FDF9F9"/>
+  <!-- Top right subtle camellia petal art -->
+  <path d="M320 14 C292 26 270 42 254 58" stroke="#8C3F50" stroke-opacity="0.32" stroke-width="1.2" stroke-linecap="round"/>
+  <ellipse cx="268" cy="44" rx="11" ry="6" transform="rotate(-24 268 44)" fill="#D4788B" fill-opacity="0.28"/>
+  <ellipse cx="282" cy="50" rx="9" ry="5" transform="rotate(18 282 50)" fill="#D4788B" fill-opacity="0.22"/>
+  <!-- Top bar -->
+  <rect x="18" y="14" width="14" height="14" rx="3.5" fill="#D4788B"/>
+  <text x="25" y="24.5" text-anchor="middle" fill="#FFFDFD" font-family="serif" font-size="9" font-weight="600">A</text>
+  <text x="38" y="24.5" fill="#2B1E21" font-family="serif" font-size="10" font-weight="600">AnyMlog</text>
+  <line x1="18" y1="36" x2="302" y2="36" stroke="#E6D5D9" stroke-width="0.8"/>
+  <!-- Center reading stream -->
+  <rect x="26" y="54" width="194" height="66" rx="6" fill="#FFFFFF" stroke="#E6D5D9" stroke-width="0.8"/>
+  <rect x="38" y="65" width="94" height="6.5" rx="1.5" fill="#2B1E21"/>
+  <rect x="38" y="77" width="166" height="3.5" rx="1" fill="#73585E" fill-opacity="0.55"/>
+  <rect x="38" y="89" width="52" height="22" rx="4" fill="#F8EFF1"/>
+  <rect x="96" y="89" width="52" height="22" rx="4" fill="#F2E4E7"/>
+  <rect x="154" y="89" width="52" height="22" rx="4" fill="#F5E6E9"/>
+  <rect x="26" y="129" width="194" height="50" rx="6" fill="#F8EFF1" stroke="#E6D5D9" stroke-width="0.8"/>
+  <rect x="38" y="141" width="108" height="6" rx="1.5" fill="#2B1E21"/>
+  <rect x="38" y="153" width="148" height="3.5" rx="1" fill="#73585E" fill-opacity="0.5"/>
+  <circle cx="206" cy="166" r="3" fill="#D4788B"/>
+  <!-- Right unified rail -->
+  <line x1="238" y1="58" x2="238" y2="174" stroke="#E6D5D9" stroke-opacity="0.7" stroke-width="0.8"/>
+  <rect x="248" y="62" width="38" height="4.5" rx="1" fill="#8C3F50"/>
+  <rect x="248" y="74" width="30" height="3.5" rx="1" fill="#8F6F76" fill-opacity="0.5"/>
+  <rect x="248" y="84" width="30" height="3.5" rx="1" fill="#8F6F76" fill-opacity="0.35"/>
+  <rect x="248" y="110" width="44" height="12" rx="4" fill="#F5E6E9"/>
+  <rect x="253" y="114.5" width="20" height="3.5" rx="1" fill="#8C3F50"/>
+  <rect x="253" y="130" width="26" height="3.5" rx="1" fill="#8F6F76" fill-opacity="0.5"/>
+  <rect x="253" y="140" width="24" height="3.5" rx="1" fill="#8F6F76" fill-opacity="0.4"/>
+</svg>

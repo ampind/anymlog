@@ -25,7 +25,7 @@ const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
     class="absolute inset-0 bg-black/52"
     aria-hidden="true"
   />
-  <div id="comments-sheet-panel" class="relative max-h-[64dvh] bg-[#1B201D] rounded-t-[16px] border-t border-white/[0.12] shadow-[0_-12px_32px_rgba(0,0,0,0.48)] flex flex-col overflow-hidden">
+  <div id="comments-sheet-panel" data-am-part="folio-comments" class="relative max-h-[64dvh] bg-[var(--stage-surface)] rounded-t-[16px] border-t border-[var(--stage-border)] shadow-[0_-12px_32px_rgba(0,0,0,0.48)] flex flex-col overflow-hidden">
     <!-- Drag Handle + Title Header -->
     <div
       id="comments-sheet-header"
@@ -59,14 +59,14 @@ const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
       canComment ? (
         <form
           id="comments-sheet-form"
-          class="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] bg-[#161A18] flex items-center gap-2.5 shrink-0"
+          class="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-[var(--stage-border)] bg-[var(--stage-bg)] flex items-center gap-2.5 shrink-0"
         >
           <input
             id="comments-sheet-input"
             type="text"
             maxlength="500"
             placeholder={L(locale, '写下你的想法...', '寫下你的想法...', 'Write a comment...')}
-            class="h-[38px] box-border flex-1 min-w-0 bg-[#121513] border border-white/[0.14] rounded-[8px] px-3 font-body text-[14px] text-[#ECEAE4] placeholder:text-[#ECEAE4]/45 focus:outline-none focus:border-[#A9CFB9] focus:ring-0 transition-colors duration-state-change"
+            class="h-[38px] box-border flex-1 min-w-0 bg-[var(--stage-surface)] border border-[var(--stage-border)] rounded-[8px] px-3 font-body text-[14px] text-[var(--stage-text)] placeholder:text-[var(--stage-text-muted)] focus:outline-none focus:border-[var(--stage-accent)] focus:ring-0 transition-colors duration-state-change"
           />
           <button
             id="comments-sheet-submit"
@@ -77,7 +77,7 @@ const locale = normalizeSiteLocale(Astro.locals.siteConfig?.locale);
           </button>
         </form>
       ) : (
-        <div class="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] bg-[#161A18] font-body text-[13px] text-[#ECEAE4]/60 text-center shrink-0">
+        <div class="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-[var(--stage-border)] bg-[var(--stage-bg)] font-body text-[13px] text-[var(--stage-text-muted)] text-center shrink-0">
           {closedNoticeText}
         </div>
       )

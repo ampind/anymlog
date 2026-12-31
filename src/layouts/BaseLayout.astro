@@ -61,7 +61,7 @@ const resolvedOgImage = ogImage
 const jsonLdSafe = jsonLd ? serializeSafeInlineJson(jsonLd) : '';
 
 const resolvedProse = normalizeProseStyle(site.prose, DEFAULT_PROSE_STYLE);
-const themeCss = buildThemeStyleCss(activeTheme, { isStudio, prose: site.prose });
+const themeCss = buildThemeStyleCss(activeTheme, { isStudio });
 const faviconHref = site.sealImage || `/favicon.svg?v=${encodeURIComponent(site.updatedAt || '2')}`;
 const surfaceRgbParts = (activeTheme.tokens.surface || '250 249 246').trim().split(/\s+/).map(Number);
 const themeColorHex =

@@ -18,8 +18,24 @@ const porchLayout = activeTheme.porchLayout || 'classic-branch';
 const isSplit = porchLayout === 'split-editorial';
 const isCard = porchLayout === 'centered-card';
 const isMinimal = porchLayout === 'minimal-blank';
-const showBranchArt =
-  porchLayout === 'classic-branch' && activeTheme.porchArt?.mode !== 'none';
+const showBranchArt = activeTheme.porchArt?.mode === 'builtin-branch';
+const showCustomSvgArt =
+  activeTheme.porchArt?.mode === 'svg' && Boolean(activeTheme.porchArt?.svg);
+const artSlot = activeTheme.porchArt?.slot || 'top-right';
+const artSlotClassMap: Record<string, string> = {
+  'top-right':
+    'fixed top-0 right-0 pointer-events-none z-[1] w-[260px] h-[230px] sm:w-[420px] sm:h-[368px] lg:w-[500px] lg:h-[438px] overflow-visible select-none',
+  'top-left':
+    'fixed top-0 left-0 pointer-events-none z-[1] w-[260px] h-[230px] sm:w-[420px] sm:h-[368px] lg:w-[500px] lg:h-[438px] overflow-visible select-none',
+  'bottom-right':
+    'fixed bottom-0 right-0 pointer-events-none z-[1] w-[260px] h-[230px] sm:w-[420px] sm:h-[368px] lg:w-[500px] lg:h-[438px] overflow-visible select-none',
+  fullscreen:
+    'fixed inset-0 pointer-events-none z-[1] w-full h-full overflow-hidden select-none',
+  'behind-card':
+    'fixed inset-0 pointer-events-none z-[1] flex items-center justify-center overflow-hidden select-none',
+};
+const porchEntrance = activeTheme.porchMotion?.entrance || 'ink-blur';
+const porchExit = activeTheme.porchMotion?.exit || 'push-through';
 const editorialCoverUrl =
   activeTheme.porchArt?.imageUrl || '/themes/warm-editorial-cover.jpg';
 
@@ -49,11 +65,14 @@ const porchChallenge =
     ? createOpenPassChallenge(clientIp)
     : createPorchVisitChallenge(clientIp);
 
-const sealBoxClass = isMinimal
-  ? 'w-9 h-9 rounded border border-on-surface/20 bg-surface text-on-surface flex items-center justify-center mb-gutter-lg select-none'
-  : isCard
-    ? 'w-9 h-9 rounded bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mb-gutter-lg select-none'
-    : 'w-8 h-8 rounded-sm bg-accent text-on-primary flex items-center justify-center mb-gutter-lg select-none';
+const sealBoxClass =
+  activeTheme.colorScheme === 'dark'
+    ? 'w-9 h-9 rounded-md bg-surface-container border border-accent/45 text-on-surface flex items-center justify-center mb-gutter-lg select-none'
+    : isMinimal
+      ? 'w-9 h-9 rounded-sm bg-accent text-on-primary flex items-center justify-center mb-gutter-lg select-none'
+      : isCard
+        ? 'w-9 h-9 rounded bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mb-gutter-lg select-none'
+        : 'w-9 h-9 rounded-sm bg-accent text-on-primary flex items-center justify-center mb-gutter-lg select-none';
 const porchPageTitle = site.seoSubtitle ? `${site.siteName} · ${site.seoSubtitle}` : site.siteName;
 const porchDescription = site.seoDescription || taglineText;
 const siteOrigin = getPublicSiteUrl(Astro.url);
@@ -84,14 +103,33 @@ const homeJsonLd = {
   jsonLd={homeJsonLd}
   bodyClass="bg-surface text-on-surface antialiased selection:bg-secondary-container selection:text-on-secondary-container relative overflow-x-hidden"
 >
-  <!-- 完整门廊空间容器（支持 4 套内置门廊骨架，推门时整体随景深退开） -->
-  <div id="porch-scene" class="porch-push-through relative min-h-screen w-full overflow-hidden">
+  <!-- 完整门廊空间容器（支持内置折枝与自定义 porch-art.svg 开场动画，推门时整体随景深退开） -->
+  <div
+    id="porch-scene"
+    data-am-part="porch-scene"
+    data-am-porch-state="entering"
+    class="porch-push-through relative min-h-screen w-full overflow-hidden"
+  >
     {showBranchArt && <LivingBranchArt />}
+    {
+      showCustomSvgArt && (
+        <div
+          id="porch-custom-art"
+          data-am-part="porch-art"
+          data-am-art-slot={artSlot}
+          aria-hidden="true"
+          class={artSlotClassMap[artSlot] || artSlotClassMap['top-right']}
+          set:html={activeTheme.porchArt.svg}
+        />
+      )
+    }
 
     <main
       id="porch-root"
       data-access-mode={accessMode}
       data-porch-layout={porchLayout}
+      data-porch-entrance={porchEntrance}
+      data-porch-exit={porchExit}
       data-has-active-pass={hasActivePass ? 'true' : 'false'}
       data-remembered-friend={rememberedDisplayFriend}
       data-redirect-to={safeRedirect}
@@ -136,6 +174,7 @@ const homeJsonLd = {
       >
         <section
           id="porch-card-shell"
+          data-am-part="porch-shell"
           aria-label="门廊"
           class:list={[
             'w-full flex flex-col',
@@ -154,7 +193,7 @@ const homeJsonLd = {
               isSplit ? 'items-start' : 'items-center',
             ]}
           >
-            <div id="porch-seal" class={sealBoxClass} style="opacity: 0;" aria-hidden="true">
+            <div id="porch-seal" data-am-part="porch-seal" class={sealBoxClass} style="opacity: 0;" aria-hidden="true">
               {
                 sealImage ? (
                   <img src={sealImage} alt={site.siteName} class="w-full h-full object-cover rounded-sm" />
@@ -165,6 +204,7 @@ const homeJsonLd = {
             </div>
             <h1
               id="porch-title"
+              data-am-part="porch-title"
               class:list={[
                 'font-display text-on-surface text-balance',
                 isMinimal
@@ -182,6 +222,8 @@ const homeJsonLd = {
             <!-- 第一幕：初见欢迎态 -->
             <div
               id="state-a"
+              data-am-porch-panel="welcome"
+              data-am-panel-state="active"
               class:list={[
                 'porch-panel is-active w-full flex flex-col gap-gutter-lg',
                 isSplit ? 'items-start' : 'items-center',
@@ -189,6 +231,7 @@ const homeJsonLd = {
             >
               <p
                 id="porch-epigraph"
+                data-am-part="porch-tagline"
                 aria-label={taglineText}
                 class:list={[
                   'text-on-surface-variant leading-relaxed',
@@ -201,6 +244,7 @@ const homeJsonLd = {
               <div id="porch-enter-wrap" class="pt-gutter-md" style="opacity: 0;">
                 <button
                   id="btn-enter"
+                  data-am-part="porch-enter-btn"
                   type="button"
                   class="magnetic-btn inline-flex items-center justify-center px-gutter-xl py-gutter-sm bg-primary text-on-primary rounded font-body text-label-lg hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
@@ -212,6 +256,8 @@ const homeJsonLd = {
             <!-- 第二幕：认人鉴权态 -->
             <div
               id="state-b"
+              data-am-porch-panel="verify"
+              data-am-panel-state="idle"
               class:list={[
                 'porch-panel w-full flex flex-col gap-gutter-lg',
                 isSplit ? 'items-start' : 'items-center',
@@ -243,6 +289,7 @@ const homeJsonLd = {
                   <span class="sr-only">您的名字</span>
                   <input
                     id="guest-name-input"
+                    data-am-part="porch-input"
                     type="text"
                     maxlength="24"
                     inputmode="text"
@@ -268,7 +315,7 @@ const homeJsonLd = {
                     autocomplete="off"
                   />
                 </div>
-                <p id="auth-hint" hidden class="font-body text-body-sm text-accent"></p>
+                <p id="auth-hint" data-am-part="porch-error" hidden class="font-body text-body-sm text-accent"></p>
 
                 <button
                   id="btn-verify-submit"
@@ -283,6 +330,8 @@ const homeJsonLd = {
             <!-- 第二幕（分支 B2）：通行暗号验证态 -->
             <div
               id="state-passcode"
+              data-am-porch-panel="passcode"
+              data-am-panel-state="idle"
               class:list={[
                 'porch-panel w-full flex flex-col gap-gutter-md',
                 isSplit ? 'items-start' : 'items-center',
@@ -309,6 +358,7 @@ const homeJsonLd = {
                   <label for="porch-passcode-input" class="sr-only">通行暗号</label>
                   <input
                     id="porch-passcode-input"
+                    data-am-part="porch-input"
                     type="password"
                     maxlength="48"
                     autocomplete="one-time-code"
@@ -331,7 +381,7 @@ const homeJsonLd = {
                   </button>
                 </div>
 
-                <p id="porch-passcode-error" hidden class="font-body text-[12px] text-accent">
+                <p id="porch-passcode-error" data-am-part="porch-error" hidden class="font-body text-[12px] text-accent">
                   暗号未对上，请核对最新暗号后再试
                 </p>
 
@@ -350,6 +400,8 @@ const homeJsonLd = {
             <!-- 第三幕（分支 B）：初次叩门态 -->
             <div
               id="state-c"
+              data-am-porch-panel="knock"
+              data-am-panel-state="idle"
               class:list={[
                 'porch-panel w-full flex flex-col gap-gutter-lg',
                 isSplit ? 'items-start' : 'items-center',
@@ -388,6 +440,8 @@ const homeJsonLd = {
             <!-- 第三幕（分支 B 回执）：叩门回执态 -->
             <div
               id="state-c-done"
+              data-am-porch-panel="knock-done"
+              data-am-panel-state="idle"
               class:list={[
                 'porch-panel w-full flex flex-col gap-gutter-lg',
                 isSplit ? 'items-start' : 'items-center',
@@ -406,6 +460,8 @@ const homeJsonLd = {
             <!-- 第三幕（分支 A）& 第四幕起点：老友迎客词逐字凝墨 → 无缝推门入室 -->
             <div
               id="state-welcome-friend"
+              data-am-porch-panel="friend"
+              data-am-panel-state="idle"
               class:list={[
                 'porch-panel w-full flex flex-col gap-gutter-lg',
                 isSplit ? 'items-start' : 'items-center',
