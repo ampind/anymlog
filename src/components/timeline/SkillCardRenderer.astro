@@ -7,6 +7,7 @@ import {
   formatCommentTime,
   formatDurationClock,
   formatTimelineTimestamp,
+  hasInlineImageInMarkdown,
   highlightPlainText,
   renderMarkdownSafe,
 } from '../../lib/markdown';
@@ -69,6 +70,14 @@ const badgeText = display.badge
 
 const renderedBodyHtml = renderMarkdownSafe(post.markdown, highlightQuery);
 const highlightedTitleHtml = post.title ? highlightPlainText(post.title, highlightQuery) : '';
+const showArticleTopCover =
+  Boolean(images[0]) && display.media === 'cover-top' && !hasInlineImageInMarkdown(post.markdown, images);
+const audioInlineTitle =
+  audioMedia?.title && audioMedia.title !== post.title
+    ? audioMedia.title
+    : !post.title
+      ? audioMedia?.title || ''
+      : '';
 const highlightedExcerptHtml = post.excerpt
   ? highlightPlainText(post.excerpt, highlightQuery)
   : highlightPlainText(post.plainText.slice(0, 140) + (post.plainText.length > 140 ? '……' : ''), highlightQuery);
@@ -126,7 +135,7 @@ const audioPeaks =
             )}
           </header>
 
-          {images[0] && display.media === 'cover-top' && (
+          {showArticleTopCover && images[0] && (
             <img
               src={images[0].thumbSrc || images[0].src}
               alt={images[0].alt || post.title || ''}
@@ -166,6 +175,14 @@ const audioPeaks =
     ) : isQuote ? (
       /* ==================== B. Quote Left-Rule Container (e.g. 读书摘录) ==================== */
       <>
+        {post.title && (
+          <a href={`/post/${post.slug}`} class="group block -mb-2">
+            <h2
+              class="stream-card-title font-headline text-[17px] sm:text-[18px] font-semibold leading-snug tracking-tight text-on-surface group-hover:text-primary transition-colors duration-state-change"
+              set:html={highlightedTitleHtml}
+            />
+          </a>
+        )}
         <div class="pl-gutter-lg pr-gutter-md py-gutter-md border-l-2 border-primary bg-surface-container-low rounded-r flex flex-col gap-gutter-sm">
           {badgeText && <span class="font-body text-label-md text-primary">{badgeText}</span>}
           <div
@@ -191,15 +208,27 @@ const audioPeaks =
     ) : (
       /* ==================== C. Pure Stream Container (短图文 / 多图 / 留声笺 / 视频 / 自定义分类) ==================== */
       <>
-        {post.markdown && (
-          <div
-            class:list={[
-              'foldable-stream-body prose-sanctuary text-body-md text-on-surface',
-              fontClass,
-              maybeLongBody && 'stream-body-folded',
-            ]}
-            set:html={renderedBodyHtml}
-          />
+        {(post.title || post.markdown) && (
+          <div class="flex flex-col gap-2">
+            {post.title && (
+              <a href={`/post/${post.slug}`} class="group block">
+                <h2
+                  class="stream-card-title font-headline text-[17px] sm:text-[18px] font-semibold leading-snug tracking-tight text-on-surface group-hover:text-primary transition-colors duration-state-change"
+                  set:html={highlightedTitleHtml}
+                />
+              </a>
+            )}
+            {post.markdown && (
+              <div
+                class:list={[
+                  'foldable-stream-body prose-sanctuary text-body-md text-on-surface',
+                  fontClass,
+                  maybeLongBody && 'stream-body-folded',
+                ]}
+                set:html={renderedBodyHtml}
+              />
+            )}
+          </div>
         )}
 
         {/* 1. Audio Ink-Waveform Card (书斋留声笺) */}
@@ -225,9 +254,9 @@ const audioPeaks =
             </button>
 
             <div class="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
-              {(audioMedia.title || post.title) && (
+              {audioInlineTitle && (
                 <div class="font-body text-label-md text-on-surface truncate">
-                  {audioMedia.title || post.title}
+                  {audioInlineTitle}
                 </div>
               )}
               <div

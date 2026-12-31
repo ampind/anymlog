@@ -11,7 +11,7 @@ import PostEditDrawer from '../../components/studio/PostEditDrawer.astro';
 import { groupCommentsIntoThreads } from '../../lib/comment-threads';
 import { L, normalizeSiteLocale, t } from '../../lib/i18n';
 import { indexEngine } from '../../lib/storage/index-engine';
-import { formatCommentTime, formatDurationClock, formatTimelineTimestamp, renderMarkdownSafe } from '../../lib/markdown';
+import { formatCommentTime, formatDurationClock, formatTimelineTimestamp, hasInlineImageInMarkdown, renderMarkdownSafe } from '../../lib/markdown';
 
 const slug = Astro.params.slug || '';
 const viewerName = Astro.locals.guestName || 'Guest';
@@ -46,7 +46,8 @@ const images = post.media.filter((m) => m.type === 'image');
 const audioMedia = post.media.find((m) => m.type === 'audio');
 const videoMedia = post.media.find((m) => m.type === 'video');
 const fileAttachments = post.media.filter((m) => m.type === 'file');
-const isCoverArticle = skillDef.display.media === 'cover-top';
+const isCoverArticle =
+  skillDef.display.media === 'cover-top' && !hasInlineImageInMarkdown(post.markdown, images);
 
 const viewerLiked = interaction.likes.includes(viewerName);
 const viewerDisliked = interaction.dislikes.includes(viewerName);

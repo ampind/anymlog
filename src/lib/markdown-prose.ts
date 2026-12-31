@@ -103,7 +103,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   ],
   allowedAttributes: {
     a: ['href', 'target', 'rel', 'class', 'id'],
-    img: ['src', 'alt', 'width', 'height', 'loading', 'class'],
+    img: ['src', 'alt', 'title', 'width', 'height', 'loading', 'class'],
     code: ['class'],
     mark: ['class'],
     u: ['class'],
@@ -254,11 +254,18 @@ function enhanceSanitizedHtml(html: string): string {
   // 5. Enhance <details> with consistent styling class
   out = out.replace(/<details(\s+open(?:="[^"]*")?)?>/g, '<details class="prose-details"$1>');
 
-  // 6. Upgrade standalone <p><img ... alt="..."></p> into semantic <figure> with caption
-  out = out.replace(
-    /<p>\s*(<img\b[^>]*\balt="([^"]+)"[^>]*>)\s*<\/p>/g,
-    '<figure class="prose-figure">$1<figcaption>$2</figcaption></figure>'
-  );
+  // 6. Upgrade standalone <p><img ...></p> into semantic <figure>;
+  //    only render visible <figcaption> when an explicit Markdown title is provided (`![](url "caption")`),
+  //    never from auto-generated `alt` descriptions.
+  out = out.replace(/<p>\s*(<img\b[^>]*>)\s*<\/p>/g, (_full, imgTag: string) => {
+    const titleMatch = /\s+title="([^"]*)"/.exec(imgTag);
+    const caption = titleMatch ? titleMatch[1].trim() : '';
+    const cleanImg = titleMatch ? imgTag.replace(/\s+title="[^"]*"/, '') : imgTag;
+    if (caption) {
+      return `<figure class="prose-figure">${cleanImg}<figcaption>${caption}</figcaption></figure>`;
+    }
+    return `<figure class="prose-figure">${cleanImg}</figure>`;
+  });
 
   return out;
 }

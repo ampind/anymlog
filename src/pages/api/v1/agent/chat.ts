@@ -57,8 +57,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     url.searchParams.get('stream') === '1' ||
     (request.headers.get('accept') || '').toLowerCase().includes('text/event-stream');
 
-  const promptText =
-    userText || '请为我上传的这组素材配一段契合站点气质的简短记录。';
+  const promptText = userText;
 
   if (!wantsStream) {
     try {

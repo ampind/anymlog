@@ -724,3 +724,71 @@ test('Slash command /raw: parses leading /raw prefix and injects rawMode proofre
   assert.ok(sysPrompt.includes('++下划线++'));
   assert.ok(sysPrompt.includes('==高亮=='));
 });
+
+test('Markdown images omit auto figcaption from alt and only render figcaption for explicit title (server + client)', async () => {
+  const { renderProseMarkdown } = await import('../src/lib/markdown-prose');
+  const { renderClientProseMarkdown } = await import('../src/scripts/studio-prose-markdown');
+
+  const md = [
+    '![AI 看图说话描述](/media/2026/12/a.jpg)',
+    '![](/media/2026/12/b.jpg)',
+    '![无障碍描述](/media/2026/12/c.jpg "作者指定的图注")',
+  ].join('\n\n');
+
+  for (const [label, html] of [
+    ['server', renderProseMarkdown(md)],
+    ['client', renderClientProseMarkdown(md)],
+  ] as const) {
+    assert.ok(html.includes('src="/media/2026/12/a.jpg"'), `${label}: image a present`);
+    assert.ok(html.includes('src="/media/2026/12/b.jpg"'), `${label}: image b present`);
+    assert.ok(html.includes('src="/media/2026/12/c.jpg"'), `${label}: image c present`);
+    assert.ok(!html.includes('<figcaption>AI 看图说话描述</figcaption>'), `${label}: alt must NOT become figcaption`);
+    assert.ok(html.includes('<figcaption>作者指定的图注</figcaption>'), `${label}: explicit title must become figcaption`);
+    assert.ok(!html.includes('title="作者指定的图注"'), `${label}: title attribute stripped after lifting to figcaption`);
+    const figCount = (html.match(/<figure class="prose-figure">/g) || []).length;
+    assert.equal(figCount, 3, `${label}: all standalone images keep prose-figure wrapper`);
+  }
+});
+
+test('Empty-media prompt distinguishes initial vs follow-up turn and system prompt enforces media preservation & no auto-caption', async () => {
+  const { resolveEmptyMediaUserPrompt, composeStudioSystemPrompt } = await import('../src/lib/agent/draft-guard');
+
+  const initialZh = resolveEmptyMediaUserPrompt({ hasPreviousDraft: false, locale: 'zh-CN' });
+  const followUpZh = resolveEmptyMediaUserPrompt({ hasPreviousDraft: true, locale: 'zh-CN' });
+  assert.ok(initialZh.includes('简短记录'));
+  assert.ok(followUpZh.includes('融入当前草稿') && followUpZh.includes('不要清空'));
+
+  const followUpEn = resolveEmptyMediaUserPrompt({ hasPreviousDraft: true, locale: 'en' });
+  assert.ok(followUpEn.includes('preserving the existing body'));
+
+  const sysPrompt = composeStudioSystemPrompt({
+    systemPrompt: 'Base',
+    locale: 'zh-CN',
+    skills: [],
+    activeTags: [],
+    targetVersion: 'v2',
+  });
+  assert.ok(sysPrompt.includes('已有草稿时续传素材'));
+  assert.ok(sysPrompt.includes('正文插图默认不写图注'));
+});
+
+test('hasInlineImageInMarkdown detects inline markdown/html images to prevent duplicate article cover-top', async () => {
+  const { hasInlineImageInMarkdown } = await import('../src/lib/markdown');
+  assert.equal(hasInlineImageInMarkdown('纯文字长文段落，没有插图。', [{ src: '/media/2026/12/cover.jpg' }]), false);
+  assert.equal(
+    hasInlineImageInMarkdown('开篇一段。\n\n![](/media/2026/12/cover.jpg)\n\n正文继续。', [
+      { src: '/media/2026/12/cover.jpg' },
+    ]),
+    true
+  );
+  assert.equal(
+    hasInlineImageInMarkdown('开篇一段。\n\n![](/media/2026/12/other-inline.jpg)', [
+      { src: '/media/2026/12/cover.jpg' },
+    ]),
+    true
+  );
+  assert.equal(
+    hasInlineImageInMarkdown('<figure><img src="/media/2026/12/a.png" /></figure>', []),
+    true
+  );
+});

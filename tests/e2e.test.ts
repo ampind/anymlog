@@ -1356,6 +1356,57 @@ test('6. Live standalone Node SSR HTTP E2E (dual-layer auth, Range media, SSE Ag
     const enTimelineHtml = await (await fetch(`${base}/timeline`, { headers: { Cookie: adminCookie } })).text();
     assert.ok(enTimelineHtml.includes('lang="en"'));
     assert.ok(enTimelineHtml.includes('Search') && enTimelineHtml.includes('Privacy'));
+
+    // V. Follow-up media-only turns preserve existing draft body & accumulate media (N=2)
+    await fetch(`${base}/api/studio/site`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ locale: 'zh-CN' }),
+    });
+    const mediaSessId = 'sess_e2e_media_preserve';
+    const originalArticleBody = '今天看到一个独立开发者聊起自己做了三十个应用依然迷茫，深有同感。\n\n在工具门槛被抹平的时代，真正留得下来的是审美克制与长期建立的信任。';
+    const turn1Res = await fetch(`${base}/api/studio/agent/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ sessionId: mediaSessId, message: originalArticleBody }),
+    });
+    assert.equal(turn1Res.status, 200);
+    await turn1Res.text();
+
+    // N=1: follow-up media-only turn (empty message)
+    const img1 = { type: 'image', src: '/media/2026/12/follow-1.jpg', name: 'follow-1.jpg', width: 800, height: 600 };
+    const turn2Res = await fetch(`${base}/api/studio/agent/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ sessionId: mediaSessId, message: '', media: [img1] }),
+    });
+    assert.equal(turn2Res.status, 200);
+    await turn2Res.text();
+
+    // N=2: second follow-up media-only turn (empty message)
+    const img2 = { type: 'image', src: '/media/2026/12/follow-2.jpg', name: 'follow-2.jpg', width: 800, height: 600 };
+    const turn3Res = await fetch(`${base}/api/studio/agent/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ sessionId: mediaSessId, message: '', media: [img2] }),
+    });
+    assert.equal(turn3Res.status, 200);
+    await turn3Res.text();
+
+    const sessAfterRes = await fetch(`${base}/api/studio/agent/chat?sessionId=${mediaSessId}`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(sessAfterRes.status, 200);
+    const sessAfterJson = await sessAfterRes.json();
+    const v1Draft = sessAfterJson.session.drafts.v1;
+    const v2Draft = sessAfterJson.session.drafts.v2;
+    const v3Draft = sessAfterJson.session.drafts.v3;
+    assert.equal(v2Draft.markdown, v1Draft.markdown, 'N=1 media-only follow-up must preserve original draft markdown');
+    assert.equal(v2Draft.skill, v1Draft.skill, 'N=1 media-only follow-up must preserve original draft skill');
+    assert.equal(v2Draft.media.length, 1);
+    assert.equal(v3Draft.markdown, v1Draft.markdown, 'N=2 media-only follow-up must preserve original draft markdown');
+    assert.equal(v3Draft.skill, v1Draft.skill, 'N=2 media-only follow-up must preserve original draft skill');
+    assert.equal(v3Draft.media.length, 2, 'N=2 media-only follow-up must accumulate both images without overwriting');
   } finally {
     proc.kill('SIGTERM');
     await fs.rm(e2eDataDir, { recursive: true, force: true }).catch(() => {});

@@ -137,7 +137,7 @@ export const POST: APIRoute = async ({ request }) => {
       try {
         const result = await runStudioPublishingTurn({
           sessionId,
-          userText: userText || '请为我上传的这组素材配一段自然克制的简短记录。',
+          userText,
           newMedia,
           editingSlug: body.editingSlug,
           signal: request.signal,

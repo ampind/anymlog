@@ -7,6 +7,7 @@ import { L, normalizeSiteLocale } from '../../lib/i18n';
 import {
   formatDurationClock,
   formatTimelineTimestamp,
+  hasInlineImageInMarkdown,
   renderMarkdownSafe,
 } from '../../lib/markdown';
 
@@ -45,6 +46,8 @@ const isFlowTextPage =
   !isGalleryPage && !(isVideoPage && videoMedia) && !(isAudioPage && audioMedia) && !isArticlePage;
 
 const readTimeLabel = isArticlePage ? `约 ${post.readTimeMinutes || 3} 分钟阅读` : '';
+const showArticleReaderCover =
+  Boolean(images[0]) && display.media === 'cover-top' && !hasInlineImageInMarkdown(post.markdown, images);
 
 const renderedBodyHtml = renderMarkdownSafe(post.markdown);
 const excerptText =
@@ -338,7 +341,7 @@ const audioPeaks =
               )}
             </header>
 
-            {images[0] && display.media === 'cover-top' && (
+            {showArticleReaderCover && images[0] && (
               <figure class="overflow-hidden rounded-md border border-outline-variant bg-surface-container-low">
                 <img
                   src={images[0].src}

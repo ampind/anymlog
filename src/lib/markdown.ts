@@ -61,6 +61,21 @@ export function renderMarkdownSafe(md: string, highlightQuery?: string): string 
   return highlightQuery ? highlightHtmlSafe(clean, highlightQuery) : clean;
 }
 
+/**
+ * Returns true when Markdown body already embeds an inline image (either referencing post media or via `![](...)` / `<img>`),
+ * used to avoid duplicating the top `cover-top` banner image in article list/detail views.
+ */
+export function hasInlineImageInMarkdown(
+  markdown: string,
+  mediaImages: Array<{ src?: string }> = []
+): boolean {
+  if (!markdown) return false;
+  if (mediaImages.some((img) => Boolean(img?.src) && markdown.includes(img.src!))) {
+    return true;
+  }
+  return /!\[[^\]]*\]\([^)]+\)|<img\b[^>]*\bsrc=/i.test(markdown);
+}
+
 export function formatTimelineTimestamp(iso: string, includeYear = false): string {
   const { year, month, day, hour, minute } = toShanghaiDateParts(iso);
   const nowParts = toShanghaiDateParts(new Date().toISOString());

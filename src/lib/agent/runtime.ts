@@ -24,6 +24,7 @@ import {
   composeStudioSystemPrompt,
   pickFallbackSkill,
   pickFallbackTags,
+  resolveEmptyMediaUserPrompt,
   shouldRetryMissingDraft,
 } from './draft-guard';
 import { createFetchUrlTool, extractUrlsFromText, normalizeUrlForProvenance } from './fetch-tools';
@@ -203,12 +204,22 @@ export async function runStudioPublishingTurn(input: {
   const previousDraft = session.latestVersion ? session.drafts[session.latestVersion] : undefined;
   const effectiveMedia = collectSessionEffectiveMedia(session, input.newMedia);
 
-  const [settings, systemPrompt, allSkills, activeTags] = await Promise.all([
+  const [settings, systemPrompt, allSkills, activeTags, siteCfg] = await Promise.all([
     getLLMSettingsDecrypted(),
     getSystemPrompt(),
     indexEngine.getSkills(),
     indexEngine.getActiveTags({ includePrivate: true }),
+    getSiteConfig(),
   ]);
+
+  const rawUserText = String(input.userText || '').trim();
+  const isEmptyMediaOnlyTurn = !rawUserText && effectiveMedia.length > 0;
+  const resolvedUserText = isEmptyMediaOnlyTurn
+    ? resolveEmptyMediaUserPrompt({
+        hasPreviousDraft: Boolean(previousDraft),
+        locale: siteCfg.locale,
+      })
+    : input.userText;
 
   const nextVerNum = Object.keys(session.drafts).length + 1;
   const targetVersion = `v${nextVerNum}`;
@@ -216,7 +227,7 @@ export async function runStudioPublishingTurn(input: {
   const userMsg = {
     id: `msg_${Date.now()}_u`,
     role: 'user' as const,
-    text: input.userText,
+    text: resolvedUserText,
     ...(input.newMedia && input.newMedia.length > 0 ? { media: input.newMedia } : {}),
     createdAt: new Date().toISOString(),
   };
@@ -226,28 +237,30 @@ export async function runStudioPublishingTurn(input: {
   if (!settings.hasApiKey || !settings.apiKey) {
     const prevVisibility = previousDraft?.visibility || 'public';
     let nextVisibility: PostVisibility = prevVisibility;
-    if (/私密|仅自己|不公开|自己看|独阅/.test(input.userText)) {
+    if (/私密|仅自己|不公开|自己看|独阅/.test(resolvedUserText)) {
       nextVisibility = 'private';
-    } else if (/公开|共赏|故人可见/.test(input.userText)) {
+    } else if (/公开|共赏|故人可见/.test(resolvedUserText)) {
       nextVisibility = 'public';
     }
 
     const isVisibilityOnlyEdit =
       previousDraft &&
-      input.userText.length < 24 &&
-      /私密|仅自己|不公开|自己看|独阅|公开|共赏|故人可见/.test(input.userText);
+      resolvedUserText.length < 24 &&
+      /私密|仅自己|不公开|自己看|独阅|公开|共赏|故人可见/.test(resolvedUserText);
+    const isMediaAppendOnlyEdit = Boolean(previousDraft && isEmptyMediaOnlyTurn);
+    const preservePreviousBody = Boolean(isVisibilityOnlyEdit || isMediaAppendOnlyEdit);
 
-    const baseBody = isVisibilityOnlyEdit ? previousDraft.markdown : input.userText.trim();
-    const autoSkill = isVisibilityOnlyEdit
-      ? previousDraft.skill
+    const baseBody = preservePreviousBody ? previousDraft!.markdown : resolvedUserText.trim();
+    const autoSkill = preservePreviousBody
+      ? previousDraft!.skill
       : pickFallbackSkill(baseBody, effectiveMedia, allSkills.map((s) => s.slug));
     const skillObj = allSkills.find((s) => s.slug === autoSkill) || allSkills[0];
-    const matchedTags = isVisibilityOnlyEdit
-      ? previousDraft.tags
+    const matchedTags = preservePreviousBody
+      ? previousDraft!.tags
       : pickFallbackTags(baseBody, activeTags.map((t) => t.tag));
     const isArticle = autoSkill === 'article';
-    const title = isVisibilityOnlyEdit
-      ? previousDraft.title
+    const title = preservePreviousBody
+      ? previousDraft!.title
       : isArticle
         ? baseBody.split(/[，。！？\n]/)[0]?.slice(0, 16) || '博客随笔'
         : autoSkill === 'audio'
@@ -259,7 +272,7 @@ export async function runStudioPublishingTurn(input: {
       skill: autoSkill,
       visibility: nextVisibility,
       title,
-      excerpt: isArticle ? baseBody.slice(0, 110) : undefined,
+      excerpt: preservePreviousBody ? previousDraft!.excerpt : isArticle ? baseBody.slice(0, 110) : undefined,
       tags: matchedTags,
       media: effectiveMedia,
       markdown: baseBody,
@@ -269,8 +282,9 @@ export async function runStudioPublishingTurn(input: {
     session.drafts[targetVersion] = draft;
     session.latestVersion = targetVersion;
 
-    const visHint =
-      nextVisibility === 'private'
+    const visHint = isMediaAppendOnlyEdit
+      ? '已保留原有草稿内容，并将新上传的素材补充至当前草稿。'
+      : nextVisibility === 'private'
         ? '已按要求设为「私密」（仅管理员本人可见），不会出现在公开列表中。'
         : `已自动匹配 ${skillObj.slug}.md（${skillObj.name}），并关联标签 ${matchedTags.map((t) => `#${t}`).join(' ')}。`;
     const replyText = `（提示：当前尚未在「LLM 设置」中填入模型 API Key，已使用本地原稿模式为您编排格式）\n${visHint}`;
@@ -295,13 +309,13 @@ export async function runStudioPublishingTurn(input: {
   }
 
   // Detect `/raw ` leading command (preserve original wording: typos + paragraphs + formatting only)
-  const rawPrefixMatch = /^\/raw(?:\s+([\s\S]*))?$/i.exec((input.userText || '').trim());
+  const rawPrefixMatch = /^\/raw(?:\s+([\s\S]*))?$/i.exec((resolvedUserText || '').trim());
   const isRawMode = Boolean(rawPrefixMatch);
-  const effectiveUserText = isRawMode ? (rawPrefixMatch?.[1] || '').trim() : input.userText;
+  const effectiveUserText = isRawMode ? (rawPrefixMatch?.[1] || '').trim() : resolvedUserText;
 
   // Build full Pi Agent with studio tools
   const { models, model } = buildPiModelsAndTarget(settings);
-  const [siteCfg, styleMemory] = await Promise.all([getSiteConfig(), getStyleMemory()]);
+  const styleMemory = await getStyleMemory();
   const composedSystemPrompt = composeStudioSystemPrompt({
     systemPrompt,
     styleMemory,
@@ -333,7 +347,7 @@ export async function runStudioPublishingTurn(input: {
       description: '1~3 个标签名（不含 # 号）。严格优先复用【既有全站标签池】中的原标签，严禁造近义重复词（如已有读书则不可造阅读）',
     }),
     title: Type.Optional(
-      Type.String({ description: '每篇都建议提供简短雅致标题（6~14字）；短图文列表页自动隐藏，仅用于详情页与关联阅读' })
+      Type.String({ description: '每篇都建议提供简短雅致标题（6~14字），列表页、详情页与关联阅读均会展示' })
     ),
     excerpt: Type.Optional(
       Type.String({ description: '一句话摘要（短图文 20~40 字用于站内检索；深度长文 100~130 字用于折叠摘要）' })
@@ -541,7 +555,7 @@ export async function runStudioPublishingTurn(input: {
   const [{ images, mediaNotes }, relatedCandidatesBlock] = await Promise.all([
     prepareMultimodalImages(effectiveMedia, settings.multimodal, computeAttachmentSummaryChars(model.contextWindow)),
     buildCandidateRelatedContextBlock({
-      queryText: `${input.userText} ${previousDraft?.title || ''} ${previousDraft?.markdown || ''}`,
+      queryText: `${resolvedUserText} ${previousDraft?.title || ''} ${previousDraft?.markdown || ''}`,
       tags: previousDraft?.tags || [],
       excludeSlug: session.editingSlug,
     }),
@@ -559,7 +573,7 @@ export async function runStudioPublishingTurn(input: {
   const retryCheck = shouldRetryMissingDraft({
     emittedDraft: Boolean(emittedDraft),
     replyText: accumulatedReply,
-    userText: input.userText,
+    userText: resolvedUserText,
     aborted: Boolean(input.signal?.aborted),
     hasError: Boolean(agent.state.errorMessage),
   });

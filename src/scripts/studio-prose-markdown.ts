@@ -238,10 +238,15 @@ function enhancePreviewHtml(html: string): string {
 
   out = out.replace(/<details(\s+open(?:="[^"]*")?)?>/g, '<details class="prose-details"$1>');
 
-  out = out.replace(
-    /<p>\s*(<img\b[^>]*\balt="([^"]+)"[^>]*>)\s*<\/p>/g,
-    '<figure class="prose-figure">$1<figcaption>$2</figcaption></figure>'
-  );
+  out = out.replace(/<p>\s*(<img\b[^>]*>)\s*<\/p>/g, (_full, imgTag: string) => {
+    const titleMatch = /\s+title="([^"]*)"/.exec(imgTag);
+    const caption = titleMatch ? titleMatch[1].trim() : '';
+    const cleanImg = titleMatch ? imgTag.replace(/\s+title="[^"]*"/, '') : imgTag;
+    if (caption) {
+      return `<figure class="prose-figure">${cleanImg}<figcaption>${caption}</figcaption></figure>`;
+    }
+    return `<figure class="prose-figure">${cleanImg}</figure>`;
+  });
 
   return out;
 }
@@ -283,7 +288,9 @@ function serializeInline(node: Node): string {
   if (tag === 'IMG') {
     const alt = el.getAttribute('alt') || '';
     const src = el.getAttribute('src') || '';
-    return src ? `![${alt}](${src})` : '';
+    const title = (el.getAttribute('title') || '').trim();
+    if (!src) return '';
+    return title ? `![${alt}](${src} "${title.replace(/"/g, '\\"')}")` : `![${alt}](${src})`;
   }
   if (tag === 'CODE') {
     const raw = (el.textContent || '').replace(/\u200B/g, '');
@@ -499,9 +506,12 @@ function serializeBlocks(container: Element): string {
     if (tag === 'FIGURE') {
       flushInline();
       const img = el.querySelector('img');
-      const cap = el.querySelector('figcaption')?.textContent?.trim() || img?.getAttribute('alt') || '';
+      const alt = img?.getAttribute('alt') || '';
+      const cap = el.querySelector('figcaption')?.textContent?.trim() || '';
       const src = img?.getAttribute('src') || '';
-      if (src) blocks.push(`![${cap}](${src})`);
+      if (src) {
+        blocks.push(cap ? `![${alt}](${src} "${cap.replace(/"/g, '\\"')}")` : `![${alt}](${src})`);
+      }
       continue;
     }
 
