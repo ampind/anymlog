@@ -970,6 +970,62 @@ test('Site config & Theme engine: persistence, variable interpolation, 4 built-i
     assert.ok(cleanSvg.includes('<svg') && cleanSvg.includes('@keyframes k'));
     assert.ok(!cleanSvg.includes('<script') && !cleanSvg.includes('onclick'));
 
+    // 2.7) All 4 built-in SVG porch artworks use top-right slot, strict palettes, isolated IDs & 100% lossless sanitizePorchSvg
+    const expectedPalettes: Record<string, { prefix: string; colors: string[] }> = {
+      'mono-noir': {
+        prefix: 'mn-',
+        colors: ['#FFFFFF', '#141414', '#595959', '#8C8C8C', '#D4D4D4'],
+      },
+      'cobalt-tech': {
+        prefix: 'ct-',
+        colors: ['#F8FAFC', '#2563EB', '#93C5FD', '#DBEAFE', '#CBD5E1'],
+      },
+      'velvet-dusk': {
+        prefix: 'vd-',
+        colors: ['#0E0B16', '#C4B5FD', '#A78BFA', '#EEEAF8', '#322A4D'],
+      },
+      'blush-camellia': {
+        prefix: 'bc-',
+        colors: ['#FDF9F9', '#8C3F50', '#8F6F76', '#B89BA2', '#D4788B', '#FADCE3', '#FFFDFD'],
+      },
+    };
+    const seenIds = new Set<string>();
+    for (const theme of BUILT_IN_THEMES.filter((t) => t.id !== 'song-ink')) {
+      const spec = expectedPalettes[theme.id];
+      assert.ok(spec, `Missing palette spec for ${theme.id}`);
+      assert.equal(theme.porchArt.mode, 'svg');
+      assert.equal(theme.porchArt.slot, 'top-right');
+      const rawSvg = theme.porchArt.svg || '';
+      assert.ok(
+        Buffer.byteLength(rawSvg, 'utf8') >= 10_000 && Buffer.byteLength(rawSvg, 'utf8') <= 45_000,
+        `${theme.id} SVG byte size (${Buffer.byteLength(rawSvg, 'utf8')}) should stay refined between 10KB and 45KB`
+      );
+      assert.equal(
+        sanitizePorchSvg(rawSvg),
+        rawSvg.trim(),
+        `${theme.id} porch-art.svg must pass sanitizePorchSvg() 100% losslessly`
+      );
+      assert.ok(rawSvg.includes('<defs>') && rawSvg.includes('@keyframes '));
+      assert.ok(rawSvg.includes('prefers-reduced-motion: reduce'));
+      assert.ok(!/filter\s*:|blur\s*\(|<feGaussianBlur/i.test(rawSvg));
+
+      for (const m of rawSvg.matchAll(/\bid="([^"]+)"/g)) {
+        const id = m[1];
+        assert.ok(id.startsWith(spec.prefix), `${theme.id} SVG id "${id}" must start with "${spec.prefix}"`);
+        assert.ok(!seenIds.has(id), `Duplicate SVG defs id "${id}" across built-in themes`);
+        seenIds.add(id);
+      }
+
+      const allowedHex = new Set(spec.colors.map((c) => c.toUpperCase()));
+      for (const hm of rawSvg.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
+        const hex = hm[0].toUpperCase();
+        assert.ok(
+          allowedHex.has(hex),
+          `${theme.id} contains off-palette color ${hex} (allowed: ${[...allowedHex].join(', ')})`
+        );
+      }
+    }
+
     // 3) Custom theme JSON import, hex-to-RGB normalization, dangerous CSS stripping & ZIP round-trip (N=2)
     const custom = await createCustomTheme({
       baseThemeId: 'velvet-dusk',
@@ -989,16 +1045,22 @@ test('Site config & Theme engine: persistence, variable interpolation, 4 built-i
     assert.ok(custom.customCss?.includes('letter-spacing: 0.02em'));
     assert.ok(!sanitizeCustomCss('a { width: expression(1); }').includes('expression('));
 
-    // Export built-in velvet-dusk as Theme Pack v2 .zip and re-import as a custom theme
+    // Export built-in velvet-dusk & blush-camellia as Theme Pack v2 .zip and re-import (N=2 lossless SVG round-trip)
     const exportedZip = await exportThemeAsZipBuffer(BUILT_IN_THEMES[3]);
     assert.ok(exportedZip.length > 500 && exportedZip[0] === 0x50 && exportedZip[1] === 0x4b);
     const importedFromZip = await importThemeFromZipBuffer(exportedZip);
     assert.equal(importedFromZip.builtIn, false);
     assert.equal(importedFromZip.defaultTimelineLayout, 'top-bar');
-    assert.ok(importedFromZip.porchArt.svg?.includes('<svg'));
+    assert.equal(importedFromZip.porchArt.slot, 'top-right');
+    assert.equal(importedFromZip.porchArt.svg, BUILT_IN_THEMES[3].porchArt.svg?.trim());
+
+    const exportedCamelliaZip = await exportThemeAsZipBuffer(BUILT_IN_THEMES[4]);
+    const importedCamelliaFromZip = await importThemeFromZipBuffer(exportedCamelliaZip);
+    assert.equal(importedCamelliaFromZip.porchArt.slot, 'top-right');
+    assert.equal(importedCamelliaFromZip.porchArt.svg, BUILT_IN_THEMES[4].porchArt.svg?.trim());
 
     const allThemes = await listAllThemes();
-    assert.equal(allThemes.length, 7);
+    assert.equal(allThemes.length, 8);
 
     // 4) Preview resolution, stageDark variables & Studio CSS isolation
     const previewed = await resolveActiveTheme(savedSite, custom.id);
@@ -1014,6 +1076,7 @@ test('Site config & Theme engine: persistence, variable interpolation, 4 built-i
 
     assert.equal(await deleteCustomTheme(custom.id), true);
     assert.equal(await deleteCustomTheme(importedFromZip.id), true);
+    assert.equal(await deleteCustomTheme(importedCamelliaFromZip.id), true);
     assert.equal((await listAllThemes()).length, 5);
   } finally {
     process.env.DATA_DIR = prevDataDir;

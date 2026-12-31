@@ -310,7 +310,7 @@ export const BUILT_IN_THEMES: ThemeDefinition[] = [
     colorScheme: 'light',
     defaultTimelineLayout: 'three-col',
     porchLayout: 'minimal-blank',
-    porchArt: { mode: 'svg', slot: 'fullscreen', svg: MONO_NOIR_PORCH_SVG },
+    porchArt: { mode: 'svg', slot: 'top-right', svg: MONO_NOIR_PORCH_SVG },
     porchMotion: { entrance: 'swiss-slide', exit: 'fade' },
     fontDisplay: 'sans',
     radius: 'sharp',
