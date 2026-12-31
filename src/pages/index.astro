@@ -66,13 +66,7 @@ const porchChallenge =
     : createPorchVisitChallenge(clientIp);
 
 const sealBoxClass =
-  activeTheme.colorScheme === 'dark'
-    ? 'w-9 h-9 rounded-md bg-surface-container border border-accent/45 text-on-surface flex items-center justify-center mb-gutter-lg select-none'
-    : isMinimal
-      ? 'w-9 h-9 rounded-sm bg-accent text-on-primary flex items-center justify-center mb-gutter-lg select-none'
-      : isCard
-        ? 'w-9 h-9 rounded bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mb-gutter-lg select-none'
-        : 'w-9 h-9 rounded-sm bg-accent text-on-primary flex items-center justify-center mb-gutter-lg select-none';
+  'w-9 h-9 rounded-sm bg-accent text-on-primary flex items-center justify-center mb-gutter-lg select-none';
 const porchPageTitle = site.seoSubtitle ? `${site.siteName} · ${site.seoSubtitle}` : site.siteName;
 const porchDescription = site.seoDescription || taglineText;
 const siteOrigin = getPublicSiteUrl(Astro.url);
@@ -198,7 +192,7 @@ const homeJsonLd = {
                 sealImage ? (
                   <img src={sealImage} alt={site.siteName} class="w-full h-full object-cover rounded-sm" />
                 ) : (
-                  <span class="font-headline text-title-md leading-none">{sealChar}</span>
+                  <span class="font-headline text-title-md font-semibold leading-none">{sealChar}</span>
                 )
               }
             </div>
