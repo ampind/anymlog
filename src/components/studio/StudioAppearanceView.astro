@@ -56,8 +56,8 @@ const layoutOptions = [
       <p class="font-body text-body-sm text-on-surface-variant mt-1">
         {L(
           locale,
-          '选择博客外观模板与桌面端页面结构；如需深度定制，可导出标准 .zip 主题包交给 AI 修改后重新上传',
-          '選擇部落格外觀範本與桌面端頁面結構；如需深度客製，可匯出標準 .zip 主題包交給 AI 修改後重新上傳',
+          '选择博客外观模板与电脑端页面结构；如需深度定制，可导出标准 .zip 主题包交给 AI 修改后重新上传',
+          '選擇部落格外觀範本與電腦端頁面結構；如需深度客製，可匯出標準 .zip 主題包交給 AI 修改後重新上傳',
           'Choose a visual theme and desktop timeline layout. Export any .zip theme pack to customize with AI and re-upload.'
         )}
       </p>
@@ -87,17 +87,17 @@ const layoutOptions = [
   <div class="flex flex-col gap-gutter-sm">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h2 class="font-body text-label-lg font-medium text-on-surface">
-        {L(locale, '桌面端页面结构', '桌面端頁面結構', 'Desktop Timeline Layout')}
+        {L(locale, '电脑端页面结构（手机端不受影响）', '電腦端頁面結構（手機端不受影響）', 'Desktop Layout (Mobile Unaffected)')}
       </h2>
       <span class="font-body text-[12px] text-outline">
-        {L(locale, '可自由搭配任意外观模板，仅影响桌面端时间线排版', '可自由搭配任意外觀範本，僅影響桌面端時間線排版', 'Mix with any theme · Desktop timeline only')}
+        {L(locale, '可自由搭配任意外观模板', '可自由搭配任意外觀範本', 'Mix freely with any theme')}
       </span>
     </div>
 
     <div
       id="timeline-layout-grid"
       role="radiogroup"
-      aria-label={L(locale, '桌面端页面结构', '桌面端頁面結構', 'Desktop Timeline Layout')}
+      aria-label={L(locale, '电脑端页面结构（手机端不受影响）', '電腦端頁面結構（手機端不受影響）', 'Desktop Layout (Mobile Unaffected)')}
       class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm sm:gap-gutter-md"
     >
       {layoutOptions.map((opt) => (

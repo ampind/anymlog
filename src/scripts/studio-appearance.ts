@@ -108,11 +108,11 @@ export function initStudioAppearance(): void {
       });
       const data = (await res.json()) as { ok?: boolean; site?: SiteConfig; error?: string };
       if (!res.ok || !data.ok || !data.site) {
-        throw new Error(data.error || '保存桌面端页面结构失败');
+        throw new Error(data.error || '保存电脑端页面结构失败');
       }
       state.site = data.site;
       syncLayoutCards();
-      showFeedback('桌面端页面结构已更新');
+      showFeedback('电脑端页面结构已更新');
     } catch (err) {
       state.site.timelineLayout = prev;
       syncLayoutCards();
