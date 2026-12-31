@@ -233,6 +233,7 @@ const homeJsonLd = {
                 id="porch-epigraph"
                 data-am-part="porch-tagline"
                 aria-label={taglineText}
+                style={porchEntrance !== 'ink-blur' && porchEntrance !== 'custom-css' ? 'opacity: 0;' : undefined}
                 class:list={[
                   'text-on-surface-variant leading-relaxed',
                   isMinimal ? 'font-body text-[15px]' : 'font-headline text-body-lg',

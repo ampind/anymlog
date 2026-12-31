@@ -38,14 +38,14 @@ export const COBALT_TECH_PORCH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" vi
       .ct-node { opacity: 1; animation: none; }
     }
   </style>
-  <circle class="ct-arc" cx="480" cy="0" r="340" stroke="#2563EB" stroke-opacity="0.18" stroke-width="1"/>
-  <circle class="ct-arc ct-arc-2" cx="480" cy="0" r="248" stroke="#2563EB" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="4 6"/>
-  <circle class="ct-arc ct-arc-3" cx="480" cy="0" r="160" stroke="#1B4B8A" stroke-opacity="0.22" stroke-width="1"/>
-  <line class="ct-arc ct-arc-2" x1="480" y1="0" x2="110" y2="120" stroke="#2563EB" stroke-opacity="0.15" stroke-width="1"/>
-  <line class="ct-arc ct-arc-3" x1="480" y1="0" x2="260" y2="330" stroke="#2563EB" stroke-opacity="0.12" stroke-width="1"/>
+  <circle class="ct-arc" cx="480" cy="0" r="340" stroke="#365F8A" stroke-opacity="0.18" stroke-width="1"/>
+  <circle class="ct-arc ct-arc-2" cx="480" cy="0" r="248" stroke="#365F8A" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="4 6"/>
+  <circle class="ct-arc ct-arc-3" cx="480" cy="0" r="160" stroke="#1D3557" stroke-opacity="0.22" stroke-width="1"/>
+  <line class="ct-arc ct-arc-2" x1="480" y1="0" x2="110" y2="120" stroke="#365F8A" stroke-opacity="0.15" stroke-width="1"/>
+  <line class="ct-arc ct-arc-3" x1="480" y1="0" x2="260" y2="330" stroke="#365F8A" stroke-opacity="0.12" stroke-width="1"/>
   <g class="ct-node">
-    <circle cx="322" cy="148" r="3.5" fill="#F7FAFD" stroke="#2563EB" stroke-opacity="0.55" stroke-width="1.2"/>
-    <path d="M314 148 H330 M322 140 V156" stroke="#2563EB" stroke-opacity="0.35" stroke-width="0.8"/>
+    <circle cx="322" cy="148" r="3.5" fill="#F7FAFD" stroke="#365F8A" stroke-opacity="0.55" stroke-width="1.2"/>
+    <path d="M314 148 H330 M322 140 V156" stroke="#365F8A" stroke-opacity="0.35" stroke-width="0.8"/>
   </g>
 </svg>`;
 

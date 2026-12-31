@@ -76,6 +76,7 @@ export function initPorchClient(): void {
     if (reduceMotion || porchEntrance === 'custom-css') {
       if (sealEl) sealEl.style.opacity = '1';
       if (titleEl) titleEl.style.opacity = '1';
+      if (epigraphEl) epigraphEl.style.opacity = '1';
       if (enterWrapEl) enterWrapEl.style.opacity = '1';
       if (editorialFrame) editorialFrame.style.opacity = '1';
       scene?.setAttribute('data-am-porch-state', 'ready');
@@ -89,28 +90,28 @@ export function initPorchClient(): void {
           { opacity: 0, transform: 'scale(0.92)' },
           { opacity: 1, transform: 'scale(1)' },
         ],
-        { duration: 320, delay: 40, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+        { duration: 320, delay: 40, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
       );
       titleEl?.animate(
         [
           { opacity: 0, transform: 'translate3d(0, 10px, 0)' },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        { duration: 380, delay: 120, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+        { duration: 380, delay: 120, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
       );
       epigraphEl?.animate(
         [
           { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        { duration: 340, delay: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+        { duration: 340, delay: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
       );
       enterWrapEl?.animate(
         [
           { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        { duration: 340, delay: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+        { duration: 340, delay: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
       );
       setTimeout(() => scene?.setAttribute('data-am-porch-state', 'ready'), 660);
       return;
@@ -118,41 +119,44 @@ export function initPorchClient(): void {
 
     // 2) Quiet night-lamp awakening
     if (porchEntrance === 'lamp-fade' || porchLayout === 'centered-card') {
-      cardShell?.animate(
-        [
-          { opacity: 0, transform: 'translate3d(0, 16px, 0) scale(0.985)' },
-          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
-        ],
-        { duration: 640, delay: 30, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
-      );
+      if (porchLayout === 'centered-card') {
+        cardShell?.animate(
+          [
+            { opacity: 0, transform: 'translate3d(0, 16px, 0) scale(0.985)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+          ],
+          { duration: 640, delay: 30, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+        );
+      }
       sealEl?.animate(
         [
           { opacity: 0, transform: 'scale(0.9)' },
           { opacity: 1, transform: 'scale(1)' },
         ],
-        { duration: 480, delay: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 480, delay: 120, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
       );
       titleEl?.animate(
         [
           { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        { duration: 540, delay: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 540, delay: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
       );
       epigraphEl?.animate(
         [
-          { opacity: 0 },
-          { opacity: 1 },
+          { opacity: 0, transform: 'translate3d(0, 4px, 0)' },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        { duration: 560, delay: 420, easing: 'ease-out', fill: 'forwards' }
+        { duration: 520, delay: 340, easing: 'ease-out', fill: 'both' }
       );
       enterWrapEl?.animate(
         [
           { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        { duration: 460, delay: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 460, delay: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
       );
+      setTimeout(() => scene?.setAttribute('data-am-porch-state', 'ready'), 920);
       return;
     }
 
@@ -163,43 +167,44 @@ export function initPorchClient(): void {
           { opacity: 0, clipPath: 'inset(0 0 8% 0)' },
           { opacity: 1, clipPath: 'inset(0 0 0% 0)' },
         ],
-        { duration: 860, delay: 40, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 860, delay: 40, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
       );
       editorialImg?.animate(
         [
           { transform: 'scale(1.05)' },
           { transform: 'scale(1)' },
         ],
-        { duration: 1150, delay: 40, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 1150, delay: 40, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
       );
       sealEl?.animate(
         [
           { opacity: 0, transform: 'translate3d(12px, 0, 0)' },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        { duration: 480, delay: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 480, delay: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
       );
       titleEl?.animate(
         [
           { opacity: 0, transform: 'translate3d(14px, 0, 0)' },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        { duration: 560, delay: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 560, delay: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
       );
       epigraphEl?.animate(
         [
           { opacity: 0, transform: 'translate3d(12px, 0, 0)' },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        { duration: 540, delay: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 540, delay: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
       );
       enterWrapEl?.animate(
         [
           { opacity: 0, transform: 'translate3d(10px, 0, 0)' },
           { opacity: 1, transform: 'translate3d(0, 0, 0)' },
         ],
-        { duration: 480, delay: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        { duration: 480, delay: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
       );
+      setTimeout(() => scene?.setAttribute('data-am-porch-state', 'ready'), 1050);
       return;
     }
 
